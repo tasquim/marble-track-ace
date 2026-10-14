@@ -14,16 +14,117 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      production_jobs: {
+        Row: {
+          address: string | null
+          client_name: string
+          created_at: string
+          created_by: string
+          description: string
+          due_date: string
+          id: string
+          notes: string | null
+          payment_details: string | null
+          phone: string | null
+          seller: string
+          stage: Database["public"]["Enums"]["production_stage"]
+          start_date: string
+          total_amount: number | null
+          updated_at: string
+          work_order: string
+        }
+        Insert: {
+          address?: string | null
+          client_name: string
+          created_at?: string
+          created_by: string
+          description: string
+          due_date: string
+          id?: string
+          notes?: string | null
+          payment_details?: string | null
+          phone?: string | null
+          seller: string
+          stage?: Database["public"]["Enums"]["production_stage"]
+          start_date: string
+          total_amount?: number | null
+          updated_at?: string
+          work_order: string
+        }
+        Update: {
+          address?: string | null
+          client_name?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          due_date?: string
+          id?: string
+          notes?: string | null
+          payment_details?: string | null
+          phone?: string | null
+          seller?: string
+          stage?: Database["public"]["Enums"]["production_stage"]
+          start_date?: string
+          total_amount?: number | null
+          updated_at?: string
+          work_order?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      list_public_production_jobs: {
+        Args: never
+        Returns: {
+          client_name: string
+          description: string
+          due_date: string
+          id: string
+          seller: string
+          stage: Database["public"]["Enums"]["production_stage"]
+          start_date: string
+          updated_at: string
+          work_order: string
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "manager"
+      production_stage:
+        | "aguardando"
+        | "medicao"
+        | "corte"
+        | "acabamento"
+        | "instalacao"
+        | "concluido"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +251,16 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["manager"],
+      production_stage: [
+        "aguardando",
+        "medicao",
+        "corte",
+        "acabamento",
+        "instalacao",
+        "concluido",
+      ],
+    },
   },
 } as const

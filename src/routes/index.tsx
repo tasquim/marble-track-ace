@@ -1,24 +1,148 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek, subWeeks } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Filter, Search, ShieldCheck } from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { BrandMark } from "@/components/brand-mark";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+import { dateFromIso, isOverdue, STAGES, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  loader: async () => {
+    const { data, error } = await supabase.rpc("list_public_production_jobs");
+    if (error) throw error;
+    return data ?? [];
+  },
+  head: () => ({
+    meta: [
+      { title: "Agenda de Produção | Marmoraria Forte" },
+      { name: "description", content: "Acompanhe a agenda semanal e o andamento das produções da Marmoraria Forte." },
+      { property: "og:title", content: "Agenda de Produção | Marmoraria Forte" },
+      { property: "og:description", content: "Acompanhe prazos e etapas das produções da Marmoraria Forte." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: PublicAgenda,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function PublicAgenda() {
+  const initialJobs = Route.useLoaderData();
+  const [jobs, setJobs] = useState<PublicJob[]>(initialJobs);
+  const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const [search, setSearch] = useState("");
+  const [stage, setStage] = useState<ProductionStage | "todas">("todas");
+
+  useEffect(() => {
+    const channel = supabase.channel("public-production-agenda").on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "production_jobs" },
+      async () => {
+        const { data } = await supabase.rpc("list_public_production_jobs");
+        if (data) setJobs(data);
+      },
+    ).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, []);
+
+  const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
+  const weekEnd = endOfWeek(week, { weekStartsOn: 1 });
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    return jobs.filter((job) => {
+      const due = dateFromIso(job.due_date);
+      const inWeek = due >= week && due <= weekEnd;
+      const matchesStage = stage === "todas" || job.stage === stage;
+      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.seller}`.toLocaleLowerCase("pt-BR").includes(term);
+      return inWeek && matchesStage && matchesSearch;
+    });
+  }, [jobs, search, stage, week, weekEnd]);
+
+  const overdueCount = jobs.filter(isOverdue).length;
+  const activeCount = jobs.filter((job) => job.stage !== "concluido").length;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-4 sm:px-7">
+          <BrandMark />
+          <Button asChild variant="ghost" size="sm"><Link to="/auth"><ShieldCheck /> Gestores</Link></Button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1600px] px-4 py-7 sm:px-7 sm:py-10">
+        <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 lg:flex-row lg:items-end">
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary"><CalendarDays className="size-4" /> Agenda de produção</p>
+            <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">Semana de {format(week, "dd/MM")} a {format(weekEnd, "dd/MM")}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Atualização ao vivo do andamento da produção.</p>
+          </div>
+          <div className="flex gap-6">
+            <div><strong className="block font-display text-2xl text-foreground">{activeCount}</strong><span className="text-xs font-semibold uppercase text-muted-foreground">Em andamento</span></div>
+            <div><strong className="block font-display text-2xl text-destructive">{overdueCount}</strong><span className="text-xs font-semibold uppercase text-muted-foreground">Atrasados</span></div>
+          </div>
+        </div>
+
+        <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex items-center gap-2">
+            <Button size="icon" variant="outline" aria-label="Semana anterior" title="Semana anterior" onClick={() => setWeek((value) => subWeeks(value, 1))}><ChevronLeft /></Button>
+            <Button variant="outline" onClick={() => setWeek(startOfWeek(new Date(), { weekStartsOn: 1 }))}>Esta semana</Button>
+            <Button size="icon" variant="outline" aria-label="Próxima semana" title="Próxima semana" onClick={() => setWeek((value) => addWeeks(value, 1))}><ChevronRight /></Button>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative min-w-0 sm:w-72"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar cliente, OS ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+            <Select value={stage} onValueChange={(value) => setStage(value as ProductionStage | "todas")}>
+              <SelectTrigger className="sm:w-48"><Filter className="mr-2 size-4" /><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="todas">Todas as etapas</SelectItem>{STAGES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <section className="grid gap-px overflow-hidden rounded-md border border-border bg-border lg:grid-cols-7" aria-label="Agenda semanal">
+          {days.map((day) => {
+            const dayJobs = filtered.filter((job) => isSameDay(dateFromIso(job.due_date), day));
+            const today = isSameDay(day, new Date());
+            return (
+              <div key={day.toISOString()} className="min-h-44 bg-card lg:min-h-[420px]">
+                <div className={cn("flex items-center justify-between border-b border-border px-3 py-3", today && "bg-primary text-primary-foreground")}>
+                  <div><span className="block text-[11px] font-bold uppercase">{format(day, "EEE", { locale: ptBR })}</span><span className="font-display text-xl font-bold">{format(day, "dd")}</span></div>
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", today ? "bg-primary-foreground/15" : "bg-muted text-muted-foreground")}>{dayJobs.length}</span>
+                </div>
+                <div className="space-y-2 p-2">
+                  {dayJobs.map((job) => <JobCard key={job.id} job={job} />)}
+                  {dayJobs.length === 0 && <p className="px-2 py-5 text-center text-xs text-muted-foreground">Sem entregas</p>}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        {filtered.length === 0 && (search || stage !== "todas") && <p className="mt-5 text-center text-sm text-muted-foreground">Nenhum serviço encontrado com esses filtros.</p>}
+        <footer className="mt-8 flex items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</footer>
+      </main>
     </div>
+  );
+}
+
+function JobCard({ job }: { job: PublicJob }) {
+  const overdue = isOverdue(job);
+  return (
+    <article className={cn("border-l-[3px] bg-background p-3 shadow-sm", overdue ? "border-l-destructive" : "border-l-primary")}>
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <span className="font-display text-sm font-bold text-foreground">{job.client_name}</span>
+        {overdue && <AlertTriangle className="size-4 shrink-0 text-destructive" aria-label="Atrasado" />}
+      </div>
+      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{job.description}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[10px] font-bold uppercase">
+        <span className="text-muted-foreground">OS {job.work_order}</span>
+        <span className="text-primary">{STAGE_LABELS[job.stage]}</span>
+      </div>
+      <p className="mt-2 text-[10px] font-semibold uppercase text-muted-foreground">Vendedor: {job.seller}</p>
+    </article>
   );
 }
