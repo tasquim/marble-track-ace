@@ -1,5 +1,27 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791994467649,
+      "tag": "0000_create_production_agenda",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791994497191,
+      "tag": "0001_assign_manager_role_to_new_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791994684624,
+      "tag": "0002_restrict_internal_function_execution",
+      "breakpoints": true
+    }
+  ]
 }
