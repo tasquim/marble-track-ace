@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek, subWeeks } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
 import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Filter, Search, ShieldCheck } from "lucide-react";
 
 import { BrandMark } from "@/components/brand-mark";
@@ -10,14 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { listPublicProduction } from "@/lib/public-production.functions";
 import { dateFromIso, isOverdue, STAGES, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    const { data, error } = await supabase.rpc("list_public_production_jobs");
-    if (error) throw error;
-    return data ?? [];
-  },
+  loader: () => listPublicProduction(),
   head: () => ({
     meta: [
       { title: "Agenda de Produção | Marmoraria Forte" },
@@ -39,18 +35,16 @@ function PublicAgenda() {
   const [stage, setStage] = useState<ProductionStage | "todas">("todas");
 
   useEffect(() => {
-    const channel = supabase.channel("public-production-agenda").on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "production_jobs" },
-      async () => {
-        const { data } = await supabase.rpc("list_public_production_jobs");
-        if (data) setJobs(data);
-      },
-    ).subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    async function refresh() {
+      const { data } = await supabase.rpc("list_public_production_jobs_with_material");
+      if (data) setJobs(data);
+    }
+    const interval = window.setInterval(() => { void refresh(); }, 15000);
+    const onFocus = () => { void refresh(); };
+    window.addEventListener("focus", onFocus);
+    return () => { window.clearInterval(interval); window.removeEventListener("focus", onFocus); };
   }, []);
 
-  const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
   const weekEnd = endOfWeek(week, { weekStartsOn: 1 });
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
@@ -58,9 +52,9 @@ function PublicAgenda() {
       const due = dateFromIso(job.due_date);
       const inWeek = due >= week && due <= weekEnd;
       const matchesStage = stage === "todas" || job.stage === stage;
-      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.seller}`.toLocaleLowerCase("pt-BR").includes(term);
+      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.seller} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
       return inWeek && matchesStage && matchesSearch;
-    });
+    }).sort((a, b) => a.due_date.localeCompare(b.due_date) || a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }));
   }, [jobs, search, stage, week, weekEnd]);
 
   const overdueCount = jobs.filter(isOverdue).length;
@@ -103,46 +97,30 @@ function PublicAgenda() {
           </div>
         </div>
 
-        <section className="grid gap-px overflow-hidden rounded-md border border-border bg-border lg:grid-cols-7" aria-label="Agenda semanal">
-          {days.map((day) => {
-            const dayJobs = filtered.filter((job) => isSameDay(dateFromIso(job.due_date), day));
-            const today = isSameDay(day, new Date());
-            return (
-              <div key={day.toISOString()} className="min-h-44 bg-card lg:min-h-[420px]">
-                <div className={cn("flex items-center justify-between border-b border-border px-3 py-3", today && "bg-primary text-primary-foreground")}>
-                  <div><span className="block text-[11px] font-bold uppercase">{format(day, "EEE", { locale: ptBR })}</span><span className="font-display text-xl font-bold">{format(day, "dd")}</span></div>
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", today ? "bg-primary-foreground/15" : "bg-muted text-muted-foreground")}>{dayJobs.length}</span>
-                </div>
-                <div className="space-y-2 p-2">
-                  {dayJobs.map((job) => <JobCard key={job.id} job={job} />)}
-                  {dayJobs.length === 0 && <p className="px-2 py-5 text-center text-xs text-muted-foreground">Sem entregas</p>}
-                </div>
-              </div>
-            );
-          })}
+        <section className="overflow-x-auto border border-border bg-card" aria-label="Agenda semanal">
+          <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
+            <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground"><tr>
+              {["Entrega", "Cliente", "OS", "O que é", "Material", "Vendedor", "Início", "Etapa"].map((label) => <th key={label} scope="col" className="whitespace-nowrap border-b border-border px-4 py-4">{label}</th>)}
+            </tr></thead>
+            <tbody>
+              {filtered.map((job) => <tr key={job.id} className={cn("border-b border-border last:border-b-0 hover:bg-muted/60", isOverdue(job) && "bg-destructive/5")}>
+                <td className="whitespace-nowrap px-4 py-4 font-semibold"><span className={cn("flex items-center gap-2", isOverdue(job) && "text-destructive")}>{isOverdue(job) && <AlertTriangle className="size-4" aria-label="Atrasado" />}{format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span></td>
+                <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
+                <td className="whitespace-nowrap px-4 py-4 font-mono">{job.work_order}</td>
+                <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
+                <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
+                <td className="px-4 py-4">{job.seller}</td>
+                <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</td>
+                <td className="whitespace-nowrap px-4 py-4"><span className="border border-primary/25 bg-accent px-2 py-1 text-xs font-bold text-accent-foreground">{STAGE_LABELS[job.stage]}</span></td>
+              </tr>)}
+              {filtered.length === 0 && <tr><td colSpan={8} className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</td></tr>}
+            </tbody>
+          </table>
         </section>
 
-        {filtered.length === 0 && (search || stage !== "todas") && <p className="mt-5 text-center text-sm text-muted-foreground">Nenhum serviço encontrado com esses filtros.</p>}
         <footer className="mt-8 flex items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</footer>
       </main>
     </div>
   );
 }
 
-function JobCard({ job }: { job: PublicJob }) {
-  const overdue = isOverdue(job);
-  return (
-    <article className={cn("border-l-[3px] bg-background p-3 shadow-sm", overdue ? "border-l-destructive" : "border-l-primary")}>
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <span className="font-display text-sm font-bold text-foreground">{job.client_name}</span>
-        {overdue && <AlertTriangle className="size-4 shrink-0 text-destructive" aria-label="Atrasado" />}
-      </div>
-      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{job.description}</p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[10px] font-bold uppercase">
-        <span className="text-muted-foreground">OS {job.work_order}</span>
-        <span className="text-primary">{STAGE_LABELS[job.stage]}</span>
-      </div>
-      <p className="mt-2 text-[10px] font-semibold uppercase text-muted-foreground">Vendedor: {job.seller}</p>
-    </article>
-  );
-}
