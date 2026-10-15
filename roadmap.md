@@ -1,0 +1,4 @@
+- [ ] Apply uploaded logo, matching colors and favicon.
+- [ ] Convert weekly agenda to spreadsheet-style list.
+- [ ] Add manager-editable materials and material selection per service.
+- [ ] Verify saving materials/services and public privacy.
