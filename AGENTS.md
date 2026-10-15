@@ -11,3 +11,5 @@
 
 - Keep the public production agenda separate from the authenticated manager area so private customer fields never enter the public response.
 - Use the database RPC for public production reads because it exposes only the approved limited field set.
+- Materials are a manager-only catalog referenced by production jobs; public reads join only the material name through the limited RPC to preserve privacy and reflect catalog edits.
+- Public SSR production reads use a server publishable client inside a server function so browser session storage never participates in server reads.

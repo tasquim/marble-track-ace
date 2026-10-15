@@ -1,7 +1,8 @@
 import type { Database } from "@/integrations/supabase/types";
 
 export type ProductionStage = Database["public"]["Enums"]["production_stage"];
-export type PublicJob = Database["public"]["Functions"]["list_public_production_jobs"]["Returns"][number];
+export type PublicJob = Database["public"]["Functions"]["list_public_production_jobs_with_material"]["Returns"][number];
+export type Material = Database["public"]["Tables"]["materials"]["Row"];
 export type ProductionJob = Database["public"]["Tables"]["production_jobs"]["Row"];
 
 export const STAGES: Array<{ value: ProductionStage; label: string }> = [
