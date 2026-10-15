@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      materials: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       production_jobs: {
         Row: {
           address: string | null
@@ -23,6 +41,7 @@ export type Database = {
           description: string
           due_date: string
           id: string
+          material_id: string | null
           notes: string | null
           payment_details: string | null
           phone: string | null
@@ -41,6 +60,7 @@ export type Database = {
           description: string
           due_date: string
           id?: string
+          material_id?: string | null
           notes?: string | null
           payment_details?: string | null
           phone?: string | null
@@ -59,6 +79,7 @@ export type Database = {
           description?: string
           due_date?: string
           id?: string
+          material_id?: string | null
           notes?: string | null
           payment_details?: string | null
           phone?: string | null
@@ -69,7 +90,15 @@ export type Database = {
           updated_at?: string
           work_order?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "production_jobs_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -108,6 +137,21 @@ export type Database = {
           description: string
           due_date: string
           id: string
+          seller: string
+          stage: Database["public"]["Enums"]["production_stage"]
+          start_date: string
+          updated_at: string
+          work_order: string
+        }[]
+      }
+      list_public_production_jobs_with_material: {
+        Args: never
+        Returns: {
+          client_name: string
+          description: string
+          due_date: string
+          id: string
+          material_name: string
           seller: string
           stage: Database["public"]["Enums"]["production_stage"]
           start_date: string
