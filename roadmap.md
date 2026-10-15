@@ -1,0 +1,5 @@
+- [x] Apply uploaded logo, matching colors and favicon.
+- [x] Convert weekly agenda to spreadsheet-style list.
+- [x] Add manager-editable materials and material selection per service.
+- [x] Verify public table, navigation, logo and manager access protection.
+- [ ] Verify authenticated material/service saves — blocked because no manager account exists.

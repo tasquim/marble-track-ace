@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ClipboardList, LogOut, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
+import { MaterialsEditor } from "@/components/materials-editor";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { isoDate, STAGES, STAGE_LABELS, type ProductionJob, type ProductionStage } from "@/lib/production";
+import { isoDate, STAGES, STAGE_LABELS, type Material, type ProductionJob, type ProductionStage } from "@/lib/production";
 
 export const Route = createFileRoute("/_authenticated/gestao")({
   head: () => ({
@@ -31,18 +32,19 @@ export const Route = createFileRoute("/_authenticated/gestao")({
 type JobForm = {
   client_name: string; work_order: string; description: string; seller: string;
   start_date: string; due_date: string; stage: ProductionStage; address: string;
-  payment_details: string; total_amount: string; phone: string; notes: string;
+  material_id: string; payment_details: string; total_amount: string; phone: string; notes: string;
 };
 
 const emptyForm = (): JobForm => {
   const today = isoDate(new Date());
-  return { client_name: "", work_order: "", description: "", seller: "", start_date: today, due_date: today, stage: "aguardando", address: "", payment_details: "", total_amount: "", phone: "", notes: "" };
+  return { client_name: "", work_order: "", description: "", seller: "", start_date: today, due_date: today, stage: "aguardando", address: "", payment_details: "", total_amount: "", phone: "", notes: "", material_id: "" };
 };
 
 function ManagementPage() {
   const navigate = useNavigate();
   const { queryClient } = Route.useRouteContext();
   const [jobs, setJobs] = useState<ProductionJob[]>([]);
+  const [materials, setMaterials] = useState<Material[]>([]);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -55,7 +57,12 @@ function ManagementPage() {
     else setJobs(data ?? []);
   }
 
-  useEffect(() => { void loadJobs(); }, []);
+  async function loadMaterials() {
+    const { data, error } = await supabase.from("materials").select("*").order("name");
+    if (error) toast.error("Não foi possível carregar os materiais.");
+    else setMaterials(data ?? []);
+  }
+  useEffect(() => { void loadJobs(); void loadMaterials(); }, []);
 
   function openNew() { setEditingId(null); setForm(emptyForm()); setOpen(true); }
   function openEdit(job: ProductionJob) {
@@ -63,7 +70,7 @@ function ManagementPage() {
     setForm({
       client_name: job.client_name, work_order: job.work_order, description: job.description,
       seller: job.seller, start_date: job.start_date, due_date: job.due_date, stage: job.stage,
-      address: job.address ?? "", payment_details: job.payment_details ?? "",
+      material_id: job.material_id ?? "", address: job.address ?? "", payment_details: job.payment_details ?? "",
       total_amount: job.total_amount?.toString() ?? "", phone: job.phone ?? "", notes: job.notes ?? "",
     });
     setOpen(true);
@@ -80,12 +87,12 @@ function ManagementPage() {
     const payload = {
       client_name: form.client_name.trim(), work_order: form.work_order.trim(), description: form.description.trim(),
       seller: form.seller.trim(), start_date: form.start_date, due_date: form.due_date, stage: form.stage,
-      address: form.address.trim() || null, payment_details: form.payment_details.trim() || null,
+      material_id: form.material_id || null, address: form.address.trim() || null, payment_details: form.payment_details.trim() || null,
       total_amount: form.total_amount ? Number(form.total_amount.replace(",", ".")) : null,
       phone: form.phone.trim() || null, notes: form.notes.trim() || null,
     };
     const result = editingId
-      ? await supabase.from("production_jobs").update(payload).eq("id", editingId)
+      ? await supabase.from("production_jobs").update(payload).eq("id", editingId).select("id").single()
       : await supabase.from("production_jobs").insert({ ...payload, created_by: user.id });
     setSaving(false);
     if (result.error) { toast.error(result.error.code === "23505" ? "Essa OS já está cadastrada." : "Não foi possível salvar o serviço."); return; }
@@ -110,19 +117,21 @@ function ManagementPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-7">
         <div className="flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary"><ClipboardList className="size-4" /> Gestão da produção</p><h1 className="font-display text-3xl font-extrabold">Serviços cadastrados</h1><p className="mt-2 text-sm text-muted-foreground">Endereços e pagamentos aparecem somente nesta área.</p></div>
-          <Button className="h-11" onClick={openNew}><Plus /> Novo serviço</Button>
+          <div className="flex flex-wrap gap-2"><MaterialsEditor materials={materials} onSaved={loadMaterials} /><Button className="h-11" onClick={openNew}><Plus /> Novo serviço</Button></div>
         </div>
         <div className="relative my-6 max-w-sm"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar cliente, OS ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-        <div className="overflow-hidden rounded-md border border-border bg-card">
-          <div className="hidden grid-cols-[1fr_110px_1.4fr_130px_130px_44px] gap-4 border-b border-border bg-muted px-4 py-3 text-xs font-bold uppercase text-muted-foreground md:grid"><span>Cliente</span><span>OS</span><span>Serviço</span><span>Prazo</span><span>Etapa</span><span /></div>
-          {visibleJobs.map((job) => (
-            <div key={job.id} className="grid gap-3 border-b border-border px-4 py-4 last:border-0 md:grid-cols-[1fr_110px_1.4fr_130px_130px_44px] md:items-center md:gap-4">
-              <div><strong className="text-sm">{job.client_name}</strong><p className="mt-1 text-xs text-muted-foreground md:hidden">OS {job.work_order}</p></div>
-              <span className="hidden text-sm md:block">{job.work_order}</span><span className="text-sm text-muted-foreground">{job.description}</span><span className="text-sm">{format(new Date(`${job.due_date}T12:00:00`), "dd/MM/yyyy")}</span><span className="text-xs font-bold uppercase text-primary">{STAGE_LABELS[job.stage]}</span>
-              <Button variant="ghost" size="icon" title="Editar serviço" aria-label={`Editar ${job.client_name}`} onClick={() => openEdit(job)}><Pencil /></Button>
-            </div>
-          ))}
-          {visibleJobs.length === 0 && <p className="px-4 py-16 text-center text-sm text-muted-foreground">Nenhum serviço cadastrado.</p>}
+        <div className="overflow-x-auto border border-border bg-card">
+          <table className="w-full min-w-[1050px] text-left text-sm">
+            <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground"><tr>{["Cliente", "OS", "Serviço", "Material", "Prazo", "Etapa", ""].map((label, index) => <th key={index} scope="col" className="border-b border-border px-4 py-3">{label}</th>)}</tr></thead>
+            <tbody>{visibleJobs.map((job) => <tr key={job.id} className="border-b border-border last:border-0 hover:bg-muted/60">
+              <td className="px-4 py-4 font-bold">{job.client_name}</td><td className="px-4 py-4 font-mono">{job.work_order}</td>
+              <td className="max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
+              <td className="max-w-60 px-4 py-4">{materials.find((material) => material.id === job.material_id)?.name || "—"}</td>
+              <td className="whitespace-nowrap px-4 py-4">{format(new Date(`${job.due_date}T12:00:00`), "dd/MM/yyyy")}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-xs font-bold text-accent-foreground">{STAGE_LABELS[job.stage]}</td>
+              <td className="px-4 py-4"><Button variant="ghost" size="icon" title="Editar serviço" aria-label={`Editar ${job.client_name}`} onClick={() => openEdit(job)}><Pencil /></Button></td>
+            </tr>)}{visibleJobs.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">Nenhum serviço cadastrado.</td></tr>}</tbody>
+          </table>
         </div>
       </main>
 
@@ -133,6 +142,8 @@ function ManagementPage() {
             <Field label="Cliente" required><Input required maxLength={120} value={form.client_name} onChange={(e) => updateField("client_name", e.target.value)} /></Field>
             <Field label="OS" required><Input required maxLength={30} value={form.work_order} onChange={(e) => updateField("work_order", e.target.value)} /></Field>
             <Field label="O que é" required className="sm:col-span-2"><Input required maxLength={300} value={form.description} onChange={(e) => updateField("description", e.target.value)} /></Field>
+            <Field label="Material"><Select value={form.material_id || "none"} onValueChange={(value) => updateField("material_id", value === "none" ? "" : value)}><SelectTrigger aria-label="Material"><SelectValue placeholder="Selecionar material" /></SelectTrigger><SelectContent><SelectItem value="none">Não informado</SelectItem>{materials.map((material) => <SelectItem key={material.id} value={material.id}>{material.name}</SelectItem>)}</SelectContent></Select></Field>
+            <div className="flex items-end"><MaterialsEditor materials={materials} onSaved={loadMaterials} /></div>
             <Field label="Data inicial" required><Input required type="date" value={form.start_date} onChange={(e) => updateField("start_date", e.target.value)} /></Field>
             <Field label="Prazo de entrega" required><Input required min={form.start_date} type="date" value={form.due_date} onChange={(e) => updateField("due_date", e.target.value)} /></Field>
             <Field label="Etapa" required><Select value={form.stage} onValueChange={(value) => updateField("stage", value as ProductionStage)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{STAGES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></Field>
