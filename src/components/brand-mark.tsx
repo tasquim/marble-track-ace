@@ -7,7 +7,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="leading-none">
           <span className="block font-display text-lg font-extrabold uppercase text-foreground">Marmoraria</span>
-          <span className="mt-1 block text-xs font-bold uppercase text-primary">Forte</span>
+          <span className="mt-1 block font-display text-lg font-bold uppercase text-primary">Forte</span>
         </div>
       )}
     </div>
