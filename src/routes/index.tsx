@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { listPublicProduction } from "@/lib/public-production.functions";
-import { dateFromIso, isOverdue, STAGES, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
+import { dateFromIso, isOverdue, STAGES, STAGE_BADGE, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
 
 export const Route = createFileRoute("/")({
   loader: () => listPublicProduction(),
@@ -51,9 +51,10 @@ function PublicAgenda() {
     return jobs.filter((job) => {
       const due = dateFromIso(job.due_date);
       const inWeek = due >= week && due <= weekEnd;
+      const carriedOver = due < week && isOverdue(job);
       const matchesStage = stage === "todas" || job.stage === stage;
-      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.seller} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
-      return inWeek && matchesStage && matchesSearch;
+      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
+      return (inWeek || carriedOver) && matchesStage && matchesSearch;
     }).sort((a, b) => a.due_date.localeCompare(b.due_date) || a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }));
   }, [jobs, search, stage, week, weekEnd]);
 
