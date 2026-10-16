@@ -98,24 +98,48 @@ function PublicAgenda() {
           </div>
         </div>
 
-        <section className="overflow-x-auto border border-border bg-card" aria-label="Agenda semanal">
-          <table className="w-full min-w-[950px] border-collapse text-left text-sm">
-            <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground"><tr>
-              {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map((label) => <th key={label} scope="col" className="whitespace-nowrap border-b border-border px-4 py-4">{label}</th>)}
-            </tr></thead>
-            <tbody>
-              {filtered.map((job) => <tr key={job.id} className={cn("border-b border-border last:border-b-0 hover:bg-muted/60", isOverdue(job) && "bg-destructive/5")}>
-                <td className="whitespace-nowrap px-4 py-4 font-semibold"><span className={cn("flex items-center gap-2", isOverdue(job) && "text-destructive")}>{isOverdue(job) && <AlertTriangle className="size-4" aria-label="Atrasado" />}{format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span></td>
-                <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
-                <td className="whitespace-nowrap px-4 py-4 font-mono">{job.work_order}</td>
-                <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
-                <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
-                <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</td>
-                <td className="whitespace-nowrap px-4 py-4"><span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>{STAGE_LABELS[job.stage]}</span></td>
-              </tr>)}
-              {filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</td></tr>}
-            </tbody>
-          </table>
+        <section className="border border-border bg-card" aria-label="Agenda semanal">
+          <ul className="divide-y divide-border lg:hidden">
+            {filtered.map((job) => (
+              <li key={job.id} className={cn("p-4", isOverdue(job) && "bg-destructive/5")}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                  <span className={cn("flex min-w-0 items-center gap-2 text-sm font-bold", isOverdue(job) && "text-destructive")}>
+                    {isOverdue(job) && <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />}
+                    <span className="truncate">Entrega {format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span>
+                  </span>
+                  <span className={cn("shrink-0 border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>{STAGE_LABELS[job.stage]}</span>
+                </div>
+                <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
+                <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{job.description}</p>
+                <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div className="flex gap-1"><dt className="font-semibold uppercase">OS</dt><dd className="font-mono">{job.work_order}</dd></div>
+                  <div className="flex gap-1"><dt className="font-semibold uppercase">Material</dt><dd>{job.material_name || "—"}</dd></div>
+                  <div className="flex gap-1"><dt className="font-semibold uppercase">Início</dt><dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd></div>
+                </dl>
+              </li>
+            ))}
+            {filtered.length === 0 && <li className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</li>}
+          </ul>
+
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full min-w-[950px] border-collapse text-left text-sm">
+              <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground"><tr>
+                {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map((label) => <th key={label} scope="col" className="whitespace-nowrap border-b border-border px-4 py-4">{label}</th>)}
+              </tr></thead>
+              <tbody>
+                {filtered.map((job) => <tr key={job.id} className={cn("border-b border-border last:border-b-0 hover:bg-muted/60", isOverdue(job) && "bg-destructive/5")}>
+                  <td className="whitespace-nowrap px-4 py-4 font-semibold"><span className={cn("flex items-center gap-2", isOverdue(job) && "text-destructive")}>{isOverdue(job) && <AlertTriangle className="size-4" aria-label="Atrasado" />}{format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span></td>
+                  <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
+                  <td className="whitespace-nowrap px-4 py-4 font-mono">{job.work_order}</td>
+                  <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
+                  <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</td>
+                  <td className="whitespace-nowrap px-4 py-4"><span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>{STAGE_LABELS[job.stage]}</span></td>
+                </tr>)}
+                {filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</td></tr>}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <footer className="mt-8 flex items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</footer>
