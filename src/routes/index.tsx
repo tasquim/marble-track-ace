@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { listPublicProduction } from "@/lib/public-production.functions";
-import { dateFromIso, isOverdue, STAGES, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
+import { dateFromIso, isOverdue, STAGES, STAGE_BADGE, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
 
 export const Route = createFileRoute("/")({
   loader: () => listPublicProduction(),
@@ -51,9 +51,10 @@ function PublicAgenda() {
     return jobs.filter((job) => {
       const due = dateFromIso(job.due_date);
       const inWeek = due >= week && due <= weekEnd;
+      const carriedOver = due < week && isOverdue(job);
       const matchesStage = stage === "todas" || job.stage === stage;
-      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.seller} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
-      return inWeek && matchesStage && matchesSearch;
+      const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
+      return (inWeek || carriedOver) && matchesStage && matchesSearch;
     }).sort((a, b) => a.due_date.localeCompare(b.due_date) || a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }));
   }, [jobs, search, stage, week, weekEnd]);
 
@@ -98,9 +99,9 @@ function PublicAgenda() {
         </div>
 
         <section className="overflow-x-auto border border-border bg-card" aria-label="Agenda semanal">
-          <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[950px] border-collapse text-left text-sm">
             <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground"><tr>
-              {["Entrega", "Cliente", "OS", "O que é", "Material", "Vendedor", "Início", "Etapa"].map((label) => <th key={label} scope="col" className="whitespace-nowrap border-b border-border px-4 py-4">{label}</th>)}
+              {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map((label) => <th key={label} scope="col" className="whitespace-nowrap border-b border-border px-4 py-4">{label}</th>)}
             </tr></thead>
             <tbody>
               {filtered.map((job) => <tr key={job.id} className={cn("border-b border-border last:border-b-0 hover:bg-muted/60", isOverdue(job) && "bg-destructive/5")}>
@@ -109,11 +110,10 @@ function PublicAgenda() {
                 <td className="whitespace-nowrap px-4 py-4 font-mono">{job.work_order}</td>
                 <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
                 <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
-                <td className="px-4 py-4">{job.seller}</td>
                 <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</td>
-                <td className="whitespace-nowrap px-4 py-4"><span className="border border-primary/25 bg-accent px-2 py-1 text-xs font-bold text-accent-foreground">{STAGE_LABELS[job.stage]}</span></td>
+                <td className="whitespace-nowrap px-4 py-4"><span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>{STAGE_LABELS[job.stage]}</span></td>
               </tr>)}
-              {filtered.length === 0 && <tr><td colSpan={8} className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</td></tr>}
             </tbody>
           </table>
         </section>

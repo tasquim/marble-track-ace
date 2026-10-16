@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { isoDate, STAGES, STAGE_LABELS, type Material, type ProductionJob, type ProductionStage } from "@/lib/production";
+import { isoDate, STAGES, STAGE_BADGE, STAGE_LABELS, type Material, type ProductionJob, type ProductionStage } from "@/lib/production";
 
 export const Route = createFileRoute("/_authenticated/gestao")({
   head: () => ({
@@ -128,7 +128,7 @@ function ManagementPage() {
               <td className="max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
               <td className="max-w-60 px-4 py-4">{materials.find((material) => material.id === job.material_id)?.name || "—"}</td>
               <td className="whitespace-nowrap px-4 py-4">{format(new Date(`${job.due_date}T12:00:00`), "dd/MM/yyyy")}</td>
-              <td className="whitespace-nowrap px-4 py-4 text-xs font-bold text-accent-foreground">{STAGE_LABELS[job.stage]}</td>
+              <td className="whitespace-nowrap px-4 py-4"><span className={`border px-2 py-1 text-xs font-bold ${STAGE_BADGE[job.stage]}`}>{STAGE_LABELS[job.stage]}</span></td>
               <td className="px-4 py-4"><Button variant="ghost" size="icon" title="Editar serviço" aria-label={`Editar ${job.client_name}`} onClick={() => openEdit(job)}><Pencil /></Button></td>
             </tr>)}{visibleJobs.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">Nenhum serviço cadastrado.</td></tr>}</tbody>
           </table>

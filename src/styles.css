@@ -19,6 +19,12 @@
  */
 
 @theme inline {
+  --color-stage-aguardando: oklch(0.55 0.02 60);
+  --color-stage-medicao: oklch(0.55 0.17 250);
+  --color-stage-corte: oklch(0.62 0.16 75);
+  --color-stage-acabamento: oklch(0.52 0.2 300);
+  --color-stage-instalacao: oklch(0.62 0.19 40);
+  --color-stage-concluido: oklch(0.55 0.15 150);
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
