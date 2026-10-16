@@ -18,6 +18,15 @@ export const STAGE_LABELS = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.label]),
 ) as Record<ProductionStage, string>;
 
+export const STAGE_BADGE: Record<ProductionStage, string> = {
+  aguardando: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando",
+  medicao: "border-stage-medicao/40 bg-stage-medicao/15 text-stage-medicao",
+  corte: "border-stage-corte/40 bg-stage-corte/15 text-stage-corte",
+  acabamento: "border-stage-acabamento/40 bg-stage-acabamento/15 text-stage-acabamento",
+  instalacao: "border-stage-instalacao/40 bg-stage-instalacao/15 text-stage-instalacao",
+  concluido: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido",
+};
+
 export function dateFromIso(value: string) {
   return new Date(`${value}T12:00:00`);
 }
