@@ -45,6 +45,7 @@ export type Database = {
           notes: string | null
           payment_details: string | null
           phone: string | null
+          photo_url: string | null
           seller: string
           stage: Database["public"]["Enums"]["production_stage"]
           start_date: string
@@ -64,6 +65,7 @@ export type Database = {
           notes?: string | null
           payment_details?: string | null
           phone?: string | null
+          photo_url?: string | null
           seller: string
           stage?: Database["public"]["Enums"]["production_stage"]
           start_date: string
@@ -83,6 +85,7 @@ export type Database = {
           notes?: string | null
           payment_details?: string | null
           phone?: string | null
+          photo_url?: string | null
           seller?: string
           stage?: Database["public"]["Enums"]["production_stage"]
           start_date?: string
@@ -152,6 +155,7 @@ export type Database = {
           due_date: string
           id: string
           material_name: string
+          photo_url: string
           seller: string
           stage: Database["public"]["Enums"]["production_stage"]
           start_date: string
