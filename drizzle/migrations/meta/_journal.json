@@ -50,6 +50,13 @@
       "when": 1792412865835,
       "tag": "0006_add_work_order_back_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792413469186,
+      "tag": "0007_remove_open_work_order_photo_read",
+      "breakpoints": true
     }
   ]
 }
