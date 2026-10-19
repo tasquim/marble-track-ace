@@ -103,7 +103,7 @@ function PublicAgenda() {
         <section className="border border-border bg-card" aria-label="Agenda semanal">
           <ul className="divide-y divide-border lg:hidden">
             {filtered.map((job) => (
-              <li key={job.id} onClick={() => job.photo_url && setPhotoJob(job)} className={cn("p-4", job.photo_url && "cursor-pointer active:bg-muted", isOverdue(job) && "bg-destructive/5")}>
+              <li key={job.id} onClick={() => (job.photo_url || job.photo_back_url) && setPhotoJob(job)} className={cn("p-4", (job.photo_url || job.photo_back_url) && "cursor-pointer active:bg-muted", isOverdue(job) && "bg-destructive/5")}>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                   <span className={cn("flex min-w-0 items-center gap-2 text-sm font-bold", isOverdue(job) && "text-destructive")}>
                     {isOverdue(job) && <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />}
@@ -117,7 +117,7 @@ function PublicAgenda() {
                   <div className="flex gap-1"><dt className="font-semibold uppercase">OS</dt><dd className="font-mono">{job.work_order}</dd></div>
                   <div className="flex gap-1"><dt className="font-semibold uppercase">Material</dt><dd>{job.material_name || "—"}</dd></div>
                   <div className="flex gap-1"><dt className="font-semibold uppercase">Início</dt><dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd></div>
-                  {job.photo_url && <div className="flex items-center gap-1 font-semibold text-primary"><Camera className="size-3.5" /> Ver OS</div>}
+                  {(job.photo_url || job.photo_back_url) && <div className="flex items-center gap-1 font-semibold text-primary"><Camera className="size-3.5" /> Ver OS</div>}
                 </dl>
               </li>
             ))}
@@ -130,10 +130,10 @@ function PublicAgenda() {
                 {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map((label) => <th key={label} scope="col" className="whitespace-nowrap border-b border-border px-4 py-4">{label}</th>)}
               </tr></thead>
               <tbody>
-                {filtered.map((job) => <tr key={job.id} onClick={() => job.photo_url && setPhotoJob(job)} className={cn(job.photo_url && "cursor-pointer", "border-b border-border last:border-b-0 hover:bg-muted/60", isOverdue(job) && "bg-destructive/5")}>
+                {filtered.map((job) => <tr key={job.id} onClick={() => (job.photo_url || job.photo_back_url) && setPhotoJob(job)} className={cn((job.photo_url || job.photo_back_url) && "cursor-pointer", "border-b border-border last:border-b-0 hover:bg-muted/60", isOverdue(job) && "bg-destructive/5")}>
                   <td className="whitespace-nowrap px-4 py-4 font-semibold"><span className={cn("flex items-center gap-2", isOverdue(job) && "text-destructive")}>{isOverdue(job) && <AlertTriangle className="size-4" aria-label="Atrasado" />}{format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span></td>
                   <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
-                  <td className="whitespace-nowrap px-4 py-4 font-mono"><span className="flex items-center gap-2">{job.work_order}{job.photo_url && <Camera className="size-4 text-primary" aria-label="Ver foto da OS" />}</span></td>
+                  <td className="whitespace-nowrap px-4 py-4 font-mono"><span className="flex items-center gap-2">{job.work_order}{(job.photo_url || job.photo_back_url) && <Camera className="size-4 text-primary" aria-label="Ver foto da OS" />}</span></td>
                   <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
                   <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</td>
@@ -145,7 +145,7 @@ function PublicAgenda() {
           </div>
         </section>
 
-        <WorkOrderPhotoDialog path={photoJob?.photo_url ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
+        <WorkOrderPhotoDialog open={photoJob !== null} front={photoJob?.photo_url ?? null} back={photoJob?.photo_back_url ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
         <footer className="mt-8 flex items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</footer>
       </main>
     </div>

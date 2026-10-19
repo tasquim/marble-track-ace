@@ -43,6 +43,13 @@
       "when": 1792153541628,
       "tag": "0005_work_order_photo_read",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792412865835,
+      "tag": "0006_add_work_order_back_photo",
+      "breakpoints": true
     }
   ]
 }

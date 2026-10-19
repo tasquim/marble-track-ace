@@ -33,12 +33,12 @@ export const Route = createFileRoute("/_authenticated/gestao")({
 type JobForm = {
   client_name: string; work_order: string; description: string; seller: string;
   start_date: string; due_date: string; stage: ProductionStage; address: string;
-  material_id: string; payment_details: string; total_amount: string; phone: string; notes: string; photo_url: string;
+  material_id: string; payment_details: string; total_amount: string; phone: string; notes: string; photo_url: string; photo_back_url: string;
 };
 
 const emptyForm = (): JobForm => {
   const today = isoDate(new Date());
-  return { client_name: "", work_order: "", description: "", seller: "", start_date: today, due_date: today, stage: "aguardando", address: "", payment_details: "", total_amount: "", phone: "", notes: "", material_id: "", photo_url: "" };
+  return { client_name: "", work_order: "", description: "", seller: "", start_date: today, due_date: today, stage: "aguardando", address: "", payment_details: "", total_amount: "", phone: "", notes: "", material_id: "", photo_url: "", photo_back_url: "" };
 };
 
 function ManagementPage() {
@@ -52,6 +52,7 @@ function ManagementPage() {
   const [form, setForm] = useState<JobForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoBackFile, setPhotoBackFile] = useState<File | null>(null);
 
   async function loadJobs() {
     const { data, error } = await supabase.from("production_jobs").select("*").order("due_date");
@@ -66,15 +67,16 @@ function ManagementPage() {
   }
   useEffect(() => { void loadJobs(); void loadMaterials(); }, []);
 
-  function openNew() { setPhotoFile(null); setEditingId(null); setForm(emptyForm()); setOpen(true); }
+  function openNew() { setPhotoFile(null); setPhotoBackFile(null); setEditingId(null); setForm(emptyForm()); setOpen(true); }
   function openEdit(job: ProductionJob) {
     setPhotoFile(null);
+    setPhotoBackFile(null);
     setEditingId(job.id);
     setForm({
       client_name: job.client_name, work_order: job.work_order, description: job.description,
       seller: job.seller, start_date: job.start_date, due_date: job.due_date, stage: job.stage,
       material_id: job.material_id ?? "", address: job.address ?? "", payment_details: job.payment_details ?? "",
-      total_amount: job.total_amount?.toString() ?? "", phone: job.phone ?? "", notes: job.notes ?? "", photo_url: job.photo_url ?? "",
+      total_amount: job.total_amount?.toString() ?? "", phone: job.phone ?? "", notes: job.notes ?? "", photo_url: job.photo_url ?? "", photo_back_url: job.photo_back_url ?? "",
     });
     setOpen(true);
   }
@@ -87,16 +89,22 @@ function ManagementPage() {
     const { data: userData } = await supabase.auth.getUser();
     const user = userData.user;
     if (!user) { setSaving(false); await navigate({ to: "/auth" }); return; }
-    let photoPath = form.photo_url || null;
-    if (photoFile) {
-      const ext = photoFile.name.split(".").pop()?.toLowerCase() || "jpg";
+    async function uploadPhoto(file: File | null, current: string) {
+      if (!file) return current || null;
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${crypto.randomUUID()}.${ext}`;
-      const upload = await supabase.storage.from(WORK_ORDER_BUCKET).upload(path, photoFile, { contentType: photoFile.type });
-      if (upload.error) { setSaving(false); toast.error("Não foi possível enviar a foto da OS."); return; }
-      photoPath = path;
+      const upload = await supabase.storage.from(WORK_ORDER_BUCKET).upload(path, file, { contentType: file.type });
+      if (upload.error) throw upload.error;
+      return path;
     }
+    let photoPath: string | null;
+    let photoBackPath: string | null;
+    try {
+      photoPath = await uploadPhoto(photoFile, form.photo_url);
+      photoBackPath = await uploadPhoto(photoBackFile, form.photo_back_url);
+    } catch { setSaving(false); toast.error("Não foi possível enviar a foto da OS."); return; }
     const payload = {
-      photo_url: photoPath,
+      photo_url: photoPath, photo_back_url: photoBackPath,
       client_name: form.client_name.trim(), work_order: form.work_order.trim(), description: form.description.trim(),
       seller: form.seller.trim(), start_date: form.start_date, due_date: form.due_date, stage: form.stage,
       material_id: form.material_id || null, address: form.address.trim() || null, payment_details: form.payment_details.trim() || null,
@@ -165,7 +173,8 @@ function ManagementPage() {
             <Field label="Valor total"><Input inputMode="decimal" placeholder="0,00" value={form.total_amount} onChange={(e) => updateField("total_amount", e.target.value)} /></Field>
             <Field label="Forma de pagamento" className="sm:col-span-2"><Textarea maxLength={500} value={form.payment_details} onChange={(e) => updateField("payment_details", e.target.value)} /></Field>
             <Field label="Observações" className="sm:col-span-2"><Textarea maxLength={1000} value={form.notes} onChange={(e) => updateField("notes", e.target.value)} /></Field>
-            <Field label="Foto da OS física" className="sm:col-span-2"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoFile ? `Nova foto: ${photoFile.name}` : form.photo_url ? "Foto já anexada. Escolha outra para substituir." : "Tire uma foto ou escolha da galeria."}</p></Field>
+            <Field label="Foto da OS — Frente"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoFile ? `Nova foto: ${photoFile.name}` : form.photo_url ? "Frente já anexada. Escolha outra para substituir." : "Tire uma foto ou escolha da galeria."}</p></Field>
+            <Field label="Foto da OS — Verso"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoBackFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoBackFile ? `Nova foto: ${photoBackFile.name}` : form.photo_back_url ? "Verso já anexado. Escolha outra para substituir." : "Opcional."}</p></Field>
             <div className="mt-2 flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={saving} type="submit">{saving ? "Salvando..." : "Salvar serviço"}</Button></div>
           </form>
         </DialogContent>
