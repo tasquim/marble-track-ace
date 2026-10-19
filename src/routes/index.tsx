@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
-import { AlertTriangle, Camera, CalendarDays, ChevronLeft, ChevronRight, FileText, Filter, Search, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Camera, CalendarDays, ChevronLeft, ChevronRight, FileText, Filter, Gem, Search, ShieldCheck } from "lucide-react";
 
 import { WorkOrderPhotoDialog } from "@/components/work-order-photo";
 import { BrandMark } from "@/components/brand-mark";
