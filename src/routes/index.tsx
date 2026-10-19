@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
-import { AlertTriangle, Camera, CalendarDays, ChevronLeft, ChevronRight, Filter, Search, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Camera, CalendarDays, ChevronLeft, ChevronRight, FileText, Filter, Search, ShieldCheck } from "lucide-react";
 
 import { WorkOrderPhotoDialog } from "@/components/work-order-photo";
 import { BrandMark } from "@/components/brand-mark";
@@ -68,7 +68,7 @@ function PublicAgenda() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-4 sm:px-7">
           <BrandMark />
-          <Button asChild variant="ghost" size="sm"><Link to="/auth"><ShieldCheck /> Gestores</Link></Button>
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/auth"><ShieldCheck /> Gestores</Link></Button>
         </div>
       </header>
 
@@ -102,25 +102,36 @@ function PublicAgenda() {
 
         <section className="border border-border bg-card" aria-label="Agenda semanal">
           <ul className="divide-y divide-border lg:hidden">
-            {filtered.map((job) => (
-              <li key={job.id} onClick={() => (job.photo_url || job.photo_back_url) && setPhotoJob(job)} className={cn("p-4", (job.photo_url || job.photo_back_url) && "cursor-pointer active:bg-muted", isOverdue(job) && "bg-destructive/5")}>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            {filtered.map((job) => {
+              const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
+              return (
+              <li key={job.id} onClick={() => hasPhoto && setPhotoJob(job)} className={cn(hasPhoto && "cursor-pointer active:bg-muted", isOverdue(job) && "bg-destructive/5")}>
+                <div className="flex items-center gap-2 bg-foreground px-4 py-2.5 text-background">
+                  <Gem className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase tracking-wide">{job.material_name || "Material não definido"}</span>
+                  <span className={cn("shrink-0 border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>{STAGE_LABELS[job.stage]}</span>
+                </div>
+                <div className="p-4">
                   <span className={cn("flex min-w-0 items-center gap-2 text-sm font-bold", isOverdue(job) && "text-destructive")}>
                     {isOverdue(job) && <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />}
                     <span className="truncate">Entrega {format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span>
                   </span>
-                  <span className={cn("shrink-0 border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>{STAGE_LABELS[job.stage]}</span>
+                  <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
+                  <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{job.description}</p>
+                  <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <div className="flex gap-1"><dt className="font-semibold uppercase">OS</dt><dd className="font-mono">{job.work_order}</dd></div>
+                    <div className="flex gap-1"><dt className="font-semibold uppercase">Início</dt><dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd></div>
+                  </dl>
+                  {hasPhoto && (
+                    <Button size="lg" className="mt-3 w-full" onClick={(event) => { event.stopPropagation(); setPhotoJob(job); }}>
+                      <FileText /> Ver Foto da OS{job.photo_url && job.photo_back_url ? " (Frente / Verso)" : ""}
+                    </Button>
+                  )}
+                  {!hasPhoto && <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground"><Camera className="size-3.5" /> Foto da OS ainda não anexada</p>}
                 </div>
-                <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
-                <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{job.description}</p>
-                <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  <div className="flex gap-1"><dt className="font-semibold uppercase">OS</dt><dd className="font-mono">{job.work_order}</dd></div>
-                  <div className="flex gap-1"><dt className="font-semibold uppercase">Material</dt><dd>{job.material_name || "—"}</dd></div>
-                  <div className="flex gap-1"><dt className="font-semibold uppercase">Início</dt><dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd></div>
-                  {(job.photo_url || job.photo_back_url) && <div className="flex items-center gap-1 font-semibold text-primary"><Camera className="size-3.5" /> Ver OS</div>}
-                </dl>
               </li>
-            ))}
+              );
+            })}
             {filtered.length === 0 && <li className="px-4 py-16 text-center text-muted-foreground">{search || stage !== "todas" ? "Nenhum serviço encontrado com esses filtros." : "Nenhuma entrega prevista nesta semana."}</li>}
           </ul>
 
@@ -146,7 +157,10 @@ function PublicAgenda() {
         </section>
 
         <WorkOrderPhotoDialog open={photoJob !== null} front={photoJob?.photo_url ?? null} back={photoJob?.photo_back_url ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
-        <footer className="mt-8 flex items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</footer>
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</span>
+          <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground"><ShieldCheck className="size-3.5" /> Acesso de gestores</Link>
+        </footer>
       </main>
     </div>
   );
