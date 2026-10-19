@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Anyone views work order photos" ON storage.objects;
+CREATE POLICY "Managers view work order photos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'work-orders' AND public.has_role(auth.uid(), 'manager'));

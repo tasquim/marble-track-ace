@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { getWorkOrderPhotoUrl } from "@/lib/work-order-photo.functions";
 
 export const WORK_ORDER_BUCKET = "work-orders";
 
@@ -16,7 +16,7 @@ export function WorkOrderPhotoDialog({ front, back, open, title, onClose }: { fr
   useEffect(() => {
     setUrl(null);
     if (!open || !path) return;
-    void supabase.storage.from(WORK_ORDER_BUCKET).createSignedUrl(path, 3600).then(({ data }) => setUrl(data?.signedUrl ?? null));
+    void getWorkOrderPhotoUrl({ data: { path } }).then((result) => setUrl(result.url)).catch(() => setUrl(null));
   }, [path, open]);
 
   return (
