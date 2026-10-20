@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { format } from "date-fns";
-import { ClipboardList, LogOut, Pencil, Plus, Search } from "lucide-react";
+import { CheckCircle2, ClipboardList, LogOut, Pencil, Plus, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { generateWorkOrderSummary } from "@/lib/work-order-summary.functions";
 
 import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
 import { MaterialsEditor } from "@/components/materials-editor";
@@ -53,6 +55,10 @@ function ManagementPage() {
   const [saving, setSaving] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoBackFile, setPhotoBackFile] = useState<File | null>(null);
+  const [summary, setSummary] = useState("");
+  const [summaryPublished, setSummaryPublished] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const generateFn = useServerFn(generateWorkOrderSummary);
 
   async function loadJobs() {
     const { data, error } = await supabase.from("production_jobs").select("*").order("due_date");
@@ -67,11 +73,13 @@ function ManagementPage() {
   }
   useEffect(() => { void loadJobs(); void loadMaterials(); }, []);
 
-  function openNew() { setPhotoFile(null); setPhotoBackFile(null); setEditingId(null); setForm(emptyForm()); setOpen(true); }
+  function openNew() { setPhotoFile(null); setPhotoBackFile(null); setEditingId(null); setForm(emptyForm()); setSummary(""); setSummaryPublished(false); setOpen(true); }
   function openEdit(job: ProductionJob) {
     setPhotoFile(null);
     setPhotoBackFile(null);
     setEditingId(job.id);
+    setSummary(job.photo_summary ?? job.photo_summary_draft ?? "");
+    setSummaryPublished(Boolean(job.photo_summary));
     setForm({
       client_name: job.client_name, work_order: job.work_order, description: job.description,
       seller: job.seller, start_date: job.start_date, due_date: job.due_date, stage: job.stage,
@@ -82,6 +90,29 @@ function ManagementPage() {
   }
 
   function updateField<K extends keyof JobForm>(key: K, value: JobForm[K]) { setForm((current) => ({ ...current, [key]: value })); }
+
+  async function generateSummary() {
+    if (!editingId) return;
+    setGenerating(true);
+    try {
+      const result = await generateFn({ data: { jobId: editingId } });
+      if (result.error || !result.draft) toast.error(result.error ?? "Falha ao gerar o resumo.");
+      else { setSummary(result.draft); toast.success("Resumo gerado. Confira e aprove."); }
+    } catch { toast.error("Falha ao gerar o resumo."); }
+    setGenerating(false);
+  }
+
+  async function publishSummary(show: boolean) {
+    if (!editingId) return;
+    const text = summary.trim();
+    const { error } = await supabase.from("production_jobs").update(show
+      ? { photo_summary: text, photo_summary_draft: text, photo_summary_approved_at: new Date().toISOString() }
+      : { photo_summary: null, photo_summary_draft: text || null, photo_summary_approved_at: null }).eq("id", editingId);
+    if (error) { toast.error("Não foi possível salvar o resumo."); return; }
+    setSummaryPublished(show);
+    toast.success(show ? "Resumo aprovado e visível para a equipe." : "Resumo ocultado da equipe.");
+    await loadJobs();
+  }
 
   async function saveJob(event: FormEvent) {
     event.preventDefault();
@@ -103,8 +134,10 @@ function ManagementPage() {
       photoPath = await uploadPhoto(photoFile, form.photo_url);
       photoBackPath = await uploadPhoto(photoBackFile, form.photo_back_url);
     } catch { setSaving(false); toast.error("Não foi possível enviar a foto da OS."); return; }
+    const photosChanged = Boolean(photoFile || photoBackFile);
     const payload = {
       photo_url: photoPath, photo_back_url: photoBackPath,
+      ...(photosChanged ? { photo_summary: null, photo_summary_draft: null, photo_summary_approved_at: null } : {}),
       client_name: form.client_name.trim(), work_order: form.work_order.trim(), description: form.description.trim(),
       seller: form.seller.trim(), start_date: form.start_date, due_date: form.due_date, stage: form.stage,
       material_id: form.material_id || null, address: form.address.trim() || null, payment_details: form.payment_details.trim() || null,
@@ -175,6 +208,21 @@ function ManagementPage() {
             <Field label="Observações" className="sm:col-span-2"><Textarea maxLength={1000} value={form.notes} onChange={(e) => updateField("notes", e.target.value)} /></Field>
             <Field label="Foto da OS — Frente"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoFile ? `Nova foto: ${photoFile.name}` : form.photo_url ? "Frente já anexada. Escolha outra para substituir." : "Tire uma foto ou escolha da galeria."}</p></Field>
             <Field label="Foto da OS — Verso"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoBackFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoBackFile ? `Nova foto: ${photoBackFile.name}` : form.photo_back_url ? "Verso já anexado. Escolha outra para substituir." : "Opcional."}</p></Field>
+            {editingId && (form.photo_url || form.photo_back_url) && (
+              <div className="grid gap-2 border border-border bg-muted/40 p-3 sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Resumo da OS (materiais, medidas, observações)</Label>
+                  <span className={`text-xs font-bold ${summaryPublished ? "text-stage-concluido" : "text-muted-foreground"}`}>{summaryPublished ? "Visível para a equipe" : "Oculto da equipe"}</span>
+                </div>
+                <Textarea rows={8} maxLength={3000} placeholder="Toque em “Gerar com IA” para ler a frente e o verso." value={summary} onChange={(e) => setSummary(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Confira o texto antes de aprovar. A equipe só vê o resumo depois da sua aprovação.</p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button type="button" variant="outline" disabled={generating} onClick={generateSummary}><Sparkles /> {generating ? "Lendo a OS..." : "Gerar com IA"}</Button>
+                  {summaryPublished && <Button type="button" variant="ghost" onClick={() => publishSummary(false)}>Ocultar</Button>}
+                  <Button type="button" disabled={!summary.trim()} onClick={() => publishSummary(true)}><CheckCircle2 /> Aprovar e mostrar</Button>
+                </div>
+              </div>
+            )}
             <div className="mt-2 flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={saving} type="submit">{saving ? "Salvando..." : "Salvar serviço"}</Button></div>
           </form>
         </DialogContent>
