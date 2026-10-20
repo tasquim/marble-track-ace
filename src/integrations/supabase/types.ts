@@ -46,6 +46,9 @@ export type Database = {
           payment_details: string | null
           phone: string | null
           photo_back_url: string | null
+          photo_summary: string | null
+          photo_summary_approved_at: string | null
+          photo_summary_draft: string | null
           photo_url: string | null
           seller: string
           stage: Database["public"]["Enums"]["production_stage"]
@@ -67,6 +70,9 @@ export type Database = {
           payment_details?: string | null
           phone?: string | null
           photo_back_url?: string | null
+          photo_summary?: string | null
+          photo_summary_approved_at?: string | null
+          photo_summary_draft?: string | null
           photo_url?: string | null
           seller: string
           stage?: Database["public"]["Enums"]["production_stage"]
@@ -88,6 +94,9 @@ export type Database = {
           payment_details?: string | null
           phone?: string | null
           photo_back_url?: string | null
+          photo_summary?: string | null
+          photo_summary_approved_at?: string | null
+          photo_summary_draft?: string | null
           photo_url?: string | null
           seller?: string
           stage?: Database["public"]["Enums"]["production_stage"]
@@ -159,6 +168,7 @@ export type Database = {
           id: string
           material_name: string
           photo_back_url: string
+          photo_summary: string
           photo_url: string
           seller: string
           stage: Database["public"]["Enums"]["production_stage"]
