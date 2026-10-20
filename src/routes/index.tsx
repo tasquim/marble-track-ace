@@ -33,7 +33,7 @@ function PublicAgenda() {
   const [jobs, setJobs] = useState<PublicJob[]>(initialJobs);
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [search, setSearch] = useState("");
-  const [stage, setStage] = useState<ProductionStage | "todas">("todas");
+  const [stage, setStage] = useState<StageFilter>("todas");
   const [photoJob, setPhotoJob] = useState<PublicJob | null>(null);
 
   useEffect(() => {
@@ -48,17 +48,17 @@ function PublicAgenda() {
   }, []);
 
   const weekEnd = endOfWeek(week, { weekStartsOn: 1 });
-  const filtered = useMemo(() => {
+  const weekJobs = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return jobs.filter((job) => {
       const due = dateFromIso(job.due_date);
       const inWeek = due >= week && due <= weekEnd;
       const carriedOver = due < week && isOverdue(job);
-      const matchesStage = stage === "todas" || job.stage === stage;
       const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
-      return (inWeek || carriedOver) && matchesStage && matchesSearch;
+      return (inWeek || carriedOver) && matchesSearch;
     }).sort((a, b) => a.due_date.localeCompare(b.due_date) || a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }));
-  }, [jobs, search, stage, week, weekEnd]);
+  }, [jobs, search, week, weekEnd]);
+  const filtered = weekJobs.filter((job) => stage === "todas" || (stage === "atrasadas" ? isOverdue(job) : job.stage === stage));
 
   const overdueCount = jobs.filter(isOverdue).length;
   const activeCount = jobs.filter((job) => job.stage !== "concluido").length;
@@ -93,11 +93,19 @@ function PublicAgenda() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative min-w-0 sm:w-72"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar cliente, OS ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-            <Select value={stage} onValueChange={(value) => setStage(value as ProductionStage | "todas")}>
-              <SelectTrigger className="sm:w-48"><Filter className="mr-2 size-4" /><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="todas">Todas as etapas</SelectItem>{STAGES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-            </Select>
           </div>
+        </div>
+
+        <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtro rápido por setor">
+          {([
+            { value: "todas", label: "Todas", count: weekJobs.length, cls: "border-border bg-card text-foreground" },
+            { value: "atrasadas", label: "Atrasadas", count: weekJobs.filter(isOverdue).length, cls: "border-destructive/40 bg-destructive/10 text-destructive" },
+            ...STAGES.map((item) => ({ value: item.value, label: item.label, count: weekJobs.filter((job) => job.stage === item.value).length, cls: STAGE_BADGE[item.value] })),
+          ] as { value: StageFilter; label: string; count: number; cls: string }[]).map((chip) => (
+            <button key={chip.value} type="button" aria-pressed={stage === chip.value} onClick={() => setStage(chip.value)} className={cn("flex h-12 shrink-0 items-center gap-2 rounded-md border-2 px-4 text-base font-bold transition", chip.cls, stage === chip.value ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "opacity-80")}>
+              {chip.value === "atrasadas" && <AlertTriangle className="size-4" />}{chip.label}<span className="rounded bg-background/70 px-1.5 text-sm">{chip.count}</span>
+            </button>
+          ))}
         </div>
 
         <section className="border border-border bg-card" aria-label="Agenda semanal">
