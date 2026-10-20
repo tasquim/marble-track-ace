@@ -76,7 +76,7 @@ function PublicAgenda() {
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 lg:flex-row lg:items-end">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary"><CalendarDays className="size-4" /> Agenda de produção</p>
-            <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">Semana de {format(week, "dd/MM")} a {format(weekEnd, "dd/MM")}</h1>
+            <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">Semana de {format(week, "dd/MM")} a {format(weekEnd, "dd/MM")}</h1>
             <p className="mt-2 text-sm text-muted-foreground">Atualização ao vivo do andamento da produção.</p>
           </div>
           <div className="flex gap-6">
@@ -86,7 +86,7 @@ function PublicAgenda() {
         </div>
 
         <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex">
             <Button size="icon" variant="outline" aria-label="Semana anterior" title="Semana anterior" onClick={() => setWeek((value) => subWeeks(value, 1))}><ChevronLeft /></Button>
             <Button variant="outline" onClick={() => setWeek(startOfWeek(new Date(), { weekStartsOn: 1 }))}>Esta semana</Button>
             <Button size="icon" variant="outline" aria-label="Próxima semana" title="Próxima semana" onClick={() => setWeek((value) => addWeeks(value, 1))}><ChevronRight /></Button>
@@ -96,14 +96,14 @@ function PublicAgenda() {
           </div>
         </div>
 
-        <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtro rápido por setor">
+        <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Filtro rápido por setor">
           {([
             { value: "todas", label: "Todas", count: weekJobs.length, cls: "border-border bg-card text-foreground" },
             { value: "atrasadas", label: "Atrasadas", count: weekJobs.filter(isOverdue).length, cls: "border-destructive/40 bg-destructive/10 text-destructive" },
             ...STAGES.map((item) => ({ value: item.value, label: item.label, count: weekJobs.filter((job) => job.stage === item.value).length, cls: STAGE_BADGE[item.value] })),
           ] as { value: StageFilter; label: string; count: number; cls: string }[]).map((chip) => (
-            <button key={chip.value} type="button" aria-pressed={stage === chip.value} onClick={() => setStage(chip.value)} className={cn("flex h-12 shrink-0 items-center gap-2 rounded-md border-2 px-4 text-base font-bold transition", chip.cls, stage === chip.value ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "opacity-80")}>
-              {chip.value === "atrasadas" && <AlertTriangle className="size-4" />}{chip.label}<span className="rounded bg-background/70 px-1.5 text-sm">{chip.count}</span>
+            <button key={chip.value} type="button" aria-pressed={stage === chip.value} onClick={() => setStage(chip.value)} className={cn("flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-md border-2 px-3 text-sm font-bold transition sm:justify-start sm:px-4 sm:text-base", chip.cls, stage === chip.value ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "opacity-80")}>
+              <span className="flex min-w-0 items-center gap-1.5">{chip.value === "atrasadas" && <AlertTriangle className="size-4 shrink-0" />}<span className="truncate">{chip.label}</span></span><span className="shrink-0 rounded bg-background/70 px-1.5 text-sm">{chip.count}</span>
             </button>
           ))}
         </div>
