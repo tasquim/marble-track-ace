@@ -7,7 +7,6 @@ import { WorkOrderPhotoDialog } from "@/components/work-order-photo";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { listPublicProduction } from "@/lib/public-production.functions";
@@ -27,6 +26,7 @@ export const Route = createFileRoute("/")({
   }),
   component: PublicAgenda,
 });
+type StageFilter = ProductionStage | "todas" | "atrasadas";
 
 function PublicAgenda() {
   const initialJobs = Route.useLoaderData();
