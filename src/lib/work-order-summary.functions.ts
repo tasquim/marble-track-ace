@@ -23,11 +23,11 @@ export const generateWorkOrderSummary = createServerFn({ method: "POST" })
     const { data: job } = await context.supabase.from("production_jobs").select("id, photo_url, photo_back_url").eq("id", data.jobId).maybeSingle();
     if (!job || (!job.photo_url && !job.photo_back_url)) return { draft: null, error: "Anexe a foto da OS primeiro." };
 
-    const content: ({ type: "text"; text: string } | { type: "image"; image: URL })[] = [];
+    const content: ({ type: "text"; text: string } | { type: "file"; data: Uint8Array; mediaType: string })[] = [];
     for (const [label, path] of [["FRENTE", job.photo_url], ["VERSO", job.photo_back_url]] as const) {
       if (!path) continue;
-      const { data: signed } = await context.supabase.storage.from("work-orders").createSignedUrl(path, 600);
-      if (signed?.signedUrl) { content.push({ type: "text", text: `Foto ${label}:` }); content.push({ type: "image", image: new URL(signed.signedUrl) }); }
+      const { data: blob } = await context.supabase.storage.from("work-orders").download(path);
+      if (blob) { content.push({ type: "text", text: `Foto ${label}:` }); content.push({ type: "file", data: new Uint8Array(await blob.arrayBuffer()), mediaType: blob.type?.startsWith("image/") ? blob.type : "image/jpeg" }); }
     }
     if (!content.length) return { draft: null, error: "Não foi possível abrir as fotos." };
 
