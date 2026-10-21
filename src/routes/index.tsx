@@ -164,7 +164,7 @@ function PublicAgenda() {
           </div>
         </section>
 
-        <WorkOrderPhotoDialog open={photoJob !== null} front={photoJob?.photo_url ?? null} back={photoJob?.photo_back_url ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
+        <WorkOrderPhotoDialog open={photoJob !== null} front={photoJob?.photo_url ?? null} back={photoJob?.photo_back_url ?? null} summary={photoJob?.photo_summary ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</span>
           <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground"><ShieldCheck className="size-3.5" /> Acesso de gestores</Link>
