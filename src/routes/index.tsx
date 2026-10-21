@@ -60,7 +60,8 @@ function PublicAgenda() {
   }, [jobs, search, week, weekEnd]);
   const filtered = weekJobs.filter((job) => stage === "todas" || (stage === "atrasadas" ? isOverdue(job) : job.stage === stage));
 
-  const overdueCount = jobs.filter(isOverdue).length;
+  const overdueJobs = jobs.filter(isOverdue).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const overdueCount = overdueJobs.length;
   const activeCount = jobs.filter((job) => job.stage !== "concluido").length;
 
   return (
@@ -165,7 +166,28 @@ function PublicAgenda() {
         </section>
 
         <WorkOrderPhotoDialog open={photoJob !== null} front={photoJob?.photo_url ?? null} back={photoJob?.photo_back_url ?? null} summary={photoJob?.photo_summary ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
+        {overdueJobs.length > 0 && (
+          <div className="fixed inset-x-0 bottom-0 z-40 flex h-12 items-stretch overflow-hidden border-t-2 border-destructive bg-foreground text-background shadow-lg" role="marquee" aria-label="Alerta de serviços atrasados">
+            <div className="flex shrink-0 items-center gap-2 bg-destructive px-3 font-display text-sm font-extrabold uppercase text-destructive-foreground sm:px-5 sm:text-base">
+              <span className="size-2 animate-pulse rounded-full bg-destructive-foreground" /> Urgente
+            </div>
+            <div className="relative min-w-0 flex-1 overflow-hidden">
+              <div className="animate-ticker flex w-max items-center whitespace-nowrap py-3 text-sm font-bold sm:text-base">
+                {[0, 1].map((copy) => (
+                  <span key={copy} className="flex items-center" aria-hidden={copy === 1}>
+                    {overdueJobs.map((job) => (
+                      <span key={job.id} className="flex items-center gap-2 px-6">
+                        <AlertTriangle className="size-4 shrink-0 text-primary" />
+                        ATRASADO: {job.client_name.toUpperCase()} · OS {job.work_order}{job.material_name ? ` · ${job.material_name}` : ""} · entrega era {format(dateFromIso(job.due_date), "dd/MM")} · {STAGE_LABELS[job.stage]}
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        <footer className="mb-12 mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Dados de endereço e pagamento são visíveis somente para gestores.</span>
           <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground"><ShieldCheck className="size-3.5" /> Acesso de gestores</Link>
         </footer>
