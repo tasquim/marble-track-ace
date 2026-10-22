@@ -5,27 +5,23 @@ export type PublicJob = Database["public"]["Functions"]["list_public_production_
 export type Material = Database["public"]["Tables"]["materials"]["Row"];
 export type ProductionJob = Database["public"]["Tables"]["production_jobs"]["Row"];
 
-export const STAGES: Array<{ value: ProductionStage; label: string }> = [
-  { value: "aguardando", label: "Aguardando" },
-  { value: "medicao", label: "Medição" },
-  { value: "corte", label: "Corte" },
-  { value: "acabamento", label: "Acabamento" },
-  { value: "instalacao", label: "Instalação" },
-  { value: "concluido", label: "Concluído" },
+type StageOption = { value: ProductionStage; label: string; badge: string };
+
+export const STAGES: Array<StageOption> = [
+  { value: "aguardando", label: "Aguardando", badge: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando" },
+  { value: "corte", label: "Corte", badge: "border-stage-corte/50 bg-stage-corte/25 text-stage-corte" },
+  { value: "acabamento", label: "Acabamento", badge: "border-stage-acabamento/40 bg-stage-acabamento/15 text-stage-acabamento" },
+  { value: "instalacao", label: "Instalação", badge: "border-stage-instalacao/40 bg-stage-instalacao/15 text-stage-instalacao" },
+  { value: "concluido", label: "Concluído", badge: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido" },
 ];
 
-export const STAGE_LABELS = Object.fromEntries(
+export const STAGE_LABELS: Record<string, string> = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.label]),
-) as Record<ProductionStage, string>;
+);
 
-export const STAGE_BADGE: Record<ProductionStage, string> = {
-  aguardando: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando",
-  medicao: "border-stage-medicao/40 bg-stage-medicao/15 text-stage-medicao",
-  corte: "border-stage-corte/40 bg-stage-corte/15 text-stage-corte",
-  acabamento: "border-stage-acabamento/40 bg-stage-acabamento/15 text-stage-acabamento",
-  instalacao: "border-stage-instalacao/40 bg-stage-instalacao/15 text-stage-instalacao",
-  concluido: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido",
-};
+export const STAGE_BADGE: Record<string, string> = Object.fromEntries(
+  STAGES.map((stage) => [stage.value, stage.badge]),
+);
 
 export function dateFromIso(value: string) {
   return new Date(`${value}T12:00:00`);

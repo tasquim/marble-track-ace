@@ -20,10 +20,9 @@
 
 @theme inline {
   --color-stage-aguardando: oklch(0.55 0.02 60);
-  --color-stage-medicao: oklch(0.55 0.17 250);
-  --color-stage-corte: oklch(0.62 0.16 75);
-  --color-stage-acabamento: oklch(0.52 0.2 300);
-  --color-stage-instalacao: oklch(0.62 0.19 40);
+  --color-stage-corte: oklch(0.7 0.17 95);
+  --color-stage-acabamento: oklch(0.63 0.19 32);
+  --color-stage-instalacao: oklch(0.55 0.18 250);
   --color-stage-concluido: oklch(0.55 0.15 150);
   --color-alert-strip: var(--alert-strip);
   --color-alert-strip-foreground: var(--alert-strip-foreground);
