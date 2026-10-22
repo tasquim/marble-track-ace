@@ -27,4 +27,10 @@ describe("Production steps", () => {
       expect(badge).toMatch(new RegExp(`text-stage-${stage.value}(-text)?`));
     }
   });
+
+  it("gives every step a readable color for the black overdue strip", () => {
+    for (const stage of STAGES) {
+      expect(STAGE_ON_DARK[stage.value]).toBe(`text-stage-${stage.value}-on-dark`);
+    }
+  });
 });
