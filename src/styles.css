@@ -172,7 +172,7 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-.animate-ticker { animation: ticker-scroll 75s linear infinite; }
+.animate-ticker { animation: ticker-scroll 115s linear infinite; }
 
 @media (min-width: 640px) {
   .animate-ticker { animation-duration: 40s; }
