@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STAGES, STAGE_BADGE, STAGE_LABELS } from "@/lib/production";
+import { STAGES, STAGE_BADGE, STAGE_LABELS, STAGE_ON_DARK } from "@/lib/production";
 
 describe("Production steps", () => {
   it("offers exactly the five steps the shop works with, in order", () => {

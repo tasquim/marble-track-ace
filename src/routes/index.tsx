@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { listPublicProduction } from "@/lib/public-production.functions";
-import { dateFromIso, isOverdue, STAGES, STAGE_BADGE, STAGE_LABELS, type ProductionStage, type PublicJob } from "@/lib/production";
+import { dateFromIso, isOverdue, STAGES, STAGE_BADGE, STAGE_LABELS, STAGE_ON_DARK, type ProductionStage, type PublicJob } from "@/lib/production";
 
 export const Route = createFileRoute("/")({
   loader: () => listPublicProduction(),
@@ -178,8 +178,8 @@ function PublicAgenda() {
                   <span key={copy} className="flex h-full items-center" aria-hidden={copy === 1}>
                     {overdueJobs.map((job) => (
                       <button key={job.id} type="button" tabIndex={copy === 1 ? -1 : 0} onClick={() => (job.photo_url || job.photo_back_url) ? setPhotoJob(job) : toast.info(`OS ${job.work_order}: a foto da folha ainda não foi anexada.`)} className="flex h-full items-center gap-1.5 px-3 underline-offset-4 hover:bg-alert-strip-foreground/10 hover:underline active:bg-alert-strip-foreground/20 sm:gap-2 sm:px-6">
-                        <AlertTriangle className="size-3.5 shrink-0 text-primary sm:size-4" />
-                        ATRASADO: {job.client_name.toUpperCase()} · OS {job.work_order}{job.material_name ? ` · ${job.material_name}` : ""} · entrega era {format(dateFromIso(job.due_date), "dd/MM")} · {STAGE_LABELS[job.stage]}
+                        <AlertTriangle className={cn("size-3.5 shrink-0 sm:size-4", STAGE_ON_DARK[job.stage] ?? "text-primary")} />
+                        ATRASADO: {job.client_name.toUpperCase()} · OS {job.work_order}{job.material_name ? ` · ${job.material_name}` : ""} · entrega era {format(dateFromIso(job.due_date), "dd/MM")} · <span className={cn("font-extrabold", STAGE_ON_DARK[job.stage] ?? "text-primary")}>{STAGE_LABELS[job.stage]}</span>
                         {(job.photo_url || job.photo_back_url) && <Camera className="size-3.5 shrink-0 text-primary sm:size-4" aria-label="Ver OS" />}
                       </button>
                     ))}
