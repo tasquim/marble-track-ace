@@ -9,9 +9,9 @@ type StageOption = { value: ProductionStage; label: string; badge: string };
 
 export const STAGES: Array<StageOption> = [
   { value: "aguardando", label: "Aguardando", badge: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando" },
-  { value: "corte", label: "Corte", badge: "border-stage-corte/50 bg-stage-corte/25 text-stage-corte" },
-  { value: "acabamento", label: "Acabamento", badge: "border-stage-acabamento/40 bg-stage-acabamento/15 text-stage-acabamento" },
-  { value: "instalacao", label: "Instalação", badge: "border-stage-instalacao/40 bg-stage-instalacao/15 text-stage-instalacao" },
+  { value: "corte", label: "Corte", badge: "border-stage-corte/50 bg-stage-corte/25 text-stage-corte-text" },
+  { value: "acabamento", label: "Acabamento", badge: "border-stage-acabamento/45 bg-stage-acabamento/20 text-stage-acabamento-text" },
+  { value: "instalacao", label: "Instalação", badge: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text" },
   { value: "concluido", label: "Concluído", badge: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido" },
 ];
 
