@@ -168,19 +168,19 @@ function PublicAgenda() {
 
         <WorkOrderPhotoDialog open={photoJob !== null} front={photoJob?.photo_url ?? null} back={photoJob?.photo_back_url ?? null} summary={photoJob?.photo_summary ?? null} title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""} onClose={() => setPhotoJob(null)} />
         {overdueJobs.length > 0 && (
-          <div className="fixed inset-x-0 bottom-0 z-40 flex h-12 items-stretch overflow-hidden border-t-2 border-destructive bg-foreground text-background shadow-lg" role="marquee" aria-label="Alerta de serviços atrasados">
-            <div className="flex shrink-0 items-center gap-2 bg-destructive px-3 font-display text-sm font-extrabold uppercase text-destructive-foreground sm:px-5 sm:text-base">
-              <span className="size-2 animate-pulse rounded-full bg-destructive-foreground" /> Urgente
+          <div className="fixed inset-x-0 bottom-0 z-40 flex h-8 items-stretch overflow-hidden border-t-2 border-destructive bg-alert-strip text-alert-strip-foreground shadow-lg sm:h-11" role="marquee" aria-label="Alerta de serviços atrasados">
+            <div className="flex shrink-0 items-center gap-1.5 bg-destructive px-2 font-display text-[11px] font-extrabold uppercase text-destructive-foreground sm:gap-2 sm:px-5 sm:text-base">
+              <span className="size-1.5 animate-pulse rounded-full bg-destructive-foreground sm:size-2" /> Urgente
             </div>
             <div className="relative min-w-0 flex-1 overflow-hidden">
-              <div className="animate-ticker flex h-full w-max items-center whitespace-nowrap text-sm font-bold hover:[animation-play-state:paused] active:[animation-play-state:paused] sm:text-base">
+              <div className="animate-ticker flex h-full w-max items-center whitespace-nowrap text-xs font-bold hover:[animation-play-state:paused] active:[animation-play-state:paused] sm:text-sm">
                 {[0, 1].map((copy) => (
                   <span key={copy} className="flex h-full items-center" aria-hidden={copy === 1}>
                     {overdueJobs.map((job) => (
-                      <button key={job.id} type="button" tabIndex={copy === 1 ? -1 : 0} onClick={() => (job.photo_url || job.photo_back_url) ? setPhotoJob(job) : toast.info(`OS ${job.work_order}: a foto da folha ainda não foi anexada.`)} className="flex h-full items-center gap-2 px-6 underline-offset-4 hover:bg-background/10 hover:underline active:bg-background/20">
-                        <AlertTriangle className="size-4 shrink-0 text-primary" />
+                      <button key={job.id} type="button" tabIndex={copy === 1 ? -1 : 0} onClick={() => (job.photo_url || job.photo_back_url) ? setPhotoJob(job) : toast.info(`OS ${job.work_order}: a foto da folha ainda não foi anexada.`)} className="flex h-full items-center gap-1.5 px-3 underline-offset-4 hover:bg-alert-strip-foreground/10 hover:underline active:bg-alert-strip-foreground/20 sm:gap-2 sm:px-6">
+                        <AlertTriangle className="size-3.5 shrink-0 text-primary sm:size-4" />
                         ATRASADO: {job.client_name.toUpperCase()} · OS {job.work_order}{job.material_name ? ` · ${job.material_name}` : ""} · entrega era {format(dateFromIso(job.due_date), "dd/MM")} · {STAGE_LABELS[job.stage]}
-                        {(job.photo_url || job.photo_back_url) && <Camera className="size-4 shrink-0 text-primary" aria-label="Ver OS" />}
+                        {(job.photo_url || job.photo_back_url) && <Camera className="size-3.5 shrink-0 text-primary sm:size-4" aria-label="Ver OS" />}
                       </button>
                     ))}
                   </span>
