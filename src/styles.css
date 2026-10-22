@@ -25,6 +25,8 @@
   --color-stage-acabamento: oklch(0.52 0.2 300);
   --color-stage-instalacao: oklch(0.62 0.19 40);
   --color-stage-concluido: oklch(0.55 0.15 150);
+  --color-alert-strip: var(--alert-strip);
+  --color-alert-strip-foreground: var(--alert-strip-foreground);
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
@@ -73,6 +75,8 @@
   --radius: 0.5rem;
   --background: oklch(0.975 0 0);
   --foreground: oklch(0.2 0 0);
+  --alert-strip: oklch(0.11 0 0);
+  --alert-strip-foreground: oklch(0.98 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0 0);
   --popover: oklch(1 0 0);
@@ -108,6 +112,8 @@
 .dark {
   --background: oklch(0.16 0 0);
   --foreground: oklch(0.984 0.003 247.858);
+  --alert-strip: oklch(0.07 0 0);
+  --alert-strip-foreground: oklch(0.98 0 0);
   --card: oklch(0.21 0 0);
   --card-foreground: oklch(0.984 0.003 247.858);
   --popover: oklch(0.21 0 0);
