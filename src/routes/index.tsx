@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
 import { AlertTriangle, Camera, CalendarDays, ChevronLeft, ChevronRight, FileText, Gem, Search, ShieldCheck } from "lucide-react";
 
+import { toast } from "sonner";
 import { WorkOrderPhotoDialog } from "@/components/work-order-photo";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
