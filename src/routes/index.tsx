@@ -172,14 +172,15 @@ function PublicAgenda() {
               <span className="size-2 animate-pulse rounded-full bg-destructive-foreground" /> Urgente
             </div>
             <div className="relative min-w-0 flex-1 overflow-hidden">
-              <div className="animate-ticker flex w-max items-center whitespace-nowrap py-3 text-sm font-bold sm:text-base">
+              <div className="animate-ticker flex h-full w-max items-center whitespace-nowrap text-sm font-bold hover:[animation-play-state:paused] active:[animation-play-state:paused] sm:text-base">
                 {[0, 1].map((copy) => (
-                  <span key={copy} className="flex items-center" aria-hidden={copy === 1}>
+                  <span key={copy} className="flex h-full items-center" aria-hidden={copy === 1}>
                     {overdueJobs.map((job) => (
-                      <span key={job.id} className="flex items-center gap-2 px-6">
+                      <button key={job.id} type="button" tabIndex={copy === 1 ? -1 : 0} onClick={() => (job.photo_url || job.photo_back_url) ? setPhotoJob(job) : toast.info(`OS ${job.work_order}: a foto da folha ainda não foi anexada.`)} className="flex h-full items-center gap-2 px-6 underline-offset-4 hover:bg-background/10 hover:underline active:bg-background/20">
                         <AlertTriangle className="size-4 shrink-0 text-primary" />
                         ATRASADO: {job.client_name.toUpperCase()} · OS {job.work_order}{job.material_name ? ` · ${job.material_name}` : ""} · entrega era {format(dateFromIso(job.due_date), "dd/MM")} · {STAGE_LABELS[job.stage]}
-                      </span>
+                        {(job.photo_url || job.photo_back_url) && <Camera className="size-4 shrink-0 text-primary" aria-label="Ver OS" />}
+                      </button>
                     ))}
                   </span>
                 ))}
