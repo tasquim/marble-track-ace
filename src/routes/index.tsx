@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { listPublicProduction } from "@/lib/public-production.functions";
-import { dateFromIso, isOverdue, STAGES, STAGE_BADGE, STAGE_LABELS, STAGE_ON_DARK, type ProductionStage, type PublicJob } from "@/lib/production";
+import { dateFromIso, isOverdue, isStillOpen, STAGES, STAGE_BADGE, STAGE_LABELS, STAGE_ON_DARK, type ProductionStage, type PublicJob } from "@/lib/production";
 
 export const Route = createFileRoute("/")({
   loader: () => listPublicProduction(),
@@ -54,7 +54,7 @@ function PublicAgenda() {
     return jobs.filter((job) => {
       const due = dateFromIso(job.due_date);
       const inWeek = due >= week && due <= weekEnd;
-      const carriedOver = due < week && isOverdue(job);
+      const carriedOver = due < week && isStillOpen(job);
       const matchesSearch = !term || `${job.client_name} ${job.work_order} ${job.description} ${job.material_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
       return (inWeek || carriedOver) && matchesSearch;
     }).sort((a, b) => a.due_date.localeCompare(b.due_date) || a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }));
@@ -63,7 +63,7 @@ function PublicAgenda() {
 
   const overdueJobs = jobs.filter(isOverdue).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const overdueCount = overdueJobs.length;
-  const activeCount = jobs.filter((job) => job.stage !== "concluido").length;
+  const activeCount = jobs.filter(isStillOpen).length;
 
   return (
     <div className="min-h-screen bg-background">
