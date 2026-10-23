@@ -39,8 +39,16 @@ export function isoDate(value: Date) {
   return `${year}-${month}-${day}`;
 }
 
+/** Stages that stop counting as late: finished, or already on site being installed. */
+const NOT_LATE_STAGES: ProductionStage[] = ["concluido", "instalacao"];
+
 export function isOverdue(job: Pick<PublicJob, "due_date" | "stage">) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  return job.stage !== "concluido" && dateFromIso(job.due_date) < today;
+  return !NOT_LATE_STAGES.includes(job.stage) && dateFromIso(job.due_date) < today;
+}
+
+/** Work the shop has not finished yet — keeps old jobs reachable in the agenda. */
+export function isStillOpen(job: Pick<PublicJob, "stage">) {
+  return job.stage !== "concluido";
 }
