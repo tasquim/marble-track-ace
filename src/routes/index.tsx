@@ -6,6 +6,7 @@ import { AlertTriangle, Camera, CalendarDays, ChevronLeft, ChevronRight, FileTex
 import { toast } from "sonner";
 import { WorkOrderPhotoDialog } from "@/components/work-order-photo";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -70,7 +71,10 @@ function PublicAgenda() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-4 sm:px-7">
           <BrandMark />
-          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/auth"><ShieldCheck /> Gestores</Link></Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/auth"><ShieldCheck /> Gestores</Link></Button>
+          </div>
         </div>
       </header>
 

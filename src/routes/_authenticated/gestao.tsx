@@ -9,6 +9,7 @@ import { generateWorkOrderSummary } from "@/lib/work-order-summary.functions";
 import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
 import { MaterialsEditor } from "@/components/materials-editor";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -166,7 +167,7 @@ function ManagementPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-7"><BrandMark /><div className="flex items-center gap-2"><Button asChild variant="outline" size="sm"><Link to="/">Ver agenda</Link></Button><Button variant="ghost" size="icon" title="Sair" aria-label="Sair" onClick={signOut}><LogOut /></Button></div></div></header>
+      <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-7"><BrandMark /><div className="flex items-center gap-2"><ThemeToggle /><Button asChild variant="outline" size="sm"><Link to="/">Ver agenda</Link></Button><Button variant="ghost" size="icon" title="Sair" aria-label="Sair" onClick={signOut}><LogOut /></Button></div></div></header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-7">
         <div className="flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary"><ClipboardList className="size-4" /> Gestão da produção</p><h1 className="font-display text-3xl font-extrabold">Serviços cadastrados</h1><p className="mt-2 text-sm text-muted-foreground">Endereços e pagamentos aparecem somente nesta área.</p></div>
