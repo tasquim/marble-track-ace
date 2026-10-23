@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2, LockKeyhole } from "lucide-react";
 
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,9 +59,12 @@ function AuthPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
       <div className="w-full max-w-sm">
-        <Link to="/" className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Voltar para a agenda
-        </Link>
+        <div className="mb-10 flex items-center justify-between gap-3">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" /> Voltar para a agenda
+          </Link>
+          <ThemeToggle />
+        </div>
         <BrandMark />
         <div className="mt-10 border-t border-border pt-8">
           <div className="mb-7 flex items-start gap-3">

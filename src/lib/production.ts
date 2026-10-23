@@ -8,11 +8,11 @@ export type ProductionJob = Database["public"]["Tables"]["production_jobs"]["Row
 type StageOption = { value: ProductionStage; label: string; badge: string; onDark: string };
 
 export const STAGES: Array<StageOption> = [
-  { value: "aguardando", label: "Aguardando", badge: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando", onDark: "text-stage-aguardando-on-dark" },
+  { value: "aguardando", label: "Aguardando", badge: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando-text", onDark: "text-stage-aguardando-on-dark" },
   { value: "corte", label: "Corte", badge: "border-stage-corte/50 bg-stage-corte/25 text-stage-corte-text", onDark: "text-stage-corte-on-dark" },
   { value: "acabamento", label: "Acabamento", badge: "border-stage-acabamento/45 bg-stage-acabamento/20 text-stage-acabamento-text", onDark: "text-stage-acabamento-on-dark" },
   { value: "instalacao", label: "Instalação", badge: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text", onDark: "text-stage-instalacao-on-dark" },
-  { value: "concluido", label: "Concluído", badge: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido", onDark: "text-stage-concluido-on-dark" },
+  { value: "concluido", label: "Concluído", badge: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text", onDark: "text-stage-concluido-on-dark" },
 ];
 
 export const STAGE_LABELS: Record<string, string> = Object.fromEntries(
