@@ -2,4 +2,4 @@
 - [x] Convert weekly agenda to spreadsheet-style list.
 - [x] Add manager-editable materials and material selection per service.
 - [x] Verify public table, navigation, logo and manager access protection.
-- [ ] Verify authenticated material/service saves — blocked because no manager account exists.
+- [x] Verify authenticated material/service saves — confirmed as manager: service saved ("Serviço cadastrado.") and material saved ("Material cadastrado."); test rows removed afterwards.
