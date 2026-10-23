@@ -19,19 +19,22 @@
  */
 
 @theme inline {
-  --color-stage-aguardando: oklch(0.55 0.02 60);
+  --color-stage-aguardando: var(--stage-aguardando);
+  --color-stage-aguardando-text: var(--stage-aguardando-text);
   --color-stage-aguardando-on-dark: oklch(0.86 0.02 60);
-  --color-stage-corte: oklch(0.72 0.17 95);
-  --color-stage-corte-text: oklch(0.5 0.13 85);
+  --color-stage-corte: var(--stage-corte);
+  --color-stage-corte-text: var(--stage-corte-text);
   --color-stage-corte-on-dark: oklch(0.85 0.15 95);
-  --color-stage-acabamento: oklch(0.66 0.19 32);
-  --color-stage-acabamento-text: oklch(0.52 0.17 30);
+  --color-stage-acabamento: var(--stage-acabamento);
+  --color-stage-acabamento-text: var(--stage-acabamento-text);
   --color-stage-acabamento-on-dark: oklch(0.8 0.15 32);
-  --color-stage-instalacao: oklch(0.58 0.18 250);
-  --color-stage-instalacao-text: oklch(0.45 0.16 250);
+  --color-stage-instalacao: var(--stage-instalacao);
+  --color-stage-instalacao-text: var(--stage-instalacao-text);
   --color-stage-instalacao-on-dark: oklch(0.77 0.14 250);
-  --color-stage-concluido: oklch(0.55 0.15 150);
+  --color-stage-concluido: var(--stage-concluido);
+  --color-stage-concluido-text: var(--stage-concluido-text);
   --color-stage-concluido-on-dark: oklch(0.8 0.13 150);
+  --color-logo-surface: var(--logo-surface);
   --color-alert-strip: var(--alert-strip);
   --color-alert-strip-foreground: var(--alert-strip-foreground);
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
@@ -80,6 +83,18 @@
 
 :root {
   --radius: 0.5rem;
+  color-scheme: light;
+  --logo-surface: oklch(1 0 0);
+  --stage-aguardando: oklch(0.55 0.02 60);
+  --stage-aguardando-text: oklch(0.45 0.02 60);
+  --stage-corte: oklch(0.72 0.17 95);
+  --stage-corte-text: oklch(0.5 0.13 85);
+  --stage-acabamento: oklch(0.66 0.19 32);
+  --stage-acabamento-text: oklch(0.52 0.17 30);
+  --stage-instalacao: oklch(0.58 0.18 250);
+  --stage-instalacao-text: oklch(0.45 0.16 250);
+  --stage-concluido: oklch(0.55 0.15 150);
+  --stage-concluido-text: oklch(0.45 0.13 150);
   --background: oklch(0.975 0 0);
   --foreground: oklch(0.2 0 0);
   --alert-strip: oklch(0.11 0 0);
@@ -117,6 +132,18 @@
 }
 
 .dark {
+  color-scheme: dark;
+  --logo-surface: oklch(1 0 0);
+  --stage-aguardando: oklch(0.72 0.02 60);
+  --stage-aguardando-text: oklch(0.86 0.02 60);
+  --stage-corte: oklch(0.82 0.15 95);
+  --stage-corte-text: oklch(0.88 0.13 95);
+  --stage-acabamento: oklch(0.76 0.15 32);
+  --stage-acabamento-text: oklch(0.85 0.14 32);
+  --stage-instalacao: oklch(0.7 0.14 250);
+  --stage-instalacao-text: oklch(0.82 0.12 250);
+  --stage-concluido: oklch(0.7 0.14 150);
+  --stage-concluido-text: oklch(0.82 0.12 150);
   --background: oklch(0.16 0 0);
   --foreground: oklch(0.984 0.003 247.858);
   --alert-strip: oklch(0.07 0 0);
