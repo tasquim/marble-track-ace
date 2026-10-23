@@ -1,18 +1,45 @@
 import type { Database } from "@/integrations/supabase/types";
+import { differenceInCalendarDays, startOfDay } from "date-fns";
 
 export type ProductionStage = Database["public"]["Enums"]["production_stage"];
-export type PublicJob = Database["public"]["Functions"]["list_public_production_jobs_with_material"]["Returns"][number];
+export type PublicJob =
+  Database["public"]["Functions"]["list_public_production_jobs_with_material"]["Returns"][number];
 export type Material = Database["public"]["Tables"]["materials"]["Row"];
 export type ProductionJob = Database["public"]["Tables"]["production_jobs"]["Row"];
 
 type StageOption = { value: ProductionStage; label: string; badge: string; onDark: string };
 
 export const STAGES: Array<StageOption> = [
-  { value: "aguardando", label: "Aguardando", badge: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando-text", onDark: "text-stage-aguardando-on-dark" },
-  { value: "corte", label: "Corte", badge: "border-stage-corte/50 bg-stage-corte/25 text-stage-corte-text", onDark: "text-stage-corte-on-dark" },
-  { value: "acabamento", label: "Acabamento", badge: "border-stage-acabamento/45 bg-stage-acabamento/20 text-stage-acabamento-text", onDark: "text-stage-acabamento-on-dark" },
-  { value: "instalacao", label: "Instalação", badge: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text", onDark: "text-stage-instalacao-on-dark" },
-  { value: "concluido", label: "Concluído", badge: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text", onDark: "text-stage-concluido-on-dark" },
+  {
+    value: "aguardando",
+    label: "Aguardando",
+    badge: "border-stage-aguardando/40 bg-stage-aguardando/15 text-stage-aguardando-text",
+    onDark: "text-stage-aguardando-on-dark",
+  },
+  {
+    value: "corte",
+    label: "Corte",
+    badge: "border-stage-corte/50 bg-stage-corte/25 text-stage-corte-text",
+    onDark: "text-stage-corte-on-dark",
+  },
+  {
+    value: "acabamento",
+    label: "Acabamento",
+    badge: "border-stage-acabamento/45 bg-stage-acabamento/20 text-stage-acabamento-text",
+    onDark: "text-stage-acabamento-on-dark",
+  },
+  {
+    value: "instalacao",
+    label: "Instalação",
+    badge: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text",
+    onDark: "text-stage-instalacao-on-dark",
+  },
+  {
+    value: "concluido",
+    label: "Concluído",
+    badge: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text",
+    onDark: "text-stage-concluido-on-dark",
+  },
 ];
 
 export const STAGE_LABELS: Record<string, string> = Object.fromEntries(
@@ -43,9 +70,12 @@ export function isoDate(value: Date) {
 const NOT_LATE_STAGES: ProductionStage[] = ["concluido", "instalacao"];
 
 export function isOverdue(job: Pick<PublicJob, "due_date" | "stage">) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return !NOT_LATE_STAGES.includes(job.stage) && dateFromIso(job.due_date) < today;
+  return overdueDays(job) > 0;
+}
+
+export function overdueDays(job: Pick<PublicJob, "due_date" | "stage">) {
+  if (NOT_LATE_STAGES.includes(job.stage)) return 0;
+  return Math.max(0, differenceInCalendarDays(startOfDay(new Date()), dateFromIso(job.due_date)));
 }
 
 /** Work the shop has not finished yet — keeps old jobs reachable in the agenda. */

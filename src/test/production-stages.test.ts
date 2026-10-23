@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { isOverdue, isStillOpen, STAGES, STAGE_BADGE, STAGE_LABELS, STAGE_ON_DARK } from "@/lib/production";
+import {
+  isOverdue,
+  isStillOpen,
+  overdueDays,
+  STAGES,
+  STAGE_BADGE,
+  STAGE_LABELS,
+  STAGE_ON_DARK,
+} from "@/lib/production";
 
 describe("Production steps", () => {
   it("offers exactly the five steps the shop works with, in order", () => {
@@ -47,6 +55,12 @@ describe("Late work", () => {
     expect(isOverdue({ due_date: past, stage: "aguardando" })).toBe(true);
     expect(isOverdue({ due_date: past, stage: "corte" })).toBe(true);
     expect(isOverdue({ due_date: past, stage: "acabamento" })).toBe(true);
+  });
+
+  it("returns no late days for completed or installed work", () => {
+    expect(overdueDays({ due_date: past, stage: "concluido" })).toBe(0);
+    expect(overdueDays({ due_date: past, stage: "instalacao" })).toBe(0);
+    expect(overdueDays({ due_date: past, stage: "corte" })).toBeGreaterThan(0);
   });
 
   it("keeps open work reachable in the agenda even when it is no longer flagged late", () => {
