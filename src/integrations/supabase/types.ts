@@ -1,328 +1,355 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
+    PostgrestVersion: "14.18";
+  };
   public: {
     Tables: {
       materials: {
         Row: {
-          created_at: string
-          id: string
-          name: string
-        }
+          created_at: string;
+          id: string;
+          name: string;
+        };
         Insert: {
-          created_at?: string
-          id?: string
-          name: string
-        }
+          created_at?: string;
+          id?: string;
+          name: string;
+        };
         Update: {
-          created_at?: string
-          id?: string
-          name?: string
-        }
-        Relationships: []
-      }
-      production_jobs: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      financial_entries: {
         Row: {
-          address: string | null
-          client_name: string
-          created_at: string
-          created_by: string
-          description: string
-          due_date: string
-          id: string
-          material_id: string | null
-          notes: string | null
-          payment_details: string | null
-          phone: string | null
-          photo_back_url: string | null
-          photo_summary: string | null
-          photo_summary_approved_at: string | null
-          photo_summary_draft: string | null
-          photo_url: string | null
-          seller: string
-          stage: Database["public"]["Enums"]["production_stage"]
-          start_date: string
-          total_amount: number | null
-          updated_at: string
-          work_order: string
-        }
+          amount: number;
+          category: string | null;
+          created_at: string;
+          created_by: string;
+          description: string;
+          entry_date: string;
+          entry_type: Database["public"]["Enums"]["financial_entry_type"];
+          id: string;
+          notes: string | null;
+          production_job_id: string | null;
+          updated_at: string;
+        };
         Insert: {
-          address?: string | null
-          client_name: string
-          created_at?: string
-          created_by: string
-          description: string
-          due_date: string
-          id?: string
-          material_id?: string | null
-          notes?: string | null
-          payment_details?: string | null
-          phone?: string | null
-          photo_back_url?: string | null
-          photo_summary?: string | null
-          photo_summary_approved_at?: string | null
-          photo_summary_draft?: string | null
-          photo_url?: string | null
-          seller: string
-          stage?: Database["public"]["Enums"]["production_stage"]
-          start_date: string
-          total_amount?: number | null
-          updated_at?: string
-          work_order: string
-        }
+          amount: number;
+          category?: string | null;
+          created_at?: string;
+          created_by: string;
+          description: string;
+          entry_date?: string;
+          entry_type: Database["public"]["Enums"]["financial_entry_type"];
+          id?: string;
+          notes?: string | null;
+          production_job_id?: string | null;
+          updated_at?: string;
+        };
         Update: {
-          address?: string | null
-          client_name?: string
-          created_at?: string
-          created_by?: string
-          description?: string
-          due_date?: string
-          id?: string
-          material_id?: string | null
-          notes?: string | null
-          payment_details?: string | null
-          phone?: string | null
-          photo_back_url?: string | null
-          photo_summary?: string | null
-          photo_summary_approved_at?: string | null
-          photo_summary_draft?: string | null
-          photo_url?: string | null
-          seller?: string
-          stage?: Database["public"]["Enums"]["production_stage"]
-          start_date?: string
-          total_amount?: number | null
-          updated_at?: string
-          work_order?: string
-        }
+          amount?: number;
+          category?: string | null;
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          entry_date?: string;
+          entry_type?: Database["public"]["Enums"]["financial_entry_type"];
+          id?: string;
+          notes?: string | null;
+          production_job_id?: string | null;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "production_jobs_material_id_fkey"
-            columns: ["material_id"]
-            isOneToOne: false
-            referencedRelation: "materials"
-            referencedColumns: ["id"]
+            foreignKeyName: "financial_entries_production_job_id_fkey";
+            columns: ["production_job_id"];
+            isOneToOne: false;
+            referencedRelation: "production_jobs";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
+      production_jobs: {
+        Row: {
+          address: string | null;
+          client_name: string;
+          created_at: string;
+          created_by: string;
+          description: string;
+          due_date: string;
+          id: string;
+          material_id: string | null;
+          notes: string | null;
+          payment_details: string | null;
+          phone: string | null;
+          photo_back_url: string | null;
+          photo_summary: string | null;
+          photo_summary_approved_at: string | null;
+          photo_summary_draft: string | null;
+          photo_url: string | null;
+          seller: string;
+          stage: Database["public"]["Enums"]["production_stage"];
+          start_date: string;
+          total_amount: number | null;
+          updated_at: string;
+          work_order: string;
+        };
+        Insert: {
+          address?: string | null;
+          client_name: string;
+          created_at?: string;
+          created_by: string;
+          description: string;
+          due_date: string;
+          id?: string;
+          material_id?: string | null;
+          notes?: string | null;
+          payment_details?: string | null;
+          phone?: string | null;
+          photo_back_url?: string | null;
+          photo_summary?: string | null;
+          photo_summary_approved_at?: string | null;
+          photo_summary_draft?: string | null;
+          photo_url?: string | null;
+          seller: string;
+          stage?: Database["public"]["Enums"]["production_stage"];
+          start_date: string;
+          total_amount?: number | null;
+          updated_at?: string;
+          work_order: string;
+        };
+        Update: {
+          address?: string | null;
+          client_name?: string;
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          due_date?: string;
+          id?: string;
+          material_id?: string | null;
+          notes?: string | null;
+          payment_details?: string | null;
+          phone?: string | null;
+          photo_back_url?: string | null;
+          photo_summary?: string | null;
+          photo_summary_approved_at?: string | null;
+          photo_summary_draft?: string | null;
+          photo_url?: string | null;
+          seller?: string;
+          stage?: Database["public"]["Enums"]["production_stage"];
+          start_date?: string;
+          total_amount?: number | null;
+          updated_at?: string;
+          work_order?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "production_jobs_material_id_fkey";
+            columns: ["material_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_roles: {
         Row: {
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
         Insert: {
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
+          id?: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
         Update: {
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
-        Relationships: []
-      }
-    }
+          id?: string;
+          role?: Database["public"]["Enums"]["app_role"];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
+          _role: Database["public"]["Enums"]["app_role"];
+          _user_id: string;
+        };
+        Returns: boolean;
+      };
       list_public_production_jobs: {
-        Args: never
+        Args: never;
         Returns: {
-          client_name: string
-          description: string
-          due_date: string
-          id: string
-          seller: string
-          stage: Database["public"]["Enums"]["production_stage"]
-          start_date: string
-          updated_at: string
-          work_order: string
-        }[]
-      }
+          client_name: string;
+          description: string;
+          due_date: string;
+          id: string;
+          seller: string;
+          stage: Database["public"]["Enums"]["production_stage"];
+          start_date: string;
+          updated_at: string;
+          work_order: string;
+        }[];
+      };
       list_public_production_jobs_with_material: {
-        Args: never
+        Args: never;
         Returns: {
-          client_name: string
-          description: string
-          due_date: string
-          id: string
-          material_name: string
-          photo_back_url: string
-          photo_summary: string
-          photo_url: string
-          seller: string
-          stage: Database["public"]["Enums"]["production_stage"]
-          start_date: string
-          updated_at: string
-          work_order: string
-        }[]
-      }
-    }
+          client_name: string;
+          description: string;
+          due_date: string;
+          id: string;
+          material_name: string;
+          photo_back_url: string;
+          photo_summary: string;
+          photo_url: string;
+          seller: string;
+          stage: Database["public"]["Enums"]["production_stage"];
+          start_date: string;
+          updated_at: string;
+          work_order: string;
+        }[];
+      };
+    };
     Enums: {
-      app_role: "manager"
+      app_role: "manager";
+      financial_entry_type: "entrada" | "saida";
       production_stage:
-        | "aguardando"
-        | "medicao"
-        | "corte"
-        | "acabamento"
-        | "instalacao"
-        | "concluido"
-    }
+        "aguardando" | "medicao" | "corte" | "acabamento" | "instalacao" | "concluido";
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
     Enums: {
       app_role: ["manager"],
-      production_stage: [
-        "aguardando",
-        "medicao",
-        "corte",
-        "acabamento",
-        "instalacao",
-        "concluido",
-      ],
+      production_stage: ["aguardando", "medicao", "corte", "acabamento", "instalacao", "concluido"],
     },
   },
-} as const
+} as const;

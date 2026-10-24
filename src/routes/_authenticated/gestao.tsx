@@ -7,17 +7,38 @@ import { useServerFn } from "@tanstack/react-start";
 import { generateWorkOrderSummary } from "@/lib/work-order-summary.functions";
 
 import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
+import { FinancialEditor } from "@/components/financial-editor";
 import { MaterialsEditor } from "@/components/materials-editor";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { isoDate, STAGES, STAGE_BADGE, STAGE_LABELS, type Material, type ProductionJob, type ProductionStage } from "@/lib/production";
+import {
+  isoDate,
+  STAGES,
+  STAGE_BADGE,
+  STAGE_LABELS,
+  type Material,
+  type ProductionJob,
+  type ProductionStage,
+} from "@/lib/production";
 
 export const Route = createFileRoute("/_authenticated/gestao")({
   head: () => ({
@@ -34,14 +55,42 @@ export const Route = createFileRoute("/_authenticated/gestao")({
 });
 
 type JobForm = {
-  client_name: string; work_order: string; description: string; seller: string;
-  start_date: string; due_date: string; stage: ProductionStage; address: string;
-  material_id: string; payment_details: string; total_amount: string; phone: string; notes: string; photo_url: string; photo_back_url: string;
+  client_name: string;
+  work_order: string;
+  description: string;
+  seller: string;
+  start_date: string;
+  due_date: string;
+  stage: ProductionStage;
+  address: string;
+  material_id: string;
+  payment_details: string;
+  total_amount: string;
+  phone: string;
+  notes: string;
+  photo_url: string;
+  photo_back_url: string;
 };
 
 const emptyForm = (): JobForm => {
   const today = isoDate(new Date());
-  return { client_name: "", work_order: "", description: "", seller: "", start_date: today, due_date: today, stage: "aguardando", address: "", payment_details: "", total_amount: "", phone: "", notes: "", material_id: "", photo_url: "", photo_back_url: "" };
+  return {
+    client_name: "",
+    work_order: "",
+    description: "",
+    seller: "",
+    start_date: today,
+    due_date: today,
+    stage: "aguardando",
+    address: "",
+    payment_details: "",
+    total_amount: "",
+    phone: "",
+    notes: "",
+    material_id: "",
+    photo_url: "",
+    photo_back_url: "",
+  };
 };
 
 function ManagementPage() {
@@ -72,9 +121,20 @@ function ManagementPage() {
     if (error) toast.error("Não foi possível carregar os materiais.");
     else setMaterials(data ?? []);
   }
-  useEffect(() => { void loadJobs(); void loadMaterials(); }, []);
+  useEffect(() => {
+    void loadJobs();
+    void loadMaterials();
+  }, []);
 
-  function openNew() { setPhotoFile(null); setPhotoBackFile(null); setEditingId(null); setForm(emptyForm()); setSummary(""); setSummaryPublished(false); setOpen(true); }
+  function openNew() {
+    setPhotoFile(null);
+    setPhotoBackFile(null);
+    setEditingId(null);
+    setForm(emptyForm());
+    setSummary("");
+    setSummaryPublished(false);
+    setOpen(true);
+  }
   function openEdit(job: ProductionJob) {
     setPhotoFile(null);
     setPhotoBackFile(null);
@@ -82,15 +142,28 @@ function ManagementPage() {
     setSummary(job.photo_summary ?? job.photo_summary_draft ?? "");
     setSummaryPublished(Boolean(job.photo_summary));
     setForm({
-      client_name: job.client_name, work_order: job.work_order, description: job.description,
-      seller: job.seller, start_date: job.start_date, due_date: job.due_date, stage: job.stage,
-      material_id: job.material_id ?? "", address: job.address ?? "", payment_details: job.payment_details ?? "",
-      total_amount: job.total_amount?.toString() ?? "", phone: job.phone ?? "", notes: job.notes ?? "", photo_url: job.photo_url ?? "", photo_back_url: job.photo_back_url ?? "",
+      client_name: job.client_name,
+      work_order: job.work_order,
+      description: job.description,
+      seller: job.seller,
+      start_date: job.start_date,
+      due_date: job.due_date,
+      stage: job.stage,
+      material_id: job.material_id ?? "",
+      address: job.address ?? "",
+      payment_details: job.payment_details ?? "",
+      total_amount: job.total_amount?.toString() ?? "",
+      phone: job.phone ?? "",
+      notes: job.notes ?? "",
+      photo_url: job.photo_url ?? "",
+      photo_back_url: job.photo_back_url ?? "",
     });
     setOpen(true);
   }
 
-  function updateField<K extends keyof JobForm>(key: K, value: JobForm[K]) { setForm((current) => ({ ...current, [key]: value })); }
+  function updateField<K extends keyof JobForm>(key: K, value: JobForm[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
 
   async function generateSummary() {
     if (!editingId) return;
@@ -98,18 +171,39 @@ function ManagementPage() {
     try {
       const result = await generateFn({ data: { jobId: editingId } });
       if (result.error || !result.draft) toast.error(result.error ?? "Falha ao gerar o resumo.");
-      else { setSummary(result.draft); toast.success("Resumo gerado. Confira e aprove."); }
-    } catch { toast.error("Falha ao gerar o resumo."); }
+      else {
+        setSummary(result.draft);
+        toast.success("Resumo gerado. Confira e aprove.");
+      }
+    } catch {
+      toast.error("Falha ao gerar o resumo.");
+    }
     setGenerating(false);
   }
 
   async function publishSummary(show: boolean) {
     if (!editingId) return;
     const text = summary.trim();
-    const { error } = await supabase.from("production_jobs").update(show
-      ? { photo_summary: text, photo_summary_draft: text, photo_summary_approved_at: new Date().toISOString() }
-      : { photo_summary: null, photo_summary_draft: text || null, photo_summary_approved_at: null }).eq("id", editingId);
-    if (error) { toast.error("Não foi possível salvar o resumo."); return; }
+    const { error } = await supabase
+      .from("production_jobs")
+      .update(
+        show
+          ? {
+              photo_summary: text,
+              photo_summary_draft: text,
+              photo_summary_approved_at: new Date().toISOString(),
+            }
+          : {
+              photo_summary: null,
+              photo_summary_draft: text || null,
+              photo_summary_approved_at: null,
+            },
+      )
+      .eq("id", editingId);
+    if (error) {
+      toast.error("Não foi possível salvar o resumo.");
+      return;
+    }
     setSummaryPublished(show);
     toast.success(show ? "Resumo aprovado e visível para a equipe." : "Resumo ocultado da equipe.");
     await loadJobs();
@@ -120,12 +214,18 @@ function ManagementPage() {
     setSaving(true);
     const { data: userData } = await supabase.auth.getUser();
     const user = userData.user;
-    if (!user) { setSaving(false); await navigate({ to: "/auth" }); return; }
+    if (!user) {
+      setSaving(false);
+      await navigate({ to: "/auth" });
+      return;
+    }
     async function uploadPhoto(file: File | null, current: string) {
       if (!file) return current || null;
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${crypto.randomUUID()}.${ext}`;
-      const upload = await supabase.storage.from(WORK_ORDER_BUCKET).upload(path, file, { contentType: file.type });
+      const upload = await supabase.storage
+        .from(WORK_ORDER_BUCKET)
+        .upload(path, file, { contentType: file.type });
       if (upload.error) throw upload.error;
       return path;
     }
@@ -134,22 +234,49 @@ function ManagementPage() {
     try {
       photoPath = await uploadPhoto(photoFile, form.photo_url);
       photoBackPath = await uploadPhoto(photoBackFile, form.photo_back_url);
-    } catch { setSaving(false); toast.error("Não foi possível enviar a foto da OS."); return; }
+    } catch {
+      setSaving(false);
+      toast.error("Não foi possível enviar a foto da OS.");
+      return;
+    }
     const photosChanged = Boolean(photoFile || photoBackFile);
     const payload = {
-      photo_url: photoPath, photo_back_url: photoBackPath,
-      ...(photosChanged ? { photo_summary: null, photo_summary_draft: null, photo_summary_approved_at: null } : {}),
-      client_name: form.client_name.trim(), work_order: form.work_order.trim(), description: form.description.trim(),
-      seller: form.seller.trim(), start_date: form.start_date, due_date: form.due_date, stage: form.stage,
-      material_id: form.material_id || null, address: form.address.trim() || null, payment_details: form.payment_details.trim() || null,
+      photo_url: photoPath,
+      photo_back_url: photoBackPath,
+      ...(photosChanged
+        ? { photo_summary: null, photo_summary_draft: null, photo_summary_approved_at: null }
+        : {}),
+      client_name: form.client_name.trim(),
+      work_order: form.work_order.trim(),
+      description: form.description.trim(),
+      seller: form.seller.trim(),
+      start_date: form.start_date,
+      due_date: form.due_date,
+      stage: form.stage,
+      material_id: form.material_id || null,
+      address: form.address.trim() || null,
+      payment_details: form.payment_details.trim() || null,
       total_amount: form.total_amount ? Number(form.total_amount.replace(",", ".")) : null,
-      phone: form.phone.trim() || null, notes: form.notes.trim() || null,
+      phone: form.phone.trim() || null,
+      notes: form.notes.trim() || null,
     };
     const result = editingId
-      ? await supabase.from("production_jobs").update(payload).eq("id", editingId).select("id").single()
+      ? await supabase
+          .from("production_jobs")
+          .update(payload)
+          .eq("id", editingId)
+          .select("id")
+          .single()
       : await supabase.from("production_jobs").insert({ ...payload, created_by: user.id });
     setSaving(false);
-    if (result.error) { toast.error(result.error.code === "23505" ? "Essa OS já está cadastrada." : "Não foi possível salvar o serviço."); return; }
+    if (result.error) {
+      toast.error(
+        result.error.code === "23505"
+          ? "Essa OS já está cadastrada."
+          : "Não foi possível salvar o serviço.",
+      );
+      return;
+    }
     toast.success(editingId ? "Serviço atualizado." : "Serviço cadastrado.");
     setOpen(false);
     await loadJobs();
@@ -163,68 +290,332 @@ function ManagementPage() {
   }
 
   const term = search.trim().toLocaleLowerCase("pt-BR");
-  const visibleJobs = jobs.filter((job) => !term || `${job.client_name} ${job.work_order} ${job.description}`.toLocaleLowerCase("pt-BR").includes(term));
+  const visibleJobs = jobs.filter(
+    (job) =>
+      !term ||
+      `${job.client_name} ${job.work_order} ${job.description}`
+        .toLocaleLowerCase("pt-BR")
+        .includes(term),
+  );
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-7"><BrandMark /><div className="flex items-center gap-2"><ThemeToggle /><Button asChild variant="outline" size="sm"><Link to="/">Ver agenda</Link></Button><Button variant="ghost" size="icon" title="Sair" aria-label="Sair" onClick={signOut}><LogOut /></Button></div></div></header>
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-7">
+          <BrandMark />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild variant="outline" size="sm">
+              <Link to="/">Ver agenda</Link>
+            </Button>
+            <Button variant="ghost" size="icon" title="Sair" aria-label="Sair" onClick={signOut}>
+              <LogOut />
+            </Button>
+          </div>
+        </div>
+      </header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-7">
         <div className="flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary"><ClipboardList className="size-4" /> Gestão da produção</p><h1 className="font-display text-3xl font-extrabold">Serviços cadastrados</h1><p className="mt-2 text-sm text-muted-foreground">Endereços e pagamentos aparecem somente nesta área.</p></div>
-          <div className="flex flex-wrap gap-2"><MaterialsEditor materials={materials} onSaved={loadMaterials} /><Button className="h-11" onClick={openNew}><Plus /> Novo serviço</Button></div>
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary">
+              <ClipboardList className="size-4" /> Gestão da produção
+            </p>
+            <h1 className="font-display text-3xl font-extrabold">Serviços cadastrados</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Endereços e pagamentos aparecem somente nesta área.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <MaterialsEditor materials={materials} onSaved={loadMaterials} />
+            <Button className="h-11" onClick={openNew}>
+              <Plus /> Novo serviço
+            </Button>
+          </div>
         </div>
-        <div className="relative my-6 max-w-sm"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar cliente, OS ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+        <div className="relative my-6 max-w-sm">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Buscar cliente, OS ou serviço"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <FinancialEditor jobs={jobs} />
         <div className="overflow-x-auto border border-border bg-card">
           <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground"><tr>{["Cliente", "OS", "Serviço", "Material", "Prazo", "Etapa", ""].map((label, index) => <th key={index} scope="col" className="border-b border-border px-4 py-3">{label}</th>)}</tr></thead>
-            <tbody>{visibleJobs.map((job) => <tr key={job.id} className="border-b border-border last:border-0 hover:bg-muted/60">
-              <td className="px-4 py-4 font-bold">{job.client_name}</td><td className="px-4 py-4 font-mono">{job.work_order}</td>
-              <td className="max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
-              <td className="max-w-60 px-4 py-4">{materials.find((material) => material.id === job.material_id)?.name || "—"}</td>
-              <td className="whitespace-nowrap px-4 py-4">{format(new Date(`${job.due_date}T12:00:00`), "dd/MM/yyyy")}</td>
-              <td className="whitespace-nowrap px-4 py-4"><span className={`border px-2 py-1 text-xs font-bold ${STAGE_BADGE[job.stage]}`}>{STAGE_LABELS[job.stage]}</span></td>
-              <td className="px-4 py-4"><Button variant="ghost" size="icon" title="Editar serviço" aria-label={`Editar ${job.client_name}`} onClick={() => openEdit(job)}><Pencil /></Button></td>
-            </tr>)}{visibleJobs.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">Nenhum serviço cadastrado.</td></tr>}</tbody>
+            <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
+              <tr>
+                {["Cliente", "OS", "Serviço", "Material", "Prazo", "Etapa", ""].map(
+                  (label, index) => (
+                    <th key={index} scope="col" className="border-b border-border px-4 py-3">
+                      {label}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {visibleJobs.map((job) => (
+                <tr key={job.id} className="border-b border-border last:border-0 hover:bg-muted/60">
+                  <td className="px-4 py-4 font-bold">{job.client_name}</td>
+                  <td className="px-4 py-4 font-mono">{job.work_order}</td>
+                  <td className="max-w-80 px-4 py-4 text-muted-foreground">{job.description}</td>
+                  <td className="max-w-60 px-4 py-4">
+                    {materials.find((material) => material.id === job.material_id)?.name || "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-4">
+                    {format(new Date(`${job.due_date}T12:00:00`), "dd/MM/yyyy")}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-4">
+                    <span
+                      className={`border px-2 py-1 text-xs font-bold ${STAGE_BADGE[job.stage]}`}
+                    >
+                      {STAGE_LABELS[job.stage]}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Editar serviço"
+                      aria-label={`Editar ${job.client_name}`}
+                      onClick={() => openEdit(job)}
+                    >
+                      <Pencil />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+              {visibleJobs.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">
+                    Nenhum serviço cadastrado.
+                  </td>
+                </tr>
+              )}
+            </tbody>
           </table>
         </div>
       </main>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader><DialogTitle>{editingId ? "Editar serviço" : "Novo serviço"}</DialogTitle><DialogDescription>Preencha os dados da ordem de serviço e do prazo de produção.</DialogDescription></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Editar serviço" : "Novo serviço"}</DialogTitle>
+            <DialogDescription>
+              Preencha os dados da ordem de serviço e do prazo de produção.
+            </DialogDescription>
+          </DialogHeader>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={saveJob}>
-            <Field label="Cliente" required><Input required maxLength={120} value={form.client_name} onChange={(e) => updateField("client_name", e.target.value)} /></Field>
-            <Field label="OS" required><Input required maxLength={30} value={form.work_order} onChange={(e) => updateField("work_order", e.target.value)} /></Field>
-            <Field label="O que é" required className="sm:col-span-2"><Input required maxLength={300} value={form.description} onChange={(e) => updateField("description", e.target.value)} /></Field>
-            <Field label="Material"><Select value={form.material_id || "none"} onValueChange={(value) => updateField("material_id", value === "none" ? "" : value)}><SelectTrigger aria-label="Material"><SelectValue placeholder="Selecionar material" /></SelectTrigger><SelectContent><SelectItem value="none">Não informado</SelectItem>{materials.map((material) => <SelectItem key={material.id} value={material.id}>{material.name}</SelectItem>)}</SelectContent></Select></Field>
-            <div className="flex items-end"><MaterialsEditor materials={materials} onSaved={loadMaterials} /></div>
-            <Field label="Data inicial" required><Input required type="date" value={form.start_date} onChange={(e) => updateField("start_date", e.target.value)} /></Field>
-            <Field label="Prazo de entrega" required><Input required min={form.start_date} type="date" value={form.due_date} onChange={(e) => updateField("due_date", e.target.value)} /></Field>
-            <Field label="Etapa" required><Select value={form.stage} onValueChange={(value) => updateField("stage", value as ProductionStage)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{STAGES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></Field>
-            <Field label="Vendedor" required><Input required maxLength={100} value={form.seller} onChange={(e) => updateField("seller", e.target.value)} /></Field>
-            <Field label="Endereço" className="sm:col-span-2"><Input maxLength={300} value={form.address} onChange={(e) => updateField("address", e.target.value)} /></Field>
-            <Field label="Telefone"><Input maxLength={30} value={form.phone} onChange={(e) => updateField("phone", e.target.value)} /></Field>
-            <Field label="Valor total"><Input inputMode="decimal" placeholder="0,00" value={form.total_amount} onChange={(e) => updateField("total_amount", e.target.value)} /></Field>
-            <Field label="Forma de pagamento" className="sm:col-span-2"><Textarea maxLength={500} value={form.payment_details} onChange={(e) => updateField("payment_details", e.target.value)} /></Field>
-            <Field label="Observações" className="sm:col-span-2"><Textarea maxLength={1000} value={form.notes} onChange={(e) => updateField("notes", e.target.value)} /></Field>
-            <Field label="Foto da OS — Frente"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoFile ? `Nova foto: ${photoFile.name}` : form.photo_url ? "Frente já anexada. Escolha outra para substituir." : "Tire uma foto ou escolha da galeria."}</p></Field>
-            <Field label="Foto da OS — Verso"><Input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoBackFile(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-muted-foreground">{photoBackFile ? `Nova foto: ${photoBackFile.name}` : form.photo_back_url ? "Verso já anexado. Escolha outra para substituir." : "Opcional."}</p></Field>
+            <Field label="Cliente" required>
+              <Input
+                required
+                maxLength={120}
+                value={form.client_name}
+                onChange={(e) => updateField("client_name", e.target.value)}
+              />
+            </Field>
+            <Field label="OS" required>
+              <Input
+                required
+                maxLength={30}
+                value={form.work_order}
+                onChange={(e) => updateField("work_order", e.target.value)}
+              />
+            </Field>
+            <Field label="O que é" required className="sm:col-span-2">
+              <Input
+                required
+                maxLength={300}
+                value={form.description}
+                onChange={(e) => updateField("description", e.target.value)}
+              />
+            </Field>
+            <Field label="Material">
+              <Select
+                value={form.material_id || "none"}
+                onValueChange={(value) => updateField("material_id", value === "none" ? "" : value)}
+              >
+                <SelectTrigger aria-label="Material">
+                  <SelectValue placeholder="Selecionar material" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Não informado</SelectItem>
+                  {materials.map((material) => (
+                    <SelectItem key={material.id} value={material.id}>
+                      {material.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <div className="flex items-end">
+              <MaterialsEditor materials={materials} onSaved={loadMaterials} />
+            </div>
+            <Field label="Data inicial" required>
+              <Input
+                required
+                type="date"
+                value={form.start_date}
+                onChange={(e) => updateField("start_date", e.target.value)}
+              />
+            </Field>
+            <Field label="Prazo de entrega" required>
+              <Input
+                required
+                min={form.start_date}
+                type="date"
+                value={form.due_date}
+                onChange={(e) => updateField("due_date", e.target.value)}
+              />
+            </Field>
+            <Field label="Etapa" required>
+              <Select
+                value={form.stage}
+                onValueChange={(value) => updateField("stage", value as ProductionStage)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STAGES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Vendedor" required>
+              <Input
+                required
+                maxLength={100}
+                value={form.seller}
+                onChange={(e) => updateField("seller", e.target.value)}
+              />
+            </Field>
+            <Field label="Endereço" className="sm:col-span-2">
+              <Input
+                maxLength={300}
+                value={form.address}
+                onChange={(e) => updateField("address", e.target.value)}
+              />
+            </Field>
+            <Field label="Telefone">
+              <Input
+                maxLength={30}
+                value={form.phone}
+                onChange={(e) => updateField("phone", e.target.value)}
+              />
+            </Field>
+            <Field label="Valor total">
+              <Input
+                inputMode="decimal"
+                placeholder="0,00"
+                value={form.total_amount}
+                onChange={(e) => updateField("total_amount", e.target.value)}
+              />
+            </Field>
+            <Field label="Forma de pagamento" className="sm:col-span-2">
+              <Textarea
+                maxLength={500}
+                value={form.payment_details}
+                onChange={(e) => updateField("payment_details", e.target.value)}
+              />
+            </Field>
+            <Field label="Observações" className="sm:col-span-2">
+              <Textarea
+                maxLength={1000}
+                value={form.notes}
+                onChange={(e) => updateField("notes", e.target.value)}
+              />
+            </Field>
+            <Field label="Foto da OS — Frente">
+              <Input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {photoFile
+                  ? `Nova foto: ${photoFile.name}`
+                  : form.photo_url
+                    ? "Frente já anexada. Escolha outra para substituir."
+                    : "Tire uma foto ou escolha da galeria."}
+              </p>
+            </Field>
+            <Field label="Foto da OS — Verso">
+              <Input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => setPhotoBackFile(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {photoBackFile
+                  ? `Nova foto: ${photoBackFile.name}`
+                  : form.photo_back_url
+                    ? "Verso já anexado. Escolha outra para substituir."
+                    : "Opcional."}
+              </p>
+            </Field>
             {editingId && (form.photo_url || form.photo_back_url) && (
               <div className="grid gap-2 border border-border bg-muted/40 p-3 sm:col-span-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Resumo da OS (materiais, medidas, observações)</Label>
-                  <span className={`text-xs font-bold ${summaryPublished ? "text-stage-concluido" : "text-muted-foreground"}`}>{summaryPublished ? "Visível para a equipe" : "Oculto da equipe"}</span>
+                  <Label className="flex items-center gap-2">
+                    <Sparkles className="size-4 text-primary" /> Resumo da OS (materiais, medidas,
+                    observações)
+                  </Label>
+                  <span
+                    className={`text-xs font-bold ${summaryPublished ? "text-stage-concluido" : "text-muted-foreground"}`}
+                  >
+                    {summaryPublished ? "Visível para a equipe" : "Oculto da equipe"}
+                  </span>
                 </div>
-                <Textarea rows={8} maxLength={3000} placeholder="Toque em “Gerar com IA” para ler a frente e o verso." value={summary} onChange={(e) => setSummary(e.target.value)} />
-                <p className="text-xs text-muted-foreground">Confira o texto antes de aprovar. A equipe só vê o resumo depois da sua aprovação.</p>
+                <Textarea
+                  rows={8}
+                  maxLength={3000}
+                  placeholder="Toque em “Gerar com IA” para ler a frente e o verso."
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Confira o texto antes de aprovar. A equipe só vê o resumo depois da sua aprovação.
+                </p>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <Button type="button" variant="outline" disabled={generating} onClick={generateSummary}><Sparkles /> {generating ? "Lendo a OS..." : "Gerar com IA"}</Button>
-                  {summaryPublished && <Button type="button" variant="ghost" onClick={() => publishSummary(false)}>Ocultar</Button>}
-                  <Button type="button" disabled={!summary.trim()} onClick={() => publishSummary(true)}><CheckCircle2 /> Aprovar e mostrar</Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={generating}
+                    onClick={generateSummary}
+                  >
+                    <Sparkles /> {generating ? "Lendo a OS..." : "Gerar com IA"}
+                  </Button>
+                  {summaryPublished && (
+                    <Button type="button" variant="ghost" onClick={() => publishSummary(false)}>
+                      Ocultar
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    disabled={!summary.trim()}
+                    onClick={() => publishSummary(true)}
+                  >
+                    <CheckCircle2 /> Aprovar e mostrar
+                  </Button>
                 </div>
               </div>
             )}
-            <div className="mt-2 flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={saving} type="submit">{saving ? "Salvando..." : "Salvar serviço"}</Button></div>
+            <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancelar
+              </Button>
+              <Button disabled={saving} type="submit">
+                {saving ? "Salvando..." : "Salvar serviço"}
+              </Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
@@ -232,6 +623,24 @@ function ManagementPage() {
   );
 }
 
-function Field({ label, required, className, children }: { label: string; required?: boolean; className?: string; children: ReactNode }) {
-  return <div className={className}><Label className="mb-2 block">{label}{required && <span className="text-destructive"> *</span>}</Label>{children}</div>;
+function Field({
+  label,
+  required,
+  className,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <Label className="mb-2 block">
+        {label}
+        {required && <span className="text-destructive"> *</span>}
+      </Label>
+      {children}
+    </div>
+  );
 }
