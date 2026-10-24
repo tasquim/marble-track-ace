@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      financial_entries: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string
+          created_by: string
+          description: string
+          entry_date: string
+          entry_type: Database["public"]["Enums"]["financial_entry_type"]
+          id: string
+          notes: string | null
+          production_job_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          category?: string | null
+          created_at?: string
+          created_by: string
+          description: string
+          entry_date?: string
+          entry_type: Database["public"]["Enums"]["financial_entry_type"]
+          id?: string
+          notes?: string | null
+          production_job_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          entry_date?: string
+          entry_type?: Database["public"]["Enums"]["financial_entry_type"]
+          id?: string
+          notes?: string | null
+          production_job_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_entries_production_job_id_fkey"
+            columns: ["production_job_id"]
+            isOneToOne: false
+            referencedRelation: "production_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       materials: {
         Row: {
           created_at: string
@@ -38,9 +88,12 @@ export type Database = {
           client_name: string
           created_at: string
           created_by: string
+          cutting_workers: string | null
           description: string
           due_date: string
+          finishing_workers: string | null
           id: string
+          installation_workers: string | null
           material_id: string | null
           notes: string | null
           payment_details: string | null
@@ -62,9 +115,12 @@ export type Database = {
           client_name: string
           created_at?: string
           created_by: string
+          cutting_workers?: string | null
           description: string
           due_date: string
+          finishing_workers?: string | null
           id?: string
+          installation_workers?: string | null
           material_id?: string | null
           notes?: string | null
           payment_details?: string | null
@@ -86,9 +142,12 @@ export type Database = {
           client_name?: string
           created_at?: string
           created_by?: string
+          cutting_workers?: string | null
           description?: string
           due_date?: string
+          finishing_workers?: string | null
           id?: string
+          installation_workers?: string | null
           material_id?: string | null
           notes?: string | null
           payment_details?: string | null
@@ -180,6 +239,7 @@ export type Database = {
     }
     Enums: {
       app_role: "manager"
+      financial_entry_type: "entrada" | "saida"
       production_stage:
         | "aguardando"
         | "medicao"
@@ -315,6 +375,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["manager"],
+      financial_entry_type: ["entrada", "saida"],
       production_stage: [
         "aguardando",
         "medicao",
