@@ -1,7 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { format } from "date-fns";
-import { CheckCircle2, ClipboardList, LogOut, Pencil, Plus, Search, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  ClipboardList,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { generateWorkOrderSummary } from "@/lib/work-order-summary.functions";
@@ -70,7 +79,24 @@ type JobForm = {
   notes: string;
   photo_url: string;
   photo_back_url: string;
+  cutting_workers: string;
+  finishing_workers: string;
+  installation_workers: string;
 };
+
+const DEFAULT_WORKERS = {
+  cutting_workers: ["Matheus"],
+  finishing_workers: ["Gustavo", "Borogodó"],
+  installation_workers: ["Gabriel", "Bele"],
+} as const;
+
+const WORKER_LABELS = {
+  cutting_workers: "Corte",
+  finishing_workers: "Acabamento",
+  installation_workers: "Instalação",
+} as const;
+
+type WorkerField = keyof typeof WORKER_LABELS;
 
 const emptyForm = (): JobForm => {
   const today = isoDate(new Date());
@@ -90,6 +116,9 @@ const emptyForm = (): JobForm => {
     material_id: "",
     photo_url: "",
     photo_back_url: "",
+    cutting_workers: DEFAULT_WORKERS.cutting_workers.join(", "),
+    finishing_workers: DEFAULT_WORKERS.finishing_workers.join(", "),
+    installation_workers: DEFAULT_WORKERS.installation_workers.join(", "),
   };
 };
 
@@ -157,6 +186,10 @@ function ManagementPage() {
       notes: job.notes ?? "",
       photo_url: job.photo_url ?? "",
       photo_back_url: job.photo_back_url ?? "",
+      cutting_workers: job.cutting_workers ?? DEFAULT_WORKERS.cutting_workers.join(", "),
+      finishing_workers: job.finishing_workers ?? DEFAULT_WORKERS.finishing_workers.join(", "),
+      installation_workers:
+        job.installation_workers ?? DEFAULT_WORKERS.installation_workers.join(", "),
     });
     setOpen(true);
   }
@@ -259,6 +292,9 @@ function ManagementPage() {
       total_amount: form.total_amount ? Number(form.total_amount.replace(",", ".")) : null,
       phone: form.phone.trim() || null,
       notes: form.notes.trim() || null,
+      cutting_workers: form.cutting_workers.trim() || null,
+      finishing_workers: form.finishing_workers.trim() || null,
+      installation_workers: form.installation_workers.trim() || null,
     };
     const result = editingId
       ? await supabase
@@ -346,7 +382,7 @@ function ManagementPage() {
           <table className="w-full min-w-[1050px] text-left text-sm">
             <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
               <tr>
-                {["Cliente", "OS", "Serviço", "Material", "Prazo", "Etapa", ""].map(
+                {["Cliente", "OS", "Serviço", "Material", "Prazo", "Etapa", "Equipe", ""].map(
                   (label, index) => (
                     <th key={index} scope="col" className="border-b border-border px-4 py-3">
                       {label}
@@ -374,6 +410,20 @@ function ManagementPage() {
                       {STAGE_LABELS[job.stage]}
                     </span>
                   </td>
+                  <td className="min-w-56 px-4 py-4 text-xs text-muted-foreground">
+                    <div>
+                      <strong className="text-foreground">Corte:</strong>{" "}
+                      {job.cutting_workers || "—"}
+                    </div>
+                    <div>
+                      <strong className="text-foreground">Acab.:</strong>{" "}
+                      {job.finishing_workers || "—"}
+                    </div>
+                    <div>
+                      <strong className="text-foreground">Inst.:</strong>{" "}
+                      {job.installation_workers || "—"}
+                    </div>
+                  </td>
                   <td className="px-4 py-4">
                     <Button
                       variant="ghost"
@@ -389,7 +439,7 @@ function ManagementPage() {
               ))}
               {visibleJobs.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">
+                  <td colSpan={8} className="px-4 py-16 text-center text-muted-foreground">
                     Nenhum serviço cadastrado.
                   </td>
                 </tr>
@@ -495,6 +545,24 @@ function ManagementPage() {
                 onChange={(e) => updateField("seller", e.target.value)}
               />
             </Field>
+            <div className="grid gap-3 border border-border bg-muted/30 p-3 sm:col-span-2 sm:grid-cols-3">
+              <div className="flex items-center gap-2 text-sm font-bold sm:col-span-3">
+                <Users className="size-4 text-primary" /> Equipe responsável por etapa
+              </div>
+              {(Object.keys(WORKER_LABELS) as WorkerField[]).map((field) => (
+                <WorkerAssignments
+                  key={field}
+                  label={WORKER_LABELS[field]}
+                  value={form[field]}
+                  options={DEFAULT_WORKERS[field]}
+                  onChange={(value) => updateField(field, value)}
+                />
+              ))}
+              <p className="text-xs text-muted-foreground sm:col-span-3">
+                Toque nos nomes para selecionar ou escreva outros funcionários separados por
+                vírgula.
+              </p>
+            </div>
             <Field label="Endereço" className="sm:col-span-2">
               <Input
                 maxLength={300}
@@ -619,6 +687,55 @@ function ManagementPage() {
           </form>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function WorkerAssignments({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+}) {
+  const selected = value
+    .split(",")
+    .map((worker) => worker.trim())
+    .filter(Boolean);
+
+  function toggle(worker: string) {
+    const next = selected.includes(worker)
+      ? selected.filter((item) => item !== worker)
+      : [...selected, worker];
+    onChange(next.join(", "));
+  }
+
+  return (
+    <div className="grid gap-2">
+      <Label>{label}</Label>
+      <div className="flex flex-wrap gap-2">
+        {options.map((worker) => (
+          <Button
+            key={worker}
+            type="button"
+            size="sm"
+            variant={selected.includes(worker) ? "default" : "outline"}
+            onClick={() => toggle(worker)}
+          >
+            {worker}
+          </Button>
+        ))}
+      </div>
+      <Input
+        aria-label={`Funcionários de ${label}`}
+        placeholder="Outros nomes"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </div>
   );
 }

@@ -80,11 +80,14 @@ export type Database = {
         Row: {
           address: string | null;
           client_name: string;
+          cutting_workers: string | null;
           created_at: string;
           created_by: string;
           description: string;
           due_date: string;
+          finishing_workers: string | null;
           id: string;
+          installation_workers: string | null;
           material_id: string | null;
           notes: string | null;
           payment_details: string | null;
@@ -104,11 +107,14 @@ export type Database = {
         Insert: {
           address?: string | null;
           client_name: string;
+          cutting_workers?: string | null;
           created_at?: string;
           created_by: string;
           description: string;
           due_date: string;
+          finishing_workers?: string | null;
           id?: string;
+          installation_workers?: string | null;
           material_id?: string | null;
           notes?: string | null;
           payment_details?: string | null;
@@ -128,11 +134,14 @@ export type Database = {
         Update: {
           address?: string | null;
           client_name?: string;
+          cutting_workers?: string | null;
           created_at?: string;
           created_by?: string;
           description?: string;
           due_date?: string;
+          finishing_workers?: string | null;
           id?: string;
+          installation_workers?: string | null;
           material_id?: string | null;
           notes?: string | null;
           payment_details?: string | null;
