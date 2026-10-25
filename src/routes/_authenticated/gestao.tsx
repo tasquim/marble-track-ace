@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { format } from "date-fns";
+import { addDays, endOfWeek, format, isWithinInterval, startOfWeek } from "date-fns";
 import {
+  ArrowRight,
   CheckCircle2,
   ClipboardList,
   LogOut,
@@ -41,6 +42,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import {
   isoDate,
+  isOverdue,
   STAGES,
   STAGE_BADGE,
   STAGE_LABELS,
@@ -97,6 +99,53 @@ const WORKER_LABELS = {
 } as const;
 
 type WorkerField = keyof typeof WORKER_LABELS;
+type DashboardPeriod = "hoje" | "amanha" | "semana" | "atrasadas" | "todas";
+type DashboardStage = ProductionStage | "todos";
+
+const DASHBOARD_PERIODS: Array<{ value: DashboardPeriod; label: string }> = [
+  { value: "hoje", label: "Hoje" },
+  { value: "amanha", label: "Amanhã" },
+  { value: "semana", label: "Esta semana" },
+  { value: "atrasadas", label: "Atrasadas" },
+  { value: "todas", label: "Todas" },
+];
+
+const NEXT_STAGE: Partial<Record<ProductionStage, ProductionStage>> = {
+  aguardando: "corte",
+  medicao: "corte",
+  corte: "acabamento",
+  acabamento: "instalacao",
+  instalacao: "concluido",
+};
+
+function workersForStage(job: ProductionJob, stage = job.stage) {
+  if (stage === "corte") return job.cutting_workers;
+  if (stage === "acabamento") return job.finishing_workers;
+  if (stage === "instalacao") return job.installation_workers;
+  return [job.cutting_workers, job.finishing_workers, job.installation_workers]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function workerList(job: ProductionJob) {
+  return [job.cutting_workers, job.finishing_workers, job.installation_workers]
+    .flatMap((value) => (value ?? "").split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function isInDashboardPeriod(job: ProductionJob, period: DashboardPeriod) {
+  const today = new Date();
+  const dueDate = new Date(`${job.due_date}T12:00:00`);
+  if (period === "todas") return true;
+  if (period === "atrasadas") return isOverdue(job);
+  if (period === "hoje") return job.due_date === isoDate(today);
+  if (period === "amanha") return job.due_date === isoDate(addDays(today, 1));
+  return isWithinInterval(dueDate, {
+    start: startOfWeek(today, { weekStartsOn: 1 }),
+    end: endOfWeek(today, { weekStartsOn: 1 }),
+  });
+}
 
 const emptyForm = (): JobForm => {
   const today = isoDate(new Date());
@@ -137,6 +186,10 @@ function ManagementPage() {
   const [summary, setSummary] = useState("");
   const [summaryPublished, setSummaryPublished] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [dashboardPeriod, setDashboardPeriod] = useState<DashboardPeriod>("hoje");
+  const [dashboardStage, setDashboardStage] = useState<DashboardStage>("todos");
+  const [dashboardWorker, setDashboardWorker] = useState("todos");
+  const [updatingStageId, setUpdatingStageId] = useState<string | null>(null);
   const generateFn = useServerFn(generateWorkOrderSummary);
 
   async function loadJobs() {
@@ -318,6 +371,18 @@ function ManagementPage() {
     await loadJobs();
   }
 
+  async function updateJobStage(job: ProductionJob, stage: ProductionStage) {
+    setUpdatingStageId(job.id);
+    const { error } = await supabase.from("production_jobs").update({ stage }).eq("id", job.id);
+    setUpdatingStageId(null);
+    if (error) {
+      toast.error("Não foi possível atualizar a etapa.");
+      return;
+    }
+    toast.success(`${job.work_order} agora está em ${STAGE_LABELS[stage]}.`);
+    await loadJobs();
+  }
+
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -332,6 +397,25 @@ function ManagementPage() {
       `${job.client_name} ${job.work_order} ${job.description}`
         .toLocaleLowerCase("pt-BR")
         .includes(term),
+  );
+  const workerOptions = Array.from(new Set(jobs.flatMap(workerList))).sort((a, b) =>
+    a.localeCompare(b, "pt-BR"),
+  );
+  const dashboardJobs = visibleJobs.filter(
+    (job) =>
+      isInDashboardPeriod(job, dashboardPeriod) &&
+      (dashboardStage === "todos" || job.stage === dashboardStage) &&
+      (dashboardWorker === "todos" || workerList(job).includes(dashboardWorker)),
+  );
+  const today = isoDate(new Date());
+  const todayJobs = jobs.filter((job) => job.due_date === today && job.stage !== "concluido");
+  const overdueJobs = jobs.filter(isOverdue);
+  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+  const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 });
+  const completedThisWeek = jobs.filter(
+    (job) =>
+      job.stage === "concluido" &&
+      isWithinInterval(new Date(job.updated_at), { start: weekStart, end: weekEnd }),
   );
 
   return (
@@ -377,6 +461,166 @@ function ManagementPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
+        <section className="mb-6 border border-border bg-card">
+          <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="flex items-center gap-2 text-xs font-bold uppercase text-primary">
+                <ClipboardList className="size-4" /> Painel de produção
+              </p>
+              <h2 className="mt-1 text-xl font-extrabold">O que precisa ser feito</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Filtre por prazo, etapa ou responsável sem sair da listagem.
+              </p>
+            </div>
+            <span className="text-sm font-bold text-muted-foreground">
+              {dashboardJobs.length} OS exibidas
+            </span>
+          </div>
+          <div className="grid gap-px border-b border-border bg-border sm:grid-cols-3">
+            <MetricCard label="Para fazer hoje" value={todayJobs.length} tone="green" />
+            <MetricCard label="Atrasadas" value={overdueJobs.length} tone="red" />
+            <MetricCard
+              label="Concluídas na semana"
+              value={completedThisWeek.length}
+              tone="orange"
+            />
+          </div>
+          <div className="grid gap-4 border-b border-border p-4 lg:grid-cols-[1fr_180px_220px]">
+            <div className="flex flex-wrap gap-2">
+              {DASHBOARD_PERIODS.map((period) => (
+                <Button
+                  key={period.value}
+                  type="button"
+                  size="sm"
+                  variant={dashboardPeriod === period.value ? "default" : "outline"}
+                  onClick={() => setDashboardPeriod(period.value)}
+                >
+                  {period.label}
+                </Button>
+              ))}
+            </div>
+            <Select
+              value={dashboardStage}
+              onValueChange={(value) => setDashboardStage(value as DashboardStage)}
+            >
+              <SelectTrigger aria-label="Filtrar por etapa">
+                <SelectValue placeholder="Etapa" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas as etapas</SelectItem>
+                {STAGES.map((stage) => (
+                  <SelectItem key={stage.value} value={stage.value}>
+                    {stage.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={dashboardWorker} onValueChange={setDashboardWorker}>
+              <SelectTrigger aria-label="Filtrar por funcionário">
+                <SelectValue placeholder="Funcionário" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os funcionários</SelectItem>
+                {workerOptions.map((worker) => (
+                  <SelectItem key={worker} value={worker}>
+                    {worker}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
+                <tr>
+                  {["Prazo", "OS", "Cliente", "Serviço", "Etapa", "Responsável", "Ações"].map(
+                    (label) => (
+                      <th key={label} scope="col" className="border-b border-border px-4 py-3">
+                        {label}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {dashboardJobs.map((job) => {
+                  const nextStage = NEXT_STAGE[job.stage];
+                  const overdue = isOverdue(job);
+                  return (
+                    <tr
+                      key={job.id}
+                      className="border-b border-border last:border-0 hover:bg-muted/60"
+                    >
+                      <td
+                        className={`whitespace-nowrap px-4 py-3 font-bold ${overdue ? "text-destructive" : ""}`}
+                      >
+                        {format(new Date(`${job.due_date}T12:00:00`), "dd/MM/yyyy")}
+                        {overdue && <span className="ml-2 text-xs">atrasada</span>}
+                      </td>
+                      <td className="px-4 py-3 font-mono">{job.work_order}</td>
+                      <td className="px-4 py-3 font-bold">{job.client_name}</td>
+                      <td className="max-w-64 px-4 py-3 text-muted-foreground">
+                        {job.description}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span
+                          className={`border px-2 py-1 text-xs font-bold ${STAGE_BADGE[job.stage]}`}
+                        >
+                          {STAGE_LABELS[job.stage]}
+                        </span>
+                      </td>
+                      <td className="max-w-48 px-4 py-3 text-xs text-muted-foreground">
+                        {workersForStage(job) || "Não definido"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            title="Editar equipe e detalhes"
+                            aria-label={`Editar equipe da OS ${job.work_order}`}
+                            onClick={() => openEdit(job)}
+                          >
+                            <Pencil />
+                          </Button>
+                          {nextStage && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              title={
+                                nextStage === "concluido"
+                                  ? "Marcar como concluído"
+                                  : "Avançar etapa"
+                              }
+                              aria-label={
+                                nextStage === "concluido"
+                                  ? "Marcar como concluído"
+                                  : "Avançar etapa"
+                              }
+                              disabled={updatingStageId === job.id}
+                              onClick={() => updateJobStage(job, nextStage)}
+                            >
+                              {nextStage === "concluido" ? <CheckCircle2 /> : <ArrowRight />}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {dashboardJobs.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                      Nenhuma OS encontrada para estes filtros.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
         <FinancialEditor jobs={jobs} />
         <div className="overflow-x-auto border border-border bg-card">
           <table className="w-full min-w-[1050px] text-left text-sm">
@@ -687,6 +931,29 @@ function ManagementPage() {
           </form>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "green" | "red" | "orange";
+}) {
+  const toneClass = {
+    green: "border-l-stage-concluido bg-stage-concluido/10 text-stage-concluido-text",
+    red: "border-l-destructive bg-destructive/10 text-destructive",
+    orange: "border-l-primary bg-primary/10 text-primary",
+  }[tone];
+
+  return (
+    <div className={`border-l-4 p-4 ${toneClass}`}>
+      <p className="text-xs font-bold uppercase">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold">{value}</p>
     </div>
   );
 }
