@@ -1,0 +1,150 @@
+import {
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isSameDay,
+  isSameMonth,
+  startOfMonth,
+  startOfWeek,
+} from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { AlertTriangle, Camera, Gem } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import {
+  dateFromIso,
+  isoDate,
+  overdueDays,
+  STAGE_BADGE,
+  STAGE_LABELS,
+  type PublicJob,
+} from "@/lib/production";
+
+const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+type Props = { month: Date; jobs: PublicJob[]; onOpen: (job: PublicJob) => void };
+
+function JobCard({ job, onOpen, compact }: { job: PublicJob; onOpen: Props["onOpen"]; compact?: boolean }) {
+  const late = overdueDays(job);
+  const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(job)}
+      title={`${job.client_name} — OS ${job.work_order}`}
+      className={cn(
+        "w-full min-w-0 border-l-4 px-2 py-1.5 text-left transition hover:brightness-95",
+        STAGE_BADGE[job.stage],
+        late > 0 && "ring-1 ring-destructive",
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-1 text-xs font-bold">
+        {late > 0 && <AlertTriangle className="size-3 shrink-0 text-destructive" aria-label="Atrasado" />}
+        <span className="truncate">{job.client_name}</span>
+        {hasPhoto && <Camera className="ml-auto size-3 shrink-0" aria-label="Tem foto da OS" />}
+      </span>
+      <span className="flex min-w-0 gap-1 text-[11px] font-semibold opacity-90">
+        <span className="shrink-0 font-mono">OS {job.work_order}</span>
+        <span className="truncate">· {STAGE_LABELS[job.stage]}</span>
+      </span>
+      {!compact && (
+        <>
+          <span className="flex min-w-0 items-center gap-1 text-[11px]">
+            <Gem className="size-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{job.material_name || "Material não definido"}</span>
+          </span>
+          <span className="line-clamp-2 text-[11px] opacity-80">{job.description}</span>
+          <span className="block text-[11px] opacity-80">
+            Início {format(dateFromIso(job.start_date), "dd/MM")}
+            {late > 0 && ` · há ${late}d`}
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
+export function MonthCalendar({ month, jobs, onOpen }: Props) {
+  const days = eachDayOfInterval({
+    start: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }),
+    end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
+  });
+  const byDay = new Map<string, PublicJob[]>();
+  for (const job of jobs) {
+    const list = byDay.get(job.due_date) ?? [];
+    list.push(job);
+    byDay.set(job.due_date, list);
+  }
+  const today = new Date();
+  const daysWithJobs = days.filter((day) => isSameMonth(day, month) && byDay.has(isoDate(day)));
+
+  return (
+    <section className="border border-border bg-card" aria-label="Calendário mensal">
+      {/* Phone: one block per day that has deliveries */}
+      <ul className="divide-y divide-border lg:hidden">
+        {daysWithJobs.map((day) => (
+          <li key={isoDate(day)} className="p-3">
+            <p
+              className={cn(
+                "mb-2 text-sm font-bold capitalize",
+                isSameDay(day, today) && "text-primary",
+              )}
+            >
+              {format(day, "EEEE, dd/MM", { locale: ptBR })}
+            </p>
+            <div className="space-y-2">
+              {byDay.get(isoDate(day))!.map((job) => (
+                <JobCard key={job.id} job={job} onOpen={onOpen} />
+              ))}
+            </div>
+          </li>
+        ))}
+        {daysWithJobs.length === 0 && (
+          <li className="px-4 py-16 text-center text-muted-foreground">
+            Nenhuma entrega prevista neste mês.
+          </li>
+        )}
+      </ul>
+
+      {/* Computer: full month grid */}
+      <div className="hidden lg:block">
+        <div className="grid grid-cols-7 border-b border-border bg-muted text-xs font-bold uppercase text-muted-foreground">
+          {WEEKDAYS.map((label) => (
+            <div key={label} className="px-2 py-3 text-center">
+              {label}
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7">
+          {days.map((day) => {
+            const inMonth = isSameMonth(day, month);
+            const dayJobs = inMonth ? (byDay.get(isoDate(day)) ?? []) : [];
+            return (
+              <div
+                key={isoDate(day)}
+                className={cn(
+                  "min-h-32 min-w-0 space-y-1 border-b border-r border-border p-1.5 [&:nth-child(7n)]:border-r-0",
+                  !inMonth && "bg-muted/40",
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-flex size-6 items-center justify-center rounded-full text-xs font-bold",
+                    inMonth ? "text-foreground" : "text-muted-foreground/50",
+                    isSameDay(day, today) && "bg-primary text-primary-foreground",
+                  )}
+                >
+                  {format(day, "d")}
+                </span>
+                {dayJobs.map((job) => (
+                  <JobCard key={job.id} job={job} onOpen={onOpen} compact={dayJobs.length > 2} />
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

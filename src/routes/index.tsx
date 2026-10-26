@@ -370,6 +370,9 @@ function PublicAgenda() {
           ))}
         </div>
 
+        {view === "calendario" ? (
+          <MonthCalendar month={month} jobs={filtered} onOpen={openDetails} />
+        ) : (
         <section className="border border-border bg-card" aria-label="Agenda semanal">
           <ul className="divide-y divide-border lg:hidden">
             {filtered.map((job) => {
@@ -533,6 +536,7 @@ function PublicAgenda() {
             </table>
           </div>
         </section>
+        )}
 
         <WorkOrderDetailsDialog
           job={detailJob}
