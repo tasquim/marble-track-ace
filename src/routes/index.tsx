@@ -197,8 +197,10 @@ function PublicAgenda() {
             <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary">
               <CalendarDays className="size-4" /> Agenda de produção
             </p>
-            <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">
-              Semana de {format(week, "dd/MM")} a {format(weekEnd, "dd/MM")}
+            <h1 className="font-display text-2xl font-extrabold capitalize text-foreground sm:text-4xl">
+              {view === "calendario"
+                ? format(month, "MMMM 'de' yyyy", { locale: ptBR })
+                : `Semana de ${format(week, "dd/MM")} a ${format(weekEnd, "dd/MM")}`}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Atualização ao vivo do andamento da produção.
@@ -208,7 +210,7 @@ function PublicAgenda() {
             <div>
               <strong className="block font-display text-2xl text-foreground">{activeCount}</strong>
               <span className="text-xs font-semibold uppercase text-muted-foreground">
-                Em andamento na semana
+                Em andamento {periodLabel}
               </span>
             </div>
             <div>
@@ -216,35 +218,76 @@ function PublicAgenda() {
                 {overdueCount}
               </strong>
               <span className="text-xs font-semibold uppercase text-muted-foreground">
-                Atrasados na semana
+                Atrasados {periodLabel}
               </span>
             </div>
           </div>
         </div>
 
         <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div
+            className="grid grid-cols-2 rounded-md border border-border bg-card p-1"
+            role="group"
+            aria-label="Modo de visualização"
+          >
+            {(
+              [
+                { value: "lista", label: "Lista" },
+                { value: "calendario", label: "Calendário" },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={view === option.value}
+                onClick={() => {
+                  setView(option.value);
+                  setStage("todas");
+                }}
+                className={cn(
+                  "h-9 rounded px-4 text-sm font-bold transition",
+                  view === option.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex">
             <Button
               size="icon"
               variant="outline"
-              aria-label="Semana anterior"
-              title="Semana anterior"
-              onClick={() => goToWeek(subWeeks(week, 1))}
+              aria-label={view === "calendario" ? "Mês anterior" : "Semana anterior"}
+              title={view === "calendario" ? "Mês anterior" : "Semana anterior"}
+              onClick={() =>
+                view === "calendario" ? setMonth(subMonths(month, 1)) : goToWeek(subWeeks(week, 1))
+              }
             >
               <ChevronLeft />
             </Button>
-            <Button variant="outline" onClick={() => goToWeek(currentWeek)}>
-              Esta semana
+            <Button
+              variant="outline"
+              onClick={() =>
+                view === "calendario" ? setMonth(startOfMonth(new Date())) : goToWeek(currentWeek)
+              }
+            >
+              {view === "calendario" ? "Este mês" : "Esta semana"}
             </Button>
             <Button
               size="icon"
               variant="outline"
-              aria-label="Próxima semana"
-              title="Próxima semana"
-              onClick={() => goToWeek(addWeeks(week, 1))}
+              aria-label={view === "calendario" ? "Próximo mês" : "Próxima semana"}
+              title={view === "calendario" ? "Próximo mês" : "Próxima semana"}
+              onClick={() =>
+                view === "calendario" ? setMonth(addMonths(month, 1)) : goToWeek(addWeeks(week, 1))
+              }
             >
               <ChevronRight />
             </Button>
+          </div>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative min-w-0 sm:w-72">
