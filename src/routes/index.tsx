@@ -1,6 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
+import {
+  addMonths,
+  addWeeks,
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+  subWeeks,
+} from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { MonthCalendar } from "@/components/month-calendar";
 import {
   AlertTriangle,
   Camera,
@@ -68,6 +80,8 @@ function PublicAgenda() {
   const initialJobs = Route.useLoaderData();
   const [jobs, setJobs] = useState<PublicJob[]>(initialJobs);
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const [view, setView] = useState<"lista" | "calendario">("lista");
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<StageFilter>("todas");
   const [photoJob, setPhotoJob] = useState<PublicJob | null>(null);
@@ -97,7 +111,7 @@ function PublicAgenda() {
 
   const weekEnd = endOfWeek(week, { weekStartsOn: 1 });
   const currentWeek = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const agendaJobs = useMemo(() => {
+  const weekAgendaJobs = useMemo(() => {
     const showingCurrentWeek = week.getTime() === currentWeek.getTime();
     return jobs
       .filter((job) => {
@@ -112,6 +126,24 @@ function PublicAgenda() {
           a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }),
       );
   }, [currentWeek, jobs, week, weekEnd]);
+
+  const monthEnd = endOfMonth(month);
+  const monthJobs = useMemo(
+    () =>
+      jobs
+        .filter((job) => {
+          const due = dateFromIso(job.due_date);
+          return due >= month && due <= monthEnd;
+        })
+        .sort(
+          (a, b) =>
+            a.due_date.localeCompare(b.due_date) ||
+            a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }),
+        ),
+    [jobs, month, monthEnd],
+  );
+  const agendaJobs = view === "calendario" ? monthJobs : weekAgendaJobs;
+  const periodLabel = view === "calendario" ? "no mês" : "na semana";
 
   const term = search.trim().toLocaleLowerCase("pt-BR");
   const weekJobs = agendaJobs.filter(
@@ -165,8 +197,10 @@ function PublicAgenda() {
             <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary">
               <CalendarDays className="size-4" /> Agenda de produção
             </p>
-            <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">
-              Semana de {format(week, "dd/MM")} a {format(weekEnd, "dd/MM")}
+            <h1 className="font-display text-2xl font-extrabold capitalize text-foreground sm:text-4xl">
+              {view === "calendario"
+                ? format(month, "MMMM 'de' yyyy", { locale: ptBR })
+                : `Semana de ${format(week, "dd/MM")} a ${format(weekEnd, "dd/MM")}`}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Atualização ao vivo do andamento da produção.
@@ -176,7 +210,7 @@ function PublicAgenda() {
             <div>
               <strong className="block font-display text-2xl text-foreground">{activeCount}</strong>
               <span className="text-xs font-semibold uppercase text-muted-foreground">
-                Em andamento na semana
+                Em andamento {periodLabel}
               </span>
             </div>
             <div>
@@ -184,35 +218,80 @@ function PublicAgenda() {
                 {overdueCount}
               </strong>
               <span className="text-xs font-semibold uppercase text-muted-foreground">
-                Atrasados na semana
+                Atrasados {periodLabel}
               </span>
             </div>
           </div>
         </div>
 
         <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex">
-            <Button
-              size="icon"
-              variant="outline"
-              aria-label="Semana anterior"
-              title="Semana anterior"
-              onClick={() => goToWeek(subWeeks(week, 1))}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div
+              className="grid grid-cols-2 rounded-md border border-border bg-card p-1"
+              role="group"
+              aria-label="Modo de visualização"
             >
-              <ChevronLeft />
-            </Button>
-            <Button variant="outline" onClick={() => goToWeek(currentWeek)}>
-              Esta semana
-            </Button>
-            <Button
-              size="icon"
-              variant="outline"
-              aria-label="Próxima semana"
-              title="Próxima semana"
-              onClick={() => goToWeek(addWeeks(week, 1))}
-            >
-              <ChevronRight />
-            </Button>
+              {(
+                [
+                  { value: "lista", label: "Lista" },
+                  { value: "calendario", label: "Calendário" },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={view === option.value}
+                  onClick={() => {
+                    setView(option.value);
+                    setStage("todas");
+                  }}
+                  className={cn(
+                    "h-9 rounded px-4 text-sm font-bold transition",
+                    view === option.value
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex">
+              <Button
+                size="icon"
+                variant="outline"
+                aria-label={view === "calendario" ? "Mês anterior" : "Semana anterior"}
+                title={view === "calendario" ? "Mês anterior" : "Semana anterior"}
+                onClick={() =>
+                  view === "calendario"
+                    ? setMonth(subMonths(month, 1))
+                    : goToWeek(subWeeks(week, 1))
+                }
+              >
+                <ChevronLeft />
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  view === "calendario" ? setMonth(startOfMonth(new Date())) : goToWeek(currentWeek)
+                }
+              >
+                {view === "calendario" ? "Este mês" : "Esta semana"}
+              </Button>
+              <Button
+                size="icon"
+                variant="outline"
+                aria-label={view === "calendario" ? "Próximo mês" : "Próxima semana"}
+                title={view === "calendario" ? "Próximo mês" : "Próxima semana"}
+                onClick={() =>
+                  view === "calendario"
+                    ? setMonth(addMonths(month, 1))
+                    : goToWeek(addWeeks(week, 1))
+                }
+              >
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative min-w-0 sm:w-72">
@@ -295,169 +374,173 @@ function PublicAgenda() {
           ))}
         </div>
 
-        <section className="border border-border bg-card" aria-label="Agenda semanal">
-          <ul className="divide-y divide-border lg:hidden">
-            {filtered.map((job) => {
-              const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
-              const late = overdueDays(job);
-              return (
-                <li
-                  key={job.id}
-                  onClick={() => openDetails(job)}
-                  onKeyDown={(event) => event.key === "Enter" && openDetails(job)}
-                  role="button"
-                  tabIndex={0}
-                  className={cn("cursor-pointer active:bg-muted", late > 0 && "bg-destructive/5")}
-                >
-                  <div className="flex items-center gap-2 bg-foreground px-4 py-2.5 text-background">
-                    <Gem className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase tracking-wide">
-                      {job.material_name || "Material não definido"}
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 border px-2 py-1 text-xs font-bold",
-                        STAGE_BADGE[job.stage],
-                      )}
-                    >
-                      {STAGE_LABELS[job.stage]}
-                    </span>
-                  </div>
-                  <div className="p-4">
-                    <span
-                      className={cn(
-                        "flex min-w-0 items-center gap-2 text-sm font-bold",
-                        late > 0 && "text-destructive",
-                      )}
-                    >
-                      {late > 0 && (
-                        <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />
-                      )}
-                      <span className="truncate">
-                        Entrega {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
+        {view === "calendario" ? (
+          <MonthCalendar month={month} jobs={filtered} onOpen={openDetails} />
+        ) : (
+          <section className="border border-border bg-card" aria-label="Agenda semanal">
+            <ul className="divide-y divide-border lg:hidden">
+              {filtered.map((job) => {
+                const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
+                const late = overdueDays(job);
+                return (
+                  <li
+                    key={job.id}
+                    onClick={() => openDetails(job)}
+                    onKeyDown={(event) => event.key === "Enter" && openDetails(job)}
+                    role="button"
+                    tabIndex={0}
+                    className={cn("cursor-pointer active:bg-muted", late > 0 && "bg-destructive/5")}
+                  >
+                    <div className="flex items-center gap-2 bg-foreground px-4 py-2.5 text-background">
+                      <Gem className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase tracking-wide">
+                        {job.material_name || "Material não definido"}
                       </span>
-                      {late > 0 && (
-                        <span className="shrink-0 text-xs font-semibold">
-                          há {late} {late === 1 ? "dia" : "dias"}
-                        </span>
-                      )}
-                    </span>
-                    <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
-                    <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
-                      {job.description}
-                    </p>
-                    <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <div className="flex gap-1">
-                        <dt className="font-semibold uppercase">OS</dt>
-                        <dd className="font-mono">{job.work_order}</dd>
-                      </div>
-                      <div className="flex gap-1">
-                        <dt className="font-semibold uppercase">Início</dt>
-                        <dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd>
-                      </div>
-                    </dl>
-                    <p className="mt-3 text-xs font-semibold text-primary">
-                      Toque para ver detalhes da OS {hasPhoto && "e a foto"}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-            {filtered.length === 0 && (
-              <li className="px-4 py-16 text-center text-muted-foreground">
-                {hasFilters
-                  ? "Nenhum serviço encontrado com esses filtros."
-                  : "Nenhuma entrega prevista nesta semana."}
-              </li>
-            )}
-          </ul>
-
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[950px] border-collapse text-left text-sm">
-              <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
-                <tr>
-                  {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map(
-                    (label) => (
-                      <th
-                        key={label}
-                        scope="col"
-                        className="whitespace-nowrap border-b border-border px-4 py-4"
-                      >
-                        {label}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((job) => {
-                  const late = overdueDays(job);
-                  return (
-                    <tr
-                      key={job.id}
-                      onClick={() => openDetails(job)}
-                      onKeyDown={(event) => event.key === "Enter" && openDetails(job)}
-                      role="button"
-                      tabIndex={0}
-                      className={cn(
-                        "cursor-pointer border-b border-border last:border-b-0 hover:bg-muted/60",
-                        late > 0 && "bg-destructive/5",
-                      )}
-                    >
-                      <td
+                      <span
                         className={cn(
-                          "whitespace-nowrap px-4 py-4 font-semibold",
+                          "shrink-0 border px-2 py-1 text-xs font-bold",
+                          STAGE_BADGE[job.stage],
+                        )}
+                      >
+                        {STAGE_LABELS[job.stage]}
+                      </span>
+                    </div>
+                    <div className="p-4">
+                      <span
+                        className={cn(
+                          "flex min-w-0 items-center gap-2 text-sm font-bold",
                           late > 0 && "text-destructive",
                         )}
                       >
-                        <span className="flex items-center gap-2">
-                          {late > 0 && <AlertTriangle className="size-4" aria-label="Atrasado" />}
-                          {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
-                          {late > 0 && <span className="text-xs font-semibold">há {late}d</span>}
+                        {late > 0 && (
+                          <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />
+                        )}
+                        <span className="truncate">
+                          Entrega {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
                         </span>
-                      </td>
-                      <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
-                      <td className="whitespace-nowrap px-4 py-4 font-mono">
-                        <span className="flex items-center gap-2">
-                          {job.work_order}
-                          {(job.photo_url || job.photo_back_url) && (
-                            <Camera className="size-4 text-primary" aria-label="Ver foto da OS" />
-                          )}
-                        </span>
-                      </td>
-                      <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">
-                        <span className="line-clamp-2">{job.description}</span>
-                      </td>
-                      <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
-                      <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">
-                        {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <span
+                        {late > 0 && (
+                          <span className="shrink-0 text-xs font-semibold">
+                            há {late} {late === 1 ? "dia" : "dias"}
+                          </span>
+                        )}
+                      </span>
+                      <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
+                      <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
+                        {job.description}
+                      </p>
+                      <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <div className="flex gap-1">
+                          <dt className="font-semibold uppercase">OS</dt>
+                          <dd className="font-mono">{job.work_order}</dd>
+                        </div>
+                        <div className="flex gap-1">
+                          <dt className="font-semibold uppercase">Início</dt>
+                          <dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd>
+                        </div>
+                      </dl>
+                      <p className="mt-3 text-xs font-semibold text-primary">
+                        Toque para ver detalhes da OS {hasPhoto && "e a foto"}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+              {filtered.length === 0 && (
+                <li className="px-4 py-16 text-center text-muted-foreground">
+                  {hasFilters
+                    ? "Nenhum serviço encontrado com esses filtros."
+                    : "Nenhuma entrega prevista nesta semana."}
+                </li>
+              )}
+            </ul>
+
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full min-w-[950px] border-collapse text-left text-sm">
+                <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
+                  <tr>
+                    {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map(
+                      (label) => (
+                        <th
+                          key={label}
+                          scope="col"
+                          className="whitespace-nowrap border-b border-border px-4 py-4"
+                        >
+                          {label}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((job) => {
+                    const late = overdueDays(job);
+                    return (
+                      <tr
+                        key={job.id}
+                        onClick={() => openDetails(job)}
+                        onKeyDown={(event) => event.key === "Enter" && openDetails(job)}
+                        role="button"
+                        tabIndex={0}
+                        className={cn(
+                          "cursor-pointer border-b border-border last:border-b-0 hover:bg-muted/60",
+                          late > 0 && "bg-destructive/5",
+                        )}
+                      >
+                        <td
                           className={cn(
-                            "border px-2 py-1 text-xs font-bold",
-                            STAGE_BADGE[job.stage],
+                            "whitespace-nowrap px-4 py-4 font-semibold",
+                            late > 0 && "text-destructive",
                           )}
                         >
-                          {STAGE_LABELS[job.stage]}
-                        </span>
+                          <span className="flex items-center gap-2">
+                            {late > 0 && <AlertTriangle className="size-4" aria-label="Atrasado" />}
+                            {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
+                            {late > 0 && <span className="text-xs font-semibold">há {late}d</span>}
+                          </span>
+                        </td>
+                        <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
+                        <td className="whitespace-nowrap px-4 py-4 font-mono">
+                          <span className="flex items-center gap-2">
+                            {job.work_order}
+                            {(job.photo_url || job.photo_back_url) && (
+                              <Camera className="size-4 text-primary" aria-label="Ver foto da OS" />
+                            )}
+                          </span>
+                        </td>
+                        <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">
+                          <span className="line-clamp-2">{job.description}</span>
+                        </td>
+                        <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">
+                          {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-4">
+                          <span
+                            className={cn(
+                              "border px-2 py-1 text-xs font-bold",
+                              STAGE_BADGE[job.stage],
+                            )}
+                          >
+                            {STAGE_LABELS[job.stage]}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">
+                        {hasFilters
+                          ? "Nenhum serviço encontrado com esses filtros."
+                          : "Nenhuma entrega prevista nesta semana."}
                       </td>
                     </tr>
-                  );
-                })}
-                {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">
-                      {hasFilters
-                        ? "Nenhum serviço encontrado com esses filtros."
-                        : "Nenhuma entrega prevista nesta semana."}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         <WorkOrderDetailsDialog
           job={detailJob}
