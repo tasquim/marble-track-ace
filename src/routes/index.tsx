@@ -1,6 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
+import {
+  addMonths,
+  addWeeks,
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+  subWeeks,
+} from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { MonthCalendar } from "@/components/month-calendar";
 import {
   AlertTriangle,
   Camera,
@@ -68,6 +80,8 @@ function PublicAgenda() {
   const initialJobs = Route.useLoaderData();
   const [jobs, setJobs] = useState<PublicJob[]>(initialJobs);
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const [view, setView] = useState<"lista" | "calendario">("lista");
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<StageFilter>("todas");
   const [photoJob, setPhotoJob] = useState<PublicJob | null>(null);
