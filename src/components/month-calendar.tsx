@@ -25,7 +25,15 @@ const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 type Props = { month: Date; jobs: PublicJob[]; onOpen: (job: PublicJob) => void };
 
-function JobCard({ job, onOpen, compact }: { job: PublicJob; onOpen: Props["onOpen"]; compact?: boolean }) {
+function JobCard({
+  job,
+  onOpen,
+  compact,
+}: {
+  job: PublicJob;
+  onOpen: Props["onOpen"];
+  compact?: boolean;
+}) {
   const late = overdueDays(job);
   const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
   return (
@@ -40,7 +48,9 @@ function JobCard({ job, onOpen, compact }: { job: PublicJob; onOpen: Props["onOp
       )}
     >
       <span className="flex min-w-0 items-center gap-1 text-xs font-bold">
-        {late > 0 && <AlertTriangle className="size-3 shrink-0 text-destructive" aria-label="Atrasado" />}
+        {late > 0 && (
+          <AlertTriangle className="size-3 shrink-0 text-destructive" aria-label="Atrasado" />
+        )}
         <span className="truncate">{job.client_name}</span>
         {hasPhoto && <Camera className="ml-auto size-3 shrink-0" aria-label="Tem foto da OS" />}
       </span>
