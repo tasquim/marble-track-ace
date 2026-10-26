@@ -97,7 +97,7 @@ function PublicAgenda() {
 
   const weekEnd = endOfWeek(week, { weekStartsOn: 1 });
   const currentWeek = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const agendaJobs = useMemo(() => {
+  const weekAgendaJobs = useMemo(() => {
     const showingCurrentWeek = week.getTime() === currentWeek.getTime();
     return jobs
       .filter((job) => {
@@ -112,6 +112,24 @@ function PublicAgenda() {
           a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }),
       );
   }, [currentWeek, jobs, week, weekEnd]);
+
+  const monthEnd = endOfMonth(month);
+  const monthJobs = useMemo(
+    () =>
+      jobs
+        .filter((job) => {
+          const due = dateFromIso(job.due_date);
+          return due >= month && due <= monthEnd;
+        })
+        .sort(
+          (a, b) =>
+            a.due_date.localeCompare(b.due_date) ||
+            a.work_order.localeCompare(b.work_order, "pt-BR", { numeric: true }),
+        ),
+    [jobs, month, monthEnd],
+  );
+  const agendaJobs = view === "calendario" ? monthJobs : weekAgendaJobs;
+  const periodLabel = view === "calendario" ? "no mês" : "na semana";
 
   const term = search.trim().toLocaleLowerCase("pt-BR");
   const weekJobs = agendaJobs.filter(
