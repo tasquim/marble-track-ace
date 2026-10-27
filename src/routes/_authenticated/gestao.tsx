@@ -8,6 +8,7 @@ import {
   LogOut,
   Pencil,
   Plus,
+  Printer,
   Search,
   Sparkles,
   Users,
@@ -679,6 +680,21 @@ function ManagementPage() {
                     >
                       <Pencil />
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Imprimir OS"
+                      aria-label={`Imprimir OS ${job.work_order}`}
+                      onClick={() =>
+                        printWorkOrder(
+                          job,
+                          materials.find((material) => material.id === job.material_id)?.name ||
+                            "",
+                        )
+                      }
+                    >
+                      <Printer />
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -1039,6 +1055,9 @@ function StageTimes({ job }: { job: ProductionJob }) {
   ];
   const shown = rows.filter(([, s, f]) => s || f);
   if (!shown.length) return null;
+  const totals = shown
+    .filter(([, s, f]) => s && f)
+    .map(([label, s, f]) => `${label}: ${formatDuration(s!, f!)}`);
   return (
     <ul className="mt-2 space-y-0.5 text-[11px] leading-tight text-muted-foreground">
       {shown.map(([label, s, f]) => (
@@ -1051,6 +1070,57 @@ function StageTimes({ job }: { job: ProductionJob }) {
           {f && <div>{label} encerrado {fmt(f)}</div>}
         </li>
       ))}
+      {totals.length > 0 && (
+        <li className="pt-1 font-bold text-foreground">⏱ {totals.join(" | ")}</li>
+      )}
     </ul>
   );
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function printWorkOrder(job: ProductionJob, materialName: string) {
+  const win = window.open("", "_blank");
+  if (!win) {
+    toast.error("Permita janelas pop-up para imprimir a OS.");
+    return;
+  }
+  const e = (v: string | null | undefined) => escapeHtml(v || "—");
+  const date = (v: string) => format(new Date(`${v}T12:00:00`), "dd/MM/yyyy");
+  const row = (label: string, value: string) =>
+    `<tr><th>${label}</th><td>${value}</td></tr>`;
+  win.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>OS ${e(job.work_order)}</title>
+<style>
+@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;color:#111;font-size:13px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #111;padding-bottom:3px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:8px}
+.os{font-size:26px;font-weight:bold}table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top}th{width:28%;background:#eee}
+pre{white-space:pre-wrap;font-family:inherit;border:1px solid #999;padding:8px;min-height:60px;margin:0}
+.sign{margin-top:40px;display:flex;gap:40px}.sign div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
+</style></head><body>
+<div class="top"><div><h1>MARMORARIA FORTE</h1><div>Ordem de Serviço</div></div><div class="os">OS ${e(job.work_order)}</div></div>
+<h2>Serviço</h2><table>
+${row("Cliente", e(job.client_name))}
+${row("O que é", e(job.description))}
+${row("Material", e(materialName))}
+${row("Endereço", e(job.address))}
+${row("Início", date(job.start_date))}
+${row("Entrega", date(job.due_date))}
+${row("Etapa atual", e(STAGE_LABELS[job.stage]))}
+${row("Vendedor", e(job.seller))}
+</table>
+<h2>Equipe</h2><table>
+${row("Corte", e(job.cutting_workers))}
+${row("Acabamento", e(job.finishing_workers))}
+${row("Instalação", e(job.installation_workers))}
+</table>
+<h2>Medidas e observações</h2><pre>${e(job.photo_summary ?? job.photo_summary_draft)}</pre>
+<h2>Anotações</h2><pre>${e(job.notes)}</pre>
+<div class="sign"><div>Responsável</div><div>Cliente</div></div>
+<script>window.onload=function(){window.print()}</script>
+</body></html>`);
+  win.document.close();
 }
