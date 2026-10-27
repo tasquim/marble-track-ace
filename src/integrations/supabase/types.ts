@@ -84,8 +84,12 @@ export type Database = {
       }
       production_jobs: {
         Row: {
+          acabamento_finished_at: string | null
+          acabamento_started_at: string | null
           address: string | null
           client_name: string
+          corte_finished_at: string | null
+          corte_started_at: string | null
           created_at: string
           created_by: string
           cutting_workers: string | null
@@ -93,6 +97,8 @@ export type Database = {
           due_date: string
           finishing_workers: string | null
           id: string
+          instalacao_finished_at: string | null
+          instalacao_started_at: string | null
           installation_workers: string | null
           material_id: string | null
           notes: string | null
@@ -111,8 +117,12 @@ export type Database = {
           work_order: string
         }
         Insert: {
+          acabamento_finished_at?: string | null
+          acabamento_started_at?: string | null
           address?: string | null
           client_name: string
+          corte_finished_at?: string | null
+          corte_started_at?: string | null
           created_at?: string
           created_by: string
           cutting_workers?: string | null
@@ -120,6 +130,8 @@ export type Database = {
           due_date: string
           finishing_workers?: string | null
           id?: string
+          instalacao_finished_at?: string | null
+          instalacao_started_at?: string | null
           installation_workers?: string | null
           material_id?: string | null
           notes?: string | null
@@ -138,8 +150,12 @@ export type Database = {
           work_order: string
         }
         Update: {
+          acabamento_finished_at?: string | null
+          acabamento_started_at?: string | null
           address?: string | null
           client_name?: string
+          corte_finished_at?: string | null
+          corte_started_at?: string | null
           created_at?: string
           created_by?: string
           cutting_workers?: string | null
@@ -147,6 +163,8 @@ export type Database = {
           due_date?: string
           finishing_workers?: string | null
           id?: string
+          instalacao_finished_at?: string | null
+          instalacao_started_at?: string | null
           installation_workers?: string | null
           material_id?: string | null
           notes?: string | null

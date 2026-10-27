@@ -653,6 +653,7 @@ function ManagementPage() {
                     >
                       {STAGE_LABELS[job.stage]}
                     </span>
+                    <StageTimes job={job} />
                   </td>
                   <td className="min-w-56 px-4 py-4 text-xs text-muted-foreground">
                     <div>
@@ -1026,5 +1027,30 @@ function Field({
       </Label>
       {children}
     </div>
+  );
+}
+
+function StageTimes({ job }: { job: ProductionJob }) {
+  const fmt = (v: string | null) => (v ? format(new Date(v), "dd/MM/yyyy 'às' HH'h'mm") : null);
+  const rows: [string, string | null, string | null][] = [
+    ["Corte", job.corte_started_at, job.corte_finished_at],
+    ["Acabamento", job.acabamento_started_at, job.acabamento_finished_at],
+    ["Instalação", job.instalacao_started_at, job.instalacao_finished_at],
+  ];
+  const shown = rows.filter(([, s, f]) => s || f);
+  if (!shown.length) return null;
+  return (
+    <ul className="mt-2 space-y-0.5 text-[11px] leading-tight text-muted-foreground">
+      {shown.map(([label, s, f]) => (
+        <li key={label}>
+          {s && (
+            <div>
+              <strong className="text-foreground">{label}</strong> iniciado {fmt(s)}
+            </div>
+          )}
+          {f && <div>{label} encerrado {fmt(f)}</div>}
+        </li>
+      ))}
+    </ul>
   );
 }
