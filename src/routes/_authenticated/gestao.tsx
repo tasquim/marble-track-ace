@@ -653,6 +653,7 @@ function ManagementPage() {
                     >
                       {STAGE_LABELS[job.stage]}
                     </span>
+                    <StageTimes job={job} />
                   </td>
                   <td className="min-w-56 px-4 py-4 text-xs text-muted-foreground">
                     <div>
