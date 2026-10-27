@@ -50,6 +50,7 @@ import {
   type Material,
   type ProductionJob,
   type ProductionStage,
+  formatDuration,
 } from "@/lib/production";
 
 export const Route = createFileRoute("/_authenticated/gestao")({
