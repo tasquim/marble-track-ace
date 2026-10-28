@@ -19,24 +19,12 @@ describe("Tempos no visualizador da OS", () => {
       corte_started_at: "2026-10-26T10:00:00Z",
       corte_finished_at: "2026-10-26T13:40:00Z",
       acabamento_started_at: "2026-10-27T09:00:00Z",
-      acabamento_finished_at: null,
-      instalacao_started_at: null,
-      instalacao_finished_at: null,
     });
     expect(rows.map((row) => row.label)).toEqual(["Corte", "Acabamento"]);
     expect(rows[0]).toMatchObject({ duration: "3h40" });
     expect(rows[1]).toMatchObject({ duration: null, startedAt: "2026-10-27T09:00:00Z" });
   });
   it("não mostra bloco quando nenhuma etapa foi marcada", () => {
-    expect(
-      stageTimeRows({
-        corte_started_at: null,
-        corte_finished_at: null,
-        acabamento_started_at: null,
-        acabamento_finished_at: null,
-        instalacao_started_at: null,
-        instalacao_finished_at: null,
-      }),
-    ).toEqual([]);
+    expect(stageTimeRows({})).toEqual([]);
   });
 });
