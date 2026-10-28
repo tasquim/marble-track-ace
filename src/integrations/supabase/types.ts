@@ -239,10 +239,16 @@ export type Database = {
       list_public_production_jobs_with_material: {
         Args: never
         Returns: {
+          acabamento_finished_at: string
+          acabamento_started_at: string
           client_name: string
+          corte_finished_at: string
+          corte_started_at: string
           description: string
           due_date: string
           id: string
+          instalacao_finished_at: string
+          instalacao_started_at: string
           material_name: string
           photo_back_url: string
           photo_summary: string
