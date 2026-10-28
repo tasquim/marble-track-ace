@@ -97,7 +97,7 @@ export function formatDuration(startIso: string, endIso: string) {
   return `${mins}min`;
 }
 
-type StageTimestamps = Pick<
+export type StageTimestampsJob = Pick<
   PublicJob,
   | "corte_started_at"
   | "corte_finished_at"
