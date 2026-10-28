@@ -23,6 +23,7 @@ import {
   Gem,
   Search,
   ShieldCheck,
+  Timer,
   X,
 } from "lucide-react";
 
@@ -46,6 +47,7 @@ import {
   isOverdue,
   isStillOpen,
   overdueDays,
+  stageTimeRows,
   STAGES,
   STAGE_BADGE,
   STAGE_LABELS,
@@ -627,6 +629,7 @@ function WorkOrderDetailsDialog({
         </DialogHeader>
         {job && (
           <div className="space-y-5">
+            <StageTimeBlock job={job} />
             <div className="flex flex-wrap items-center gap-2">
               <span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>
                 {STAGE_LABELS[job.stage]}
