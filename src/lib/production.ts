@@ -83,16 +83,35 @@ export function isStillOpen(job: Pick<PublicJob, "stage">) {
   return job.stage !== "concluido";
 }
 
-/** Human time spent between two moments, e.g. "3h40" or "1 dia e 2h". */
-export function formatDuration(startIso: string, endIso: string) {
-  const minutes = Math.max(0, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000));
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const mins = minutes % 60;
-  if (days > 0) {
-    const d = `${days} ${days === 1 ? "dia" : "dias"}`;
-    return hours ? `${d} e ${hours}h` : d;
-  }
-  if (hours > 0) return mins ? `${hours}h${String(mins).padStart(2, "0")}` : `${hours}h`;
-  return `${mins}min`;
+type StageTimestamps = Pick<
+  PublicJob,
+  | "corte_started_at"
+  | "corte_finished_at"
+  | "acabamento_started_at"
+  | "acabamento_finished_at"
+  | "instalacao_started_at"
+  | "instalacao_finished_at"
+>;
+
+export type StageTimeRow = {
+  label: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** Time spent between start and finish; null while the stage is still running. */
+  duration: string | null;
+};
+
+/** Stage timing rows for the OS viewer: finished stages carry a duration, running ones don't. */
+export function stageTimeRows(job: StageTimestamps): StageTimeRow[] {
+  const rows: Omit<StageTimeRow, "duration">[] = [
+    { label: "Corte", startedAt: job.corte_started_at, finishedAt: job.corte_finished_at },
+    { label: "Acabamento", startedAt: job.acabamento_started_at, finishedAt: job.acabamento_finished_at },
+    { label: "Instalação", startedAt: job.instalacao_started_at, finishedAt: job.instalacao_finished_at },
+  ];
+  return rows
+    .filter((row) => row.startedAt || row.finishedAt)
+    .map((row) => ({
+      ...row,
+      duration: row.startedAt && row.finishedAt ? formatDuration(row.startedAt, row.finishedAt) : null,
+    }));
 }
