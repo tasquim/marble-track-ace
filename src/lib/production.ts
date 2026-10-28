@@ -120,9 +120,9 @@ export type StageTimeRow = {
 /** Stage timing rows for the OS viewer: finished stages carry a duration, running ones don't. */
 export function stageTimeRows(job: StageTimestampsJob): StageTimeRow[] {
   const rows: Omit<StageTimeRow, "duration">[] = [
-    { label: "Corte", startedAt: job.corte_started_at, finishedAt: job.corte_finished_at },
-    { label: "Acabamento", startedAt: job.acabamento_started_at, finishedAt: job.acabamento_finished_at },
-    { label: "Instalação", startedAt: job.instalacao_started_at, finishedAt: job.instalacao_finished_at },
+    { label: "Corte", startedAt: job.corte_started_at ?? null, finishedAt: job.corte_finished_at ?? null },
+    { label: "Acabamento", startedAt: job.acabamento_started_at ?? null, finishedAt: job.acabamento_finished_at ?? null },
+    { label: "Instalação", startedAt: job.instalacao_started_at ?? null, finishedAt: job.instalacao_finished_at ?? null },
   ];
   return rows
     .filter((row) => row.startedAt || row.finishedAt)
