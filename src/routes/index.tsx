@@ -23,6 +23,7 @@ import {
   Gem,
   Search,
   ShieldCheck,
+  Timer,
   X,
 } from "lucide-react";
 
@@ -46,6 +47,7 @@ import {
   isOverdue,
   isStillOpen,
   overdueDays,
+  stageTimeRows,
   STAGES,
   STAGE_BADGE,
   STAGE_LABELS,
@@ -557,6 +559,7 @@ function PublicAgenda() {
           front={photoJob?.photo_url ?? null}
           back={photoJob?.photo_back_url ?? null}
           summary={photoJob?.photo_summary ?? null}
+          job={photoJob ?? null}
           title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""}
           onClose={() => setPhotoJob(null)}
         />
@@ -626,6 +629,7 @@ function WorkOrderDetailsDialog({
         </DialogHeader>
         {job && (
           <div className="space-y-5">
+            <StageTimeBlock job={job} />
             <div className="flex flex-wrap items-center gap-2">
               <span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>
                 {STAGE_LABELS[job.stage]}
@@ -678,5 +682,31 @@ function WorkOrderDetailsDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function StageTimeBlock({ job }: { job: PublicJob }) {
+  const rows = stageTimeRows(job);
+  if (rows.length === 0) return null;
+  return (
+    <div className="border-l-4 border-stage-corte bg-muted p-3">
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase text-primary">
+        <Timer className="size-4 shrink-0" aria-hidden="true" /> Tempo por etapa
+      </p>
+      <ul className="space-y-1 text-sm leading-snug">
+        {rows.map((row) => (
+          <li key={row.label}>
+            <strong className="font-bold">{row.label}</strong>
+            {row.duration ? (
+              <>: {row.duration}</>
+            ) : row.startedAt ? (
+              <>: em andamento — iniciado {format(new Date(row.startedAt), "dd/MM/yyyy 'às' HH'h'mm")}</>
+            ) : (
+              ": encerrado"
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

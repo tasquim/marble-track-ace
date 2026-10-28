@@ -96,3 +96,38 @@ export function formatDuration(startIso: string, endIso: string) {
   if (hours > 0) return mins ? `${hours}h${String(mins).padStart(2, "0")}` : `${hours}h`;
   return `${mins}min`;
 }
+
+export type StageTimestampsJob = Partial<
+  Pick<
+    PublicJob,
+    | "corte_started_at"
+    | "corte_finished_at"
+    | "acabamento_started_at"
+    | "acabamento_finished_at"
+    | "instalacao_started_at"
+    | "instalacao_finished_at"
+  >
+>;
+
+export type StageTimeRow = {
+  label: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** Time spent between start and finish; null while the stage is still running. */
+  duration: string | null;
+};
+
+/** Stage timing rows for the OS viewer: finished stages carry a duration, running ones don't. */
+export function stageTimeRows(job: StageTimestampsJob): StageTimeRow[] {
+  const rows: Omit<StageTimeRow, "duration">[] = [
+    { label: "Corte", startedAt: job.corte_started_at ?? null, finishedAt: job.corte_finished_at ?? null },
+    { label: "Acabamento", startedAt: job.acabamento_started_at ?? null, finishedAt: job.acabamento_finished_at ?? null },
+    { label: "Instalação", startedAt: job.instalacao_started_at ?? null, finishedAt: job.instalacao_finished_at ?? null },
+  ];
+  return rows
+    .filter((row) => row.startedAt || row.finishedAt)
+    .map((row) => ({
+      ...row,
+      duration: row.startedAt && row.finishedAt ? formatDuration(row.startedAt, row.finishedAt) : null,
+    }));
+}

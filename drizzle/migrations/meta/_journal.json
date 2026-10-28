@@ -78,6 +78,13 @@
       "when": 1793100859737,
       "tag": "0010_stage_timestamps",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793186555842,
+      "tag": "0011_public_rpc_stage_timestamps",
+      "breakpoints": true
     }
   ]
 }

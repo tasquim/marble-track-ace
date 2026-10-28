@@ -1,16 +1,36 @@
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Timer } from "lucide-react";
 import { getWorkOrderPhotoUrl } from "@/lib/work-order-photo.functions";
+import { stageTimeRows, type StageTimestampsJob } from "@/lib/production";
 
 export const WORK_ORDER_BUCKET = "work-orders";
 
 type Side = "front" | "back";
 
-export function WorkOrderPhotoDialog({ front, back, open, title, summary, onClose }: { front: string | null; back: string | null; open: boolean; title: string; summary?: string | null; onClose: () => void }) {
+export function WorkOrderPhotoDialog({
+  front,
+  back,
+  open,
+  title,
+  summary,
+  job,
+  onClose,
+}: {
+  front: string | null;
+  back: string | null;
+  open: boolean;
+  title: string;
+  summary?: string | null;
+  job?: StageTimestampsJob | null;
+  onClose: () => void;
+}) {
   const [side, setSide] = useState<Side>("front");
   const [url, setUrl] = useState<string | null>(null);
   const path = side === "front" ? front ?? back : back ?? front;
+  const times = job ? stageTimeRows(job) : [];
 
   useEffect(() => { setSide(front ? "front" : "back"); }, [front, back, open]);
   useEffect(() => {
@@ -23,6 +43,27 @@ export function WorkOrderPhotoDialog({ front, back, open, title, summary, onClos
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>Ordem de serviço física. Toque na imagem para abrir em tamanho real.</DialogDescription></DialogHeader>
+        {times.length > 0 && (
+          <div className="border-l-4 border-stage-corte bg-muted p-4">
+            <p className="mb-2 flex items-center gap-1.5 text-sm font-bold uppercase text-primary">
+              <Timer className="size-4 shrink-0" aria-hidden="true" /> Tempo por etapa
+            </p>
+            <ul className="space-y-1 text-base leading-snug text-foreground">
+              {times.map((row) => (
+                <li key={row.label}>
+                  <strong className="font-bold">{row.label}</strong>
+                  {row.duration ? (
+                    <>: {row.duration}</>
+                  ) : row.startedAt ? (
+                    <>: em andamento — iniciado {format(new Date(row.startedAt), "dd/MM/yyyy 'às' HH'h'mm")}</>
+                  ) : (
+                    ": encerrado"
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {front && back && (
           <div className="flex gap-2">
             <Button className="flex-1" variant={side === "front" ? "default" : "outline"} onClick={() => setSide("front")}>Frente</Button>
