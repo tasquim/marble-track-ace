@@ -557,6 +557,7 @@ function PublicAgenda() {
           front={photoJob?.photo_url ?? null}
           back={photoJob?.photo_back_url ?? null}
           summary={photoJob?.photo_summary ?? null}
+          job={photoJob ?? null}
           title={photoJob ? `OS ${photoJob.work_order} — ${photoJob.client_name}` : ""}
           onClose={() => setPhotoJob(null)}
         />
