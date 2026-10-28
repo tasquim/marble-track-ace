@@ -684,3 +684,29 @@ function WorkOrderDetailsDialog({
     </Dialog>
   );
 }
+
+function StageTimeBlock({ job }: { job: PublicJob }) {
+  const rows = stageTimeRows(job);
+  if (rows.length === 0) return null;
+  return (
+    <div className="border-l-4 border-stage-corte bg-muted p-3">
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase text-primary">
+        <Timer className="size-4 shrink-0" aria-hidden="true" /> Tempo por etapa
+      </p>
+      <ul className="space-y-1 text-sm leading-snug">
+        {rows.map((row) => (
+          <li key={row.label}>
+            <strong className="font-bold">{row.label}</strong>
+            {row.duration ? (
+              <>: {row.duration}</>
+            ) : row.startedAt ? (
+              <>: em andamento — iniciado {format(new Date(row.startedAt), "dd/MM/yyyy 'às' HH'h'mm")}</>
+            ) : (
+              ": encerrado"
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
