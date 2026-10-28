@@ -54,8 +54,10 @@ export function WorkOrderPhotoDialog({
                   <strong className="font-bold">{row.label}</strong>
                   {row.duration ? (
                     <>: {row.duration}</>
+                  ) : row.startedAt ? (
+                    <>: em andamento — iniciado {format(new Date(row.startedAt), "dd/MM/yyyy 'às' HH'h'mm")}</>
                   ) : (
-                    <>: em andamento — iniciado {format(new Date(row.startedAt!), "dd/MM/yyyy 'às' HH'h'mm")}</>
+                    ": encerrado"
                   )}
                 </li>
               ))}
