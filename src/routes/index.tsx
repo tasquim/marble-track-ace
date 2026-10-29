@@ -48,6 +48,7 @@ import {
   isStillOpen,
   overdueDays,
   stageTimeRows,
+  stageWorkerRows,
   STAGES,
   STAGE_BADGE,
   STAGE_LABELS,
@@ -440,6 +441,23 @@ function PublicAgenda() {
                           <dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd>
                         </div>
                       </dl>
+                      {stageWorkerRows(job).length > 0 && (
+                        <ul className="mt-2 space-y-1">
+                          {stageWorkerRows(job).map((row) => (
+                            <li key={row.stage} className="flex min-w-0 items-center gap-1.5 text-xs">
+                              <span
+                                className={cn(
+                                  "shrink-0 border px-1 font-bold",
+                                  STAGE_BADGE[row.stage],
+                                )}
+                              >
+                                {row.label}
+                              </span>
+                              <span className="min-w-0 truncate font-semibold">{row.workers}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <p className="mt-3 text-xs font-semibold text-primary">
                         Toque para ver detalhes da OS {hasPhoto && "e a foto"}
                       </p>
@@ -460,7 +478,7 @@ function PublicAgenda() {
               <table className="w-full min-w-[950px] border-collapse text-left text-sm">
                 <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
                   <tr>
-                    {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa"].map(
+                    {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa", "Equipe"].map(
                       (label) => (
                         <th
                           key={label}
@@ -526,12 +544,33 @@ function PublicAgenda() {
                             {STAGE_LABELS[job.stage]}
                           </span>
                         </td>
+                        <td className="min-w-40 px-4 py-4 text-muted-foreground">
+                          {stageWorkerRows(job).length > 0 ? (
+                            <ul className="space-y-1">
+                              {stageWorkerRows(job).map((row) => (
+                                <li key={row.stage} className="flex items-center gap-2 text-xs">
+                                  <span
+                                    className={cn(
+                                      "shrink-0 border px-1 font-bold",
+                                      STAGE_BADGE[row.stage],
+                                    )}
+                                  >
+                                    {row.label}
+                                  </span>
+                                  <span className="min-w-0">{row.workers}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-16 text-center text-muted-foreground">
+                      <td colSpan={8} className="px-4 py-16 text-center text-muted-foreground">
                         {hasFilters
                           ? "Nenhum serviço encontrado com esses filtros."
                           : "Nenhuma entrega prevista nesta semana."}
@@ -630,6 +669,7 @@ function WorkOrderDetailsDialog({
         {job && (
           <div className="space-y-5">
             <StageTimeBlock job={job} />
+            <WorkersBlock job={job} />
             <div className="flex flex-wrap items-center gap-2">
               <span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>
                 {STAGE_LABELS[job.stage]}
