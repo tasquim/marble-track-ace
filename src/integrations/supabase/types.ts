@@ -244,11 +244,14 @@ export type Database = {
           client_name: string
           corte_finished_at: string
           corte_started_at: string
+          cutting_workers: string
           description: string
           due_date: string
+          finishing_workers: string
           id: string
           instalacao_finished_at: string
           instalacao_started_at: string
+          installation_workers: string
           material_name: string
           photo_back_url: string
           photo_summary: string
