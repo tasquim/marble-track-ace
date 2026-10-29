@@ -92,6 +92,13 @@
       "when": 1793275072118,
       "tag": "0012_public_rpc_add_stage_workers",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793275464648,
+      "tag": "0013_add_job_kind",
+      "breakpoints": true
     }
   ]
 }
