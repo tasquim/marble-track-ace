@@ -77,6 +77,7 @@ type JobForm = {
   stage: ProductionStage;
   address: string;
   material_id: string;
+  job_kind: "obra" | "rapido";
   payment_details: string;
   total_amount: string;
   phone: string;
@@ -165,6 +166,7 @@ const emptyForm = (): JobForm => {
     phone: "",
     notes: "",
     material_id: "",
+    job_kind: "obra",
     photo_url: "",
     photo_back_url: "",
     cutting_workers: DEFAULT_WORKERS.cutting_workers.join(", "),
@@ -234,6 +236,7 @@ function ManagementPage() {
       due_date: job.due_date,
       stage: job.stage,
       material_id: job.material_id ?? "",
+      job_kind: job.job_kind === "rapido" ? "rapido" : "obra",
       address: job.address ?? "",
       payment_details: job.payment_details ?? "",
       total_amount: job.total_amount?.toString() ?? "",
@@ -342,6 +345,7 @@ function ManagementPage() {
       due_date: form.due_date,
       stage: form.stage,
       material_id: form.material_id || null,
+      job_kind: form.job_kind,
       address: form.address.trim() || null,
       payment_details: form.payment_details.trim() || null,
       total_amount: form.total_amount ? Number(form.total_amount.replace(",", ".")) : null,
@@ -743,6 +747,20 @@ function ManagementPage() {
                 value={form.description}
                 onChange={(e) => updateField("description", e.target.value)}
               />
+            </Field>
+            <Field label="Tipo de serviço">
+              <Select
+                value={form.job_kind}
+                onValueChange={(value) => updateField("job_kind", value as "obra" | "rapido")}
+              >
+                <SelectTrigger aria-label="Tipo de serviço">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="obra">Obra (cozinha, banheiro, escada...)</SelectItem>
+                  <SelectItem value="rapido">Serviço rápido (soleira, peitoril, corte)</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Material">
               <Select

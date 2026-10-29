@@ -100,6 +100,7 @@ export type Database = {
           instalacao_finished_at: string | null
           instalacao_started_at: string | null
           installation_workers: string | null
+          job_kind: string
           material_id: string | null
           notes: string | null
           payment_details: string | null
@@ -133,6 +134,7 @@ export type Database = {
           instalacao_finished_at?: string | null
           instalacao_started_at?: string | null
           installation_workers?: string | null
+          job_kind?: string
           material_id?: string | null
           notes?: string | null
           payment_details?: string | null
@@ -166,6 +168,7 @@ export type Database = {
           instalacao_finished_at?: string | null
           instalacao_started_at?: string | null
           installation_workers?: string | null
+          job_kind?: string
           material_id?: string | null
           notes?: string | null
           payment_details?: string | null
@@ -252,6 +255,7 @@ export type Database = {
           instalacao_finished_at: string
           instalacao_started_at: string
           installation_workers: string
+          job_kind: string
           material_name: string
           photo_back_url: string
           photo_summary: string

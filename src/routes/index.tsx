@@ -81,7 +81,13 @@ type StageFilter = ProductionStage | "todas" | "atrasadas";
 
 function PublicAgenda() {
   const initialJobs = Route.useLoaderData();
-  const [jobs, setJobs] = useState<PublicJob[]>(initialJobs);
+  const [allJobs, setJobs] = useState<PublicJob[]>(initialJobs);
+  const [kind, setKind] = useState<"obra" | "rapido">("obra");
+  const jobs = useMemo(
+    () => allJobs.filter((job) => (job.job_kind === "rapido" ? "rapido" : "obra") === kind),
+    [allJobs, kind],
+  );
+  const rapidCount = allJobs.filter((job) => job.job_kind === "rapido" && isStillOpen(job)).length;
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [view, setView] = useState<"lista" | "calendario">("lista");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
