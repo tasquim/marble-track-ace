@@ -17,11 +17,7 @@ describe("stageWorkerRows", () => {
   });
 
   it("omits stages without a team (null, empty or whitespace)", () => {
-    const rows = stageWorkerRows({
-      cutting_workers: undefined,
-      finishing_workers: "   ",
-      installation_workers: undefined,
-    });
+    const rows = stageWorkerRows({ finishing_workers: "   " });
     expect(rows).toEqual([]);
   });
 
