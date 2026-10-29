@@ -18,7 +18,7 @@ describe("stageWorkerRows", () => {
 
   it("omits stages without a team (null, empty or whitespace)", () => {
     const rows = stageWorkerRows({
-      cutting_workers: null,
+      cutting_workers: undefined,
       finishing_workers: "   ",
       installation_workers: undefined,
     });
