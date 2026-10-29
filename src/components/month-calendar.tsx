@@ -16,6 +16,7 @@ import {
   dateFromIso,
   isoDate,
   overdueDays,
+  stageWorkerRows,
   STAGE_BADGE,
   STAGE_LABELS,
   type PublicJob,
@@ -65,6 +66,19 @@ function JobCard({
             <span className="truncate">{job.material_name || "Material não definido"}</span>
           </span>
           <span className="line-clamp-2 text-[11px] opacity-80">{job.description}</span>
+          {stageWorkerRows(job).map((row) => (
+            <span key={row.stage} className="flex min-w-0 items-center gap-1 text-[11px]">
+              <span
+                className={cn(
+                  "shrink-0 border px-1 text-[10px] font-bold",
+                  STAGE_BADGE[row.stage],
+                )}
+              >
+                {row.label}
+              </span>
+              <span className="truncate font-semibold">{row.workers}</span>
+            </span>
+          ))}
           <span className="block text-[11px] opacity-80">
             Início {format(dateFromIso(job.start_date), "dd/MM")}
             {late > 0 && ` · há ${late}d`}
