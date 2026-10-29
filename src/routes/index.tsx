@@ -725,6 +725,31 @@ function WorkOrderDetailsDialog({
   );
 }
 
+function WorkersBlock({ job }: { job: PublicJob }) {
+  const rows = stageWorkerRows(job);
+  if (rows.length === 0) return null;
+  return (
+    <div className="border-l-4 border-primary bg-muted p-3">
+      <p className="mb-1.5 text-xs font-bold uppercase text-primary">Quem está realizando</p>
+      <ul className="space-y-1 text-sm">
+        {rows.map((row) => (
+          <li key={row.stage} className="flex min-w-0 items-center gap-2">
+            <span
+              className={cn(
+                "shrink-0 border px-1.5 py-0.5 text-[11px] font-bold",
+                STAGE_BADGE[row.stage],
+              )}
+            >
+              {row.label}
+            </span>
+            <span className="min-w-0 font-semibold">{row.workers}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function StageTimeBlock({ job }: { job: PublicJob }) {
   const rows = stageTimeRows(job);
   if (rows.length === 0) return null;
