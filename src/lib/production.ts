@@ -109,6 +109,26 @@ export type StageTimestampsJob = Partial<
   >
 >;
 
+/** Team rows for the public agenda: who works on each production stage. */
+export type StageWorkersJob = Partial<
+  Pick<PublicJob, "cutting_workers" | "finishing_workers" | "installation_workers">
+>;
+
+export type StageWorkerRow = {
+  stage: ProductionStage;
+  label: string;
+  workers: string;
+};
+
+export function stageWorkerRows(job: StageWorkersJob): StageWorkerRow[] {
+  const rows = [
+    { stage: "corte" as ProductionStage, label: "Corte", workers: (job.cutting_workers ?? "").trim() },
+    { stage: "acabamento" as ProductionStage, label: "Acabamento", workers: (job.finishing_workers ?? "").trim() },
+    { stage: "instalacao" as ProductionStage, label: "Instalação", workers: (job.installation_workers ?? "").trim() },
+  ];
+  return rows.filter((row) => row.workers.length > 0);
+}
+
 export type StageTimeRow = {
   label: string;
   startedAt: string | null;
