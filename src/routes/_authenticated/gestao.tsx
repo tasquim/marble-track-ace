@@ -12,6 +12,7 @@ import {
   Search,
   Sparkles,
   Users,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -580,6 +581,36 @@ function ManagementPage() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex items-center gap-1">
+                          {job.phone && job.phone.replace(/\D/g, "").length >= 8 && (
+                            <Button
+                              asChild
+                              size="sm"
+                              variant="ghost"
+                              title="Avisar cliente no WhatsApp"
+                              className="text-stage-concluido-text"
+                            >
+                              <a
+                                aria-label={`WhatsApp do cliente da OS ${job.work_order}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href={(() => {
+                                  let d = job.phone.replace(/\D/g, "");
+                                  if (!d.startsWith("55")) d = `55${d}`;
+                                  const status: Record<string, string> = {
+                                    aguardando: "foi recebido e está na fila de produção",
+                                    corte: "está na fase de corte",
+                                    acabamento: "está na fase de acabamento",
+                                    instalacao: "está pronto e na fase de instalação",
+                                    concluido: "foi concluído",
+                                  };
+                                  const msg = `Olá ${job.client_name}! Aqui é da Marmoraria Forte. Seu pedido (OS ${job.work_order}) ${status[job.stage] ?? "está em andamento"}. Qualquer dúvida, estamos à disposição!`;
+                                  return `https://wa.me/${d}?text=${encodeURIComponent(msg)}`;
+                                })()}
+                              >
+                                <MessageCircle />
+                              </a>
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             size="sm"
