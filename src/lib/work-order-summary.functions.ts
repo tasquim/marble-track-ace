@@ -55,7 +55,7 @@ export const generateWorkOrderSummary = createServerFn({ method: "POST" })
         system: INSTRUCTIONS,
         messages: [{ role: "user", content }],
         maxRetries: 0,
-        providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
+        providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "medium", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
       });
       const draft = (await result.text).trim();
       if (!draft) return { draft: null, error: "A IA não conseguiu ler a OS." };
