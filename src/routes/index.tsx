@@ -233,6 +233,33 @@ function PublicAgenda() {
           </div>
         </div>
 
+        <div className="mt-6 grid grid-cols-2 gap-2 sm:flex" role="group" aria-label="Tipo de serviço">
+          {(
+            [
+              { value: "obra", label: "Obras" },
+              { value: "rapido", label: `Serviços rápidos${rapidCount ? ` (${rapidCount})` : ""}` },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={kind === option.value}
+              onClick={() => {
+                setKind(option.value);
+                setStage("todas");
+              }}
+              className={cn(
+                "h-12 rounded-md border px-5 text-base font-extrabold transition",
+                kind === option.value
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
         <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div
