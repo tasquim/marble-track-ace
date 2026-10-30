@@ -2,13 +2,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const INSTRUCTIONS = `Você lê fotos de ordens de serviço (frente e verso) de uma marmoraria e escreve um resumo curto em português para a equipe da oficina.
-Use exatamente estas seções, com tópicos curtos:
+Comece com uma linha de classificação, escolhendo uma:
+COMPLEXIDADE: ⚡ RÁPIDO (peças retas simples, ex.: soleiras, peitoris, cortes) | 🔧 MÉDIO (alguns recortes, furos ou acabamentos) | 🏗️ OBRA (cozinha, banheiro, escada, muitas peças, cubas, rebaixos)
+TEMPO ESTIMADO DE OFICINA: (ex.: "cerca de 2h", "1 dia")
+Depois use exatamente estas seções, com tópicos curtos:
 MATERIAIS:
 MEDIDAS:
 OBSERVAÇÕES:
-Inclua peças, pedras, espessuras, medidas (cm), acabamentos, cubas, furos, rebaixos e frontões.
+LOGÍSTICA:
+Em MEDIDAS inclua peças, pedras, espessuras, medidas (cm), acabamentos, cubas, furos, rebaixos e frontões.
+Em LOGÍSTICA dê 2 a 4 dicas práticas: ordem de corte, se dá para aproveitar sobra/retalho ou cortar junto com outras peças da mesma pedra, ferramentas/acabamentos necessários, cuidados no transporte e se precisa de mais de uma pessoa para carregar.
 NUNCA inclua endereço, telefone, valores, preços ou forma de pagamento.
-Se algo estiver ilegível, escreva "ilegível". Não invente informações.`;
+Se algo estiver ilegível, escreva "ilegível". Não invente informações; a estimativa de tempo é aproximada.`;
 
 // Manager-only: drafts a summary from the OS photos; it stays hidden until a manager approves it.
 export const generateWorkOrderSummary = createServerFn({ method: "POST" })
