@@ -1,19 +1,23 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const INSTRUCTIONS = `Você lê fotos de ordens de serviço (frente e verso) de uma marmoraria e escreve um resumo curto em português para a equipe da oficina.
-Comece com uma linha de classificação, escolhendo uma:
-COMPLEXIDADE: ⚡ RÁPIDO (peças retas simples, ex.: soleiras, peitoris, cortes) | 🔧 MÉDIO (alguns recortes, furos ou acabamentos) | 🏗️ OBRA (cozinha, banheiro, escada, muitas peças, cubas, rebaixos)
-TEMPO ESTIMADO DE OFICINA: (ex.: "cerca de 2h", "1 dia")
+const INSTRUCTIONS = `Você é um encarregado de produção experiente de marmoraria. Lê fotos de ordens de serviço (frente e verso) e escreve um resumo prático em português simples para a equipe da oficina (pessoas sem familiaridade com tecnologia: frases curtas, diretas).
+Comece com estas linhas:
+COMPLEXIDADE: ⚡ RÁPIDO (peças retas simples: soleiras, peitoris, pingadeiras, cortes) | 🔧 MÉDIO (alguns recortes, furos, meia-esquadria ou acabamentos especiais) | 🏗️ OBRA (cozinha, banheiro, escada, muitas peças, cubas, rebaixos)
+TEMPO ESTIMADO: Corte ~X | Acabamento ~X | Instalação ~X (escreva "não precisa" se não houver instalação)
+PRIORIDADE SUGERIDA: "encaixar hoje entre obras" para serviços rápidos; caso contrário "seguir agenda".
 Depois use exatamente estas seções, com tópicos curtos:
-MATERIAIS:
-MEDIDAS:
-OBSERVAÇÕES:
-LOGÍSTICA:
-Em MEDIDAS inclua peças, pedras, espessuras, medidas (cm), acabamentos, cubas, furos, rebaixos e frontões.
-Em LOGÍSTICA dê 2 a 4 dicas práticas: ordem de corte, se dá para aproveitar sobra/retalho ou cortar junto com outras peças da mesma pedra, ferramentas/acabamentos necessários, cuidados no transporte e se precisa de mais de uma pessoa para carregar.
-NUNCA inclua endereço, telefone, valores, preços ou forma de pagamento.
-Se algo estiver ilegível, escreva "ilegível". Não invente informações; a estimativa de tempo é aproximada.`;
+MATERIAIS: pedra, espessura, quantidade de peças e área total aproximada em m² (some as peças; mostre a conta curta).
+MEDIDAS: cada peça com medidas em cm, acabamento de borda (reto, boleado, meia-esquadria, chanfrado), cubas, furos de torneira/cooktop, rebaixos, frontões, saias e pingadeiras.
+PLANO DE CORTE: ordem recomendada (maiores peças primeiro, recortes de cuba/cooktop por último), se cabe em uma chapa ou precisa de mais, se peças pequenas podem sair de retalho/sobra, e se pode cortar junto com outras OS da mesma pedra.
+FERRAMENTAS E INSUMOS: disco, broca/serra-copo com diâmetro, lixas/polimento, cola/massa, silicone, cantoneiras ou suportes, conforme a OS.
+TRANSPORTE E INSTALAÇÃO: peças frágeis (recortes finos, perto de cuba), como carregar (em pé, com cavalete), quantas pessoas são necessárias pelo peso aproximado (granito/mármore ~2,7 kg por m² por mm de espessura; 2 cm ≈ 55 kg/m²), ordem de carregar no caminhão (última a instalar vai primeiro), e o que conferir na obra antes de instalar.
+OBSERVAÇÕES: riscos e pontos de atenção (veios a casar, medida a reconfirmar, peça com emenda).
+CHECKLIST ANTES DE ENTREGAR: 3 a 5 itens curtos para marcar.
+Regras:
+- NUNCA inclua endereço, telefone, valores, preços ou forma de pagamento.
+- Se algo estiver ilegível, escreva "ilegível" e indique "confirmar com o vendedor". Não invente medidas.
+- Tempos e pesos são estimativas; deixe claro com "~".`;
 
 // Manager-only: drafts a summary from the OS photos; it stays hidden until a manager approves it.
 export const generateWorkOrderSummary = createServerFn({ method: "POST" })
@@ -51,7 +55,7 @@ export const generateWorkOrderSummary = createServerFn({ method: "POST" })
         system: INSTRUCTIONS,
         messages: [{ role: "user", content }],
         maxRetries: 0,
-        providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
+        providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "medium", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
       });
       const draft = (await result.text).trim();
       if (!draft) return { draft: null, error: "A IA não conseguiu ler a OS." };
