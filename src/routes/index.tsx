@@ -413,9 +413,7 @@ function PublicAgenda() {
               className={cn(
                 "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition sm:justify-start sm:px-4 sm:text-base",
                 chip.cls,
-                stage === chip.value
-                  ? "scale-[1.02] shadow-md ring-2 ring-foreground/70 ring-offset-2 ring-offset-background"
-                  : "opacity-75 hover:opacity-100",
+                stage === chip.value ? "border-foreground/70 opacity-100" : "opacity-75 hover:opacity-100",
               )}
             >
               <span className="flex min-w-0 items-center gap-1.5">
