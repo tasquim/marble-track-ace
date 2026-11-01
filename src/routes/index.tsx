@@ -246,7 +246,11 @@ function PublicAgenda() {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:flex" role="group" aria-label="Tipo de serviço">
+        <div
+          className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-muted/60 p-1.5 shadow-inner sm:inline-flex"
+          role="group"
+          aria-label="Tipo de serviço"
+        >
           {(
             [
               { value: "obra", label: "Obras" },
@@ -262,10 +266,10 @@ function PublicAgenda() {
                 setStage("todas");
               }}
               className={cn(
-                "h-12 rounded-md border px-5 text-base font-extrabold transition",
+                "h-11 rounded-xl px-5 text-base font-extrabold transition",
                 kind === option.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  ? "bg-primary text-primary-foreground shadow-md"
+                  : "text-muted-foreground hover:bg-card hover:text-foreground",
               )}
             >
               {option.label}
@@ -276,7 +280,7 @@ function PublicAgenda() {
         <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div
-              className="grid grid-cols-2 rounded-md border border-border bg-card p-1"
+              className="grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1 shadow-inner"
               role="group"
               aria-label="Modo de visualização"
             >
@@ -295,9 +299,9 @@ function PublicAgenda() {
                     setStage("todas");
                   }}
                   className={cn(
-                    "h-9 rounded px-4 text-sm font-bold transition",
+                    "h-9 rounded-full px-4 text-sm font-bold transition",
                     view === option.value
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -407,18 +411,20 @@ function PublicAgenda() {
               aria-pressed={stage === chip.value}
               onClick={() => setStage(chip.value)}
               className={cn(
-                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-md border-2 px-3 text-sm font-bold transition sm:justify-start sm:px-4 sm:text-base",
+                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition sm:justify-start sm:px-4 sm:text-base",
                 chip.cls,
                 stage === chip.value
-                  ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                  : "opacity-80",
+                  ? "scale-[1.02] shadow-md ring-2 ring-foreground/70 ring-offset-2 ring-offset-background"
+                  : "opacity-75 hover:opacity-100",
               )}
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 {chip.value === "atrasadas" && <AlertTriangle className="size-4 shrink-0" />}
                 <span className="truncate">{chip.label}</span>
               </span>
-              <span className="shrink-0 rounded bg-background/70 px-1.5 text-sm">{chip.count}</span>
+              <span className="shrink-0 rounded-full bg-background/70 px-2 py-0.5 text-xs font-extrabold">
+                {chip.count}
+              </span>
             </button>
           ))}
         </div>
@@ -447,7 +453,7 @@ function PublicAgenda() {
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 border px-2 py-1 text-xs font-bold",
+                          "shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold",
                           STAGE_BADGE[job.stage],
                         )}
                       >
@@ -493,7 +499,7 @@ function PublicAgenda() {
                             <li key={row.stage} className="flex min-w-0 items-center gap-1.5 text-xs">
                               <span
                                 className={cn(
-                                  "shrink-0 border px-1 font-bold",
+                                  "shrink-0 rounded-full border px-1.5 font-bold",
                                   STAGE_BADGE[row.stage],
                                 )}
                               >
@@ -522,14 +528,14 @@ function PublicAgenda() {
 
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[950px] border-collapse text-left text-sm">
-                <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
+                <thead className="bg-muted/70 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   <tr>
                     {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa", "Equipe"].map(
                       (label) => (
                         <th
                           key={label}
                           scope="col"
-                          className="whitespace-nowrap border-b border-border px-4 py-4"
+                          className="whitespace-nowrap border-b border-border px-4 py-3.5"
                         >
                           {label}
                         </th>
@@ -583,7 +589,7 @@ function PublicAgenda() {
                         <td className="whitespace-nowrap px-4 py-4">
                           <span
                             className={cn(
-                              "border px-2 py-1 text-xs font-bold",
+                              "rounded-full border px-2.5 py-1 text-xs font-bold",
                               STAGE_BADGE[job.stage],
                             )}
                           >
@@ -597,7 +603,7 @@ function PublicAgenda() {
                                 <li key={row.stage} className="flex items-center gap-2 text-xs">
                                   <span
                                     className={cn(
-                                      "shrink-0 border px-1 font-bold",
+                                      "shrink-0 rounded-full border px-1.5 font-bold",
                                       STAGE_BADGE[row.stage],
                                     )}
                                   >
