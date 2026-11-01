@@ -432,7 +432,10 @@ function PublicAgenda() {
         {view === "calendario" ? (
           <MonthCalendar month={month} jobs={filtered} onOpen={openDetails} />
         ) : (
-          <section className="border border-border bg-card" aria-label="Agenda semanal">
+          <section
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+            aria-label="Agenda semanal"
+          >
             <ul className="divide-y divide-border lg:hidden">
               {filtered.map((job) => {
                 const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
