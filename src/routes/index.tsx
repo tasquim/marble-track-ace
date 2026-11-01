@@ -203,30 +203,43 @@ function PublicAgenda() {
       <main className="mx-auto max-w-[1600px] px-4 py-7 sm:px-7 sm:py-10">
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 lg:flex-row lg:items-end">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary">
-              <CalendarDays className="size-4" /> Agenda de produção
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-accent px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-accent-foreground">
+              <CalendarDays className="size-3.5 text-primary" /> Agenda de produção
             </p>
-            <h1 className="font-display text-2xl font-extrabold capitalize text-foreground sm:text-4xl">
-              {view === "calendario"
-                ? format(month, "MMMM 'de' yyyy", { locale: ptBR })
-                : `Semana de ${format(week, "dd/MM")} a ${format(weekEnd, "dd/MM")}`}
+            <h1 className="font-display text-3xl font-extrabold capitalize leading-none tracking-tight text-foreground sm:text-5xl">
+              {view === "calendario" ? (
+                format(month, "MMMM 'de' yyyy", { locale: ptBR })
+              ) : (
+                <>
+                  Semana{" "}
+                  <span className="whitespace-nowrap text-primary">
+                    {format(week, "dd/MM")} — {format(weekEnd, "dd/MM")}
+                  </span>
+                </>
+              )}
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-stage-concluido opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-stage-concluido" />
+              </span>
               Atualização ao vivo do andamento da produção.
             </p>
           </div>
-          <div className="flex gap-6">
-            <div>
-              <strong className="block font-display text-2xl text-foreground">{activeCount}</strong>
-              <span className="text-xs font-semibold uppercase text-muted-foreground">
+          <div className="flex gap-3">
+            <div className="min-w-28 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+              <strong className="block font-display text-3xl leading-none text-foreground">
+                {activeCount}
+              </strong>
+              <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Em andamento {periodLabel}
               </span>
             </div>
-            <div>
-              <strong className="block font-display text-2xl text-destructive">
+            <div className="min-w-28 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 shadow-sm">
+              <strong className="block font-display text-3xl leading-none text-destructive">
                 {overdueCount}
               </strong>
-              <span className="text-xs font-semibold uppercase text-muted-foreground">
+              <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Atrasados {periodLabel}
               </span>
             </div>
