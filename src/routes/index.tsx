@@ -314,7 +314,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-11 w-11 shrink-0 font-bold"
+                className="h-11 w-11 shrink-0 rounded-full font-bold"
                 aria-label={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 title={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 onClick={() =>
@@ -327,7 +327,7 @@ function PublicAgenda() {
               </Button>
               <Button
                 variant="outline"
-                className="h-11 px-4 text-sm font-bold sm:text-base"
+                className="h-11 rounded-full px-4 text-sm font-bold sm:text-base"
                 onClick={() =>
                   view === "calendario" ? setMonth(startOfMonth(new Date())) : goToWeek(currentWeek)
                 }
@@ -337,7 +337,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-11 w-11 shrink-0 font-bold"
+                className="h-11 w-11 shrink-0 rounded-full font-bold"
                 aria-label={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 title={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 onClick={() =>
@@ -354,7 +354,7 @@ function PublicAgenda() {
             <div className="relative min-w-0 sm:w-72">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className="pl-9 pr-9"
+                className="h-11 rounded-full pl-9 pr-9 text-sm font-bold sm:text-base"
                 placeholder="Buscar cliente, OS ou serviço"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
