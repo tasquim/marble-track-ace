@@ -327,6 +327,7 @@ function PublicAgenda() {
               </Button>
               <Button
                 variant="outline"
+                className="h-11 px-4"
                 onClick={() =>
                   view === "calendario" ? setMonth(startOfMonth(new Date())) : goToWeek(currentWeek)
                 }
