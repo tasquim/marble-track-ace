@@ -227,7 +227,7 @@ function PublicAgenda() {
             </p>
           </div>
           <div className="flex gap-3">
-            <div className="min-w-28 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+            <div className="min-w-28 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
               <strong className="block font-display text-3xl leading-none text-foreground">
                 {activeCount}
               </strong>
@@ -235,7 +235,7 @@ function PublicAgenda() {
                 Em andamento {periodLabel}
               </span>
             </div>
-            <div className="min-w-28 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 shadow-sm">
+            <div className="min-w-28 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 shadow-xs">
               <strong className="block font-display text-3xl leading-none text-destructive">
                 {overdueCount}
               </strong>
@@ -379,7 +379,7 @@ function PublicAgenda() {
         </div>
 
         <div
-          className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+          className="mb-5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-1.5"
           role="group"
           aria-label="Filtro rápido por setor"
         >
@@ -411,7 +411,7 @@ function PublicAgenda() {
               aria-pressed={stage === chip.value}
               onClick={() => setStage(chip.value)}
               className={cn(
-                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition sm:justify-start sm:px-4 sm:text-base",
+                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border-2 px-2.5 text-sm font-bold transition sm:justify-start sm:px-3.5 sm:text-base",
                 chip.cls,
                 stage === chip.value ? "border-foreground/70 opacity-100" : "opacity-75 hover:opacity-100",
               )}
@@ -431,7 +431,7 @@ function PublicAgenda() {
           <MonthCalendar month={month} jobs={filtered} onOpen={openDetails} />
         ) : (
           <section
-            className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
             aria-label="Agenda semanal"
           >
             <ul className="divide-y divide-border lg:hidden">
