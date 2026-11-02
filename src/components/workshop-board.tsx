@@ -16,7 +16,7 @@ const ORDER: ProductionStage[] = STAGES.map((s) => s.value);
 
 export function nextStageOf(stage: ProductionStage): ProductionStage | null {
   const i = ORDER.indexOf(stage);
-  return i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null;
+  return i >= 0 && i < ORDER.length - 1 ? (ORDER[i + 1] ?? null) : null;
 }
 
 export function WorkshopBoard({
