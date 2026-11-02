@@ -768,7 +768,7 @@ function WorkOrderDetailsDialog({
               <p className="text-base leading-relaxed">{job.description}</p>
             </div>
             <Button
-              className="h-11 w-full text-sm font-bold"
+              className="h-11 w-full text-sm font-bold disabled:opacity-70 disabled:cursor-not-allowed disabled:pointer-events-auto"
               variant={hasPhoto ? "default" : "outline"}
               onClick={onViewPhoto}
               disabled={!hasPhoto}
