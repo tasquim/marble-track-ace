@@ -561,7 +561,7 @@ function PublicAgenda() {
                       >
                         <td
                           className={cn(
-                            "whitespace-nowrap px-4 py-4 font-semibold",
+                            "whitespace-nowrap px-4 py-3 font-semibold",
                             late > 0 && "text-destructive",
                           )}
                         >
@@ -571,8 +571,8 @@ function PublicAgenda() {
                             {late > 0 && <span className="text-xs font-semibold">há {late}d</span>}
                           </span>
                         </td>
-                        <td className="max-w-60 px-4 py-4 font-bold">{job.client_name}</td>
-                        <td className="whitespace-nowrap px-4 py-4 font-mono">
+                        <td className="max-w-60 px-4 py-3 font-bold">{job.client_name}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono">
                           <span className="flex items-center gap-2">
                             {job.work_order}
                             {(job.photo_url || job.photo_back_url) && (
@@ -580,14 +580,14 @@ function PublicAgenda() {
                             )}
                           </span>
                         </td>
-                        <td className="min-w-48 max-w-80 px-4 py-4 text-muted-foreground">
+                        <td className="min-w-48 max-w-80 px-4 py-3 text-muted-foreground">
                           <span className="line-clamp-2">{job.description}</span>
                         </td>
-                        <td className="min-w-40 max-w-64 px-4 py-4">{job.material_name || "—"}</td>
-                        <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">
+                        <td className="min-w-40 max-w-64 px-4 py-3">{job.material_name || "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                           {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-4">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <span
                             className={cn(
                               "rounded-full border px-2.5 py-1 text-xs font-bold",
@@ -597,7 +597,7 @@ function PublicAgenda() {
                             {STAGE_LABELS[job.stage]}
                           </span>
                         </td>
-                        <td className="min-w-40 px-4 py-4 text-muted-foreground">
+                        <td className="min-w-40 px-4 py-3 text-muted-foreground">
                           {stageWorkerRows(job).length > 0 ? (
                             <ul className="space-y-1">
                               {stageWorkerRows(job).map((row) => (
