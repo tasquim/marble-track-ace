@@ -536,7 +536,7 @@ function PublicAgenda() {
                         <th
                           key={label}
                           scope="col"
-                          className="whitespace-nowrap border-b border-border px-4 py-3.5"
+                          className="whitespace-nowrap border-b border-border px-4 py-3"
                         >
                           {label}
                         </th>
