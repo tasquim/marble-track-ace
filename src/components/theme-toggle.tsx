@@ -67,7 +67,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             title={option.label === "Claro" ? "Modo claro" : "Modo escuro"}
             onClick={() => choose(option.value)}
             className={cn(
-              "h-9 gap-1.5 rounded-md px-2.5 text-xs font-bold text-muted-foreground",
+              "h-9 gap-1.5 rounded-md px-2.5 text-sm font-bold text-muted-foreground",
               active && "bg-card text-foreground shadow-sm",
             )}
           >

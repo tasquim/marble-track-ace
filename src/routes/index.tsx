@@ -267,7 +267,7 @@ function PublicAgenda() {
                 setStage("todas");
               }}
               className={cn(
-                 "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-base font-extrabold transition [&_svg]:size-4 [&_svg]:shrink-0",
+                 "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition sm:text-base [&_svg]:size-4 [&_svg]:shrink-0",
                 kind === option.value
                   ? "bg-primary text-primary-foreground shadow-md"
                   : "text-muted-foreground hover:bg-card hover:text-foreground",
@@ -300,7 +300,7 @@ function PublicAgenda() {
                     setStage("todas");
                   }}
                   className={cn(
-                    "inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition [&_svg]:size-4 [&_svg]:shrink-0",
+                    "inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition sm:text-base [&_svg]:size-4 [&_svg]:shrink-0",
                     view === option.value
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
@@ -314,7 +314,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-11 w-11 shrink-0"
+                className="h-11 w-11 shrink-0 font-bold"
                 aria-label={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 title={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 onClick={() =>
@@ -327,7 +327,7 @@ function PublicAgenda() {
               </Button>
               <Button
                 variant="outline"
-                className="h-11 px-4"
+                className="h-11 px-4 text-sm font-bold sm:text-base"
                 onClick={() =>
                   view === "calendario" ? setMonth(startOfMonth(new Date())) : goToWeek(currentWeek)
                 }
@@ -337,7 +337,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-11 w-11 shrink-0"
+                className="h-11 w-11 shrink-0 font-bold"
                 aria-label={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 title={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 onClick={() =>
@@ -373,7 +373,7 @@ function PublicAgenda() {
             {hasFilters && (
               <Button
                 variant="ghost"
-                className="h-11 justify-start px-4 sm:justify-center"
+                className="h-11 justify-start px-4 text-sm font-bold sm:justify-center sm:text-base"
                 onClick={resetFilters}
               >
                 <X /> Limpar filtros
@@ -768,7 +768,7 @@ function WorkOrderDetailsDialog({
               <p className="text-base leading-relaxed">{job.description}</p>
             </div>
             <Button
-              className="h-11 w-full"
+              className="h-11 w-full text-sm font-bold"
               variant={hasPhoto ? "default" : "outline"}
               onClick={onViewPhoto}
               disabled={!hasPhoto}
