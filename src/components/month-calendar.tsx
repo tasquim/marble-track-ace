@@ -44,7 +44,7 @@ function JobCard({
       onClick={() => onOpen(job)}
       title={`${job.client_name} — OS ${job.work_order}`}
       className={cn(
-        "w-full min-w-0 border-l-4 px-2 py-1.5 text-left transition hover:brightness-95",
+        "w-full min-w-0 border-l-4 px-2 py-1.5 text-left transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         STAGE_BADGE[job.stage],
         late > 0 && "ring-1 ring-destructive",
       )}
