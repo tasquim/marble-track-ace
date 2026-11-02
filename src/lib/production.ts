@@ -50,6 +50,10 @@ export const STAGE_BADGE: Record<string, string> = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.badge]),
 );
 
+/** Shared pill style for stage labels everywhere in the agenda. */
+export const STAGE_CHIP =
+  "inline-flex max-w-full shrink-0 items-center rounded-full border px-2.5 py-1 text-xs font-bold";
+
 /** Text color for each stage on the solid black alert strip. */
 export const STAGE_ON_DARK: Record<string, string> = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.onDark]),
