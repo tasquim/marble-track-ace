@@ -70,7 +70,8 @@ function JobCard({
             <span key={row.stage} className="flex min-w-0 items-center gap-1 text-[11px]">
               <span
                 className={cn(
-                  "shrink-0 border px-1 text-[10px] font-bold",
+                  "min-w-0",
+                  STAGE_CHIP,
                   STAGE_BADGE[row.stage],
                 )}
               >
