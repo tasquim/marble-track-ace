@@ -267,7 +267,7 @@ function PublicAgenda() {
                 setStage("todas");
               }}
               className={cn(
-                 "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition sm:text-base [&_svg]:size-4 [&_svg]:shrink-0",
+                  "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition sm:text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
                 kind === option.value
                   ? "bg-primary text-primary-foreground shadow-md"
                   : "text-muted-foreground hover:bg-card hover:text-foreground",
@@ -300,7 +300,7 @@ function PublicAgenda() {
                     setStage("todas");
                   }}
                   className={cn(
-                    "inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition sm:text-base [&_svg]:size-4 [&_svg]:shrink-0",
+                    "inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition sm:text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
                     view === option.value
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
@@ -364,7 +364,7 @@ function PublicAgenda() {
                   type="button"
                   aria-label="Limpar busca"
                   onClick={() => setSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <X className="size-4" />
                 </button>
@@ -415,7 +415,7 @@ function PublicAgenda() {
               aria-pressed={stage === chip.value}
               onClick={() => setStage(chip.value)}
               className={cn(
-                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-sm font-bold transition sm:justify-start sm:px-3.5 sm:text-base [&_svg]:size-4 [&_svg]:shrink-0",
+                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-sm font-bold transition sm:justify-start sm:px-3.5 sm:text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
                 chip.cls,
                 stage === chip.value ? "border-foreground/30 opacity-100" : "opacity-75 hover:opacity-100",
               )}
@@ -682,7 +682,7 @@ function PublicAgenda() {
                 setSearch("");
                 setStage("atrasadas");
               }}
-              className="shrink-0 rounded border border-alert-strip-foreground/40 px-2 py-1 text-[11px] font-bold hover:bg-alert-strip-foreground/10 sm:px-3 sm:text-xs"
+              className="shrink-0 rounded border border-alert-strip-foreground/40 px-2 py-1 text-[11px] font-bold hover:bg-alert-strip-foreground/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-alert-strip-foreground sm:px-3 sm:text-xs"
             >
               Ver atrasos
             </button>
