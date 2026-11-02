@@ -411,7 +411,7 @@ function PublicAgenda() {
               aria-pressed={stage === chip.value}
               onClick={() => setStage(chip.value)}
               className={cn(
-                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition sm:justify-start sm:px-4 sm:text-base",
+                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border-2 px-2.5 text-sm font-bold transition sm:justify-start sm:px-3.5 sm:text-base",
                 chip.cls,
                 stage === chip.value ? "border-foreground/70 opacity-100" : "opacity-75 hover:opacity-100",
               )}
