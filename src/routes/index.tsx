@@ -278,7 +278,7 @@ function PublicAgenda() {
           ))}
         </div>
 
-        <div className="my-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="my-6 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div
               className="grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1 shadow-inner"
@@ -350,7 +350,7 @@ function PublicAgenda() {
               </Button>
             </div>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative min-w-0 sm:w-72">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
