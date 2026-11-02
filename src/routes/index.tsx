@@ -267,7 +267,7 @@ function PublicAgenda() {
                 setStage("todas");
               }}
               className={cn(
-                "h-11 rounded-xl px-5 text-base font-extrabold transition",
+                 "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-base font-extrabold transition [&_svg]:size-4 [&_svg]:shrink-0",
                 kind === option.value
                   ? "bg-primary text-primary-foreground shadow-md"
                   : "text-muted-foreground hover:bg-card hover:text-foreground",
@@ -300,7 +300,7 @@ function PublicAgenda() {
                     setStage("todas");
                   }}
                   className={cn(
-                    "h-11 rounded-full px-4 text-sm font-bold transition",
+                    "inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition [&_svg]:size-4 [&_svg]:shrink-0",
                     view === option.value
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
@@ -415,7 +415,7 @@ function PublicAgenda() {
               aria-pressed={stage === chip.value}
               onClick={() => setStage(chip.value)}
               className={cn(
-                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-sm font-bold transition sm:justify-start sm:px-3.5 sm:text-base",
+                "flex h-11 min-w-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-sm font-bold transition sm:justify-start sm:px-3.5 sm:text-base [&_svg]:size-4 [&_svg]:shrink-0",
                 chip.cls,
                 stage === chip.value ? "border-foreground/30 opacity-100" : "opacity-75 hover:opacity-100",
               )}
@@ -695,7 +695,7 @@ function PublicAgenda() {
             gestores.
           </span>
           <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground">
-            <ShieldCheck className="size-3.5" /> Acesso de gestores
+            <ShieldCheck className="size-4" /> Acesso de gestores
           </Link>
         </footer>
       </main>
