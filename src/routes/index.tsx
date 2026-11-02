@@ -227,7 +227,7 @@ function PublicAgenda() {
             </p>
           </div>
           <div className="flex gap-3">
-            <div className="min-w-28 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+            <div className="min-w-28 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
               <strong className="block font-display text-3xl leading-none text-foreground">
                 {activeCount}
               </strong>
@@ -379,7 +379,7 @@ function PublicAgenda() {
         </div>
 
         <div
-          className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+          className="mb-5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-1.5"
           role="group"
           aria-label="Filtro rápido por setor"
         >
