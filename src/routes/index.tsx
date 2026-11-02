@@ -300,7 +300,7 @@ function PublicAgenda() {
                     setStage("todas");
                   }}
                   className={cn(
-                    "h-9 rounded-full px-4 text-sm font-bold transition",
+                    "h-11 rounded-full px-4 text-sm font-bold transition",
                     view === option.value
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
@@ -314,6 +314,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
+                className="h-11 w-11 shrink-0"
                 aria-label={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 title={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 onClick={() =>
@@ -326,6 +327,7 @@ function PublicAgenda() {
               </Button>
               <Button
                 variant="outline"
+                className="h-11 px-4"
                 onClick={() =>
                   view === "calendario" ? setMonth(startOfMonth(new Date())) : goToWeek(currentWeek)
                 }
@@ -335,6 +337,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
+                className="h-11 w-11 shrink-0"
                 aria-label={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 title={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 onClick={() =>
@@ -370,7 +373,7 @@ function PublicAgenda() {
             {hasFilters && (
               <Button
                 variant="ghost"
-                className="justify-start sm:justify-center"
+                className="h-11 justify-start px-4 sm:justify-center"
                 onClick={resetFilters}
               >
                 <X /> Limpar filtros
@@ -765,7 +768,7 @@ function WorkOrderDetailsDialog({
               <p className="text-base leading-relaxed">{job.description}</p>
             </div>
             <Button
-              className="w-full"
+              className="h-11 w-full"
               variant={hasPhoto ? "default" : "outline"}
               onClick={onViewPhoto}
               disabled={!hasPhoto}
