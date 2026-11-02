@@ -51,6 +51,7 @@ import {
   stageWorkerRows,
   STAGES,
   STAGE_BADGE,
+  STAGE_CHIP,
   STAGE_LABELS,
   type ProductionStage,
   type PublicJob,
@@ -454,7 +455,8 @@ function PublicAgenda() {
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold",
+                          "shrink-0",
+                          STAGE_CHIP,
                           STAGE_BADGE[job.stage],
                         )}
                       >
@@ -500,7 +502,8 @@ function PublicAgenda() {
                             <li key={row.stage} className="flex min-w-0 items-center gap-1.5 text-xs">
                               <span
                                 className={cn(
-                                  "shrink-0 rounded-full border px-1.5 font-bold",
+                                  "min-w-0",
+                                  STAGE_CHIP,
                                   STAGE_BADGE[row.stage],
                                 )}
                               >
@@ -590,7 +593,7 @@ function PublicAgenda() {
                         <td className="whitespace-nowrap px-4 py-3">
                           <span
                             className={cn(
-                              "rounded-full border px-2.5 py-1 text-xs font-bold",
+                              STAGE_CHIP,
                               STAGE_BADGE[job.stage],
                             )}
                           >
@@ -604,7 +607,8 @@ function PublicAgenda() {
                                 <li key={row.stage} className="flex items-center gap-2 text-xs">
                                   <span
                                     className={cn(
-                                      "shrink-0 rounded-full border px-1.5 font-bold",
+                                      "min-w-0",
+                                      STAGE_CHIP,
                                       STAGE_BADGE[row.stage],
                                     )}
                                   >
@@ -724,7 +728,7 @@ function WorkOrderDetailsDialog({
             <StageTimeBlock job={job} />
             <WorkersBlock job={job} />
             <div className="flex flex-wrap items-center gap-2">
-              <span className={cn("border px-2 py-1 text-xs font-bold", STAGE_BADGE[job.stage])}>
+              <span className={cn(STAGE_CHIP, STAGE_BADGE[job.stage])}>
                 {STAGE_LABELS[job.stage]}
               </span>
               {late > 0 && (
@@ -789,8 +793,9 @@ function WorkersBlock({ job }: { job: PublicJob }) {
           <li key={row.stage} className="flex min-w-0 items-center gap-2">
             <span
               className={cn(
-                "shrink-0 border px-1.5 py-0.5 text-[11px] font-bold",
-                STAGE_BADGE[row.stage],
+              "min-w-0",
+              STAGE_CHIP,
+              STAGE_BADGE[row.stage],
               )}
             >
               {row.label}
