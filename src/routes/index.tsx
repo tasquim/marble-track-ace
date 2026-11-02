@@ -314,7 +314,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-11 w-11 shrink-0"
+                className="h-11 w-11 shrink-0 font-bold"
                 aria-label={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 title={view === "calendario" ? "Mês anterior" : "Semana anterior"}
                 onClick={() =>
@@ -337,7 +337,7 @@ function PublicAgenda() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-11 w-11 shrink-0"
+                className="h-11 w-11 shrink-0 font-bold"
                 aria-label={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 title={view === "calendario" ? "Próximo mês" : "Próxima semana"}
                 onClick={() =>
