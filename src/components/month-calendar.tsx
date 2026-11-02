@@ -18,6 +18,7 @@ import {
   overdueDays,
   stageWorkerRows,
   STAGE_BADGE,
+  STAGE_CHIP,
   STAGE_LABELS,
   type PublicJob,
 } from "@/lib/production";

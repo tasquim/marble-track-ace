@@ -51,6 +51,7 @@ import {
   stageWorkerRows,
   STAGES,
   STAGE_BADGE,
+  STAGE_CHIP,
   STAGE_LABELS,
   type ProductionStage,
   type PublicJob,
