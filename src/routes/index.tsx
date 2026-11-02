@@ -235,7 +235,7 @@ function PublicAgenda() {
                 Em andamento {periodLabel}
               </span>
             </div>
-            <div className="min-w-28 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 shadow-sm">
+            <div className="min-w-28 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 shadow-xs">
               <strong className="block font-display text-3xl leading-none text-destructive">
                 {overdueCount}
               </strong>
@@ -431,7 +431,7 @@ function PublicAgenda() {
           <MonthCalendar month={month} jobs={filtered} onOpen={openDetails} />
         ) : (
           <section
-            className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
             aria-label="Agenda semanal"
           >
             <ul className="divide-y divide-border lg:hidden">
