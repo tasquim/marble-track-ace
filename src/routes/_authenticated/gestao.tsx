@@ -20,6 +20,7 @@ import { generateWorkOrderSummary } from "@/lib/work-order-summary.functions";
 
 import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
 import { FinancialEditor } from "@/components/financial-editor";
+import { WorkshopBoard } from "@/components/workshop-board";
 import { MaterialsEditor } from "@/components/materials-editor";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -468,6 +469,12 @@ function ManagementPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
+        <WorkshopBoard
+          jobs={jobs}
+          materials={materials}
+          updatingId={updatingStageId}
+          onAdvance={updateJobStage}
+        />
         <section className="mb-6 border border-border bg-card">
           <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
