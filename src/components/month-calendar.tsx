@@ -115,10 +115,7 @@ function JobCard({
               </span>
             ))}
           {isMeasurement && job.phone && (
-            <span className="flex min-w-0 items-center gap-1 text-[11px] font-bold text-primary">
-              <CalendarDays className="hidden size-3" aria-hidden="true" />
-              <span className="truncate">{job.phone}</span>
-            </span>
+            <span className="truncate text-[11px] font-bold text-primary">{job.phone}</span>
           )}
           <span className="block text-[11px] opacity-80">
             Início {format(dateFromIso(job.start_date), "dd/MM")}
