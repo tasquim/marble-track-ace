@@ -189,7 +189,7 @@ function PublicAgenda() {
   const weekJobs = agendaJobs.filter((job) => {
     if (!term) return true;
     const haystack = [job.client_name, job.work_order, job.description];
-    if (isMeasurement) haystack.push(job.address ?? "", job.phone ?? "");
+    if ("address" in job) haystack.push(job.address ?? "", job.phone ?? "");
     else haystack.push(materialNameOf(job) ?? "");
     return haystack.join(" ").toLocaleLowerCase("pt-BR").includes(term);
   });
@@ -513,9 +513,9 @@ function PublicAgenda() {
             <ul className="divide-y divide-border lg:hidden">
               {filtered.map((job) =>
                 isMeasurement ? (
-                  <MeasurementListItem key={job.id} job={job} onOpen={openDetails} />
+                  <MeasurementListItem key={job.id} job={job as MeasurementJob} onOpen={openDetails} />
                 ) : (
-                  <ObraListItem key={job.id} job={job} onOpen={openDetails} />
+                  <ObraListItem key={job.id} job={job as PublicJob} onOpen={openDetails} />
                 ),
               )}
               {filtered.length === 0 && (
