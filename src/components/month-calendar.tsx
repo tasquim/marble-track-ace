@@ -157,7 +157,7 @@ export function MonthCalendar({ month, jobs, onOpen, measurement }: Props) {
             </p>
             <div className="space-y-2">
               {byDay.get(isoDate(day))!.map((job) => (
-                <JobCard key={job.id} job={job} onOpen={onOpen} measurement={measurement} />
+                <JobCard key={job.id} job={job} onOpen={onOpen} measurement={measurement ?? false} />
               ))}
             </div>
           </li>
@@ -204,7 +204,7 @@ export function MonthCalendar({ month, jobs, onOpen, measurement }: Props) {
                     key={job.id}
                     job={job}
                     onOpen={onOpen}
-                    measurement={measurement}
+                    measurement={measurement ?? false}
                     compact={dayJobs.length > 2}
                   />
                 ))}

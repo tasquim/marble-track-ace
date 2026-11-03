@@ -550,6 +550,7 @@ function PublicAgenda() {
                 <tbody>
                   {filtered.map((job) => {
                     const late = overdueDays(job);
+                    const measurement = isMeasurement ? (job as MeasurementJob) : null;
                     return (
                       <tr
                         key={job.id}
@@ -592,26 +593,26 @@ function PublicAgenda() {
                               {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
                             </td>
                             <td className="min-w-40 max-w-64 px-4 py-3">
-                              {job.address ? (
+                              {measurement?.address ? (
                                 <span className="flex items-start gap-1.5">
                                   <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                                  <span className="line-clamp-2">{job.address}</span>
+                                  <span className="line-clamp-2">{measurement.address}</span>
                                 </span>
                               ) : (
                                 "—"
                               )}
                             </td>
                             <td className="whitespace-nowrap px-4 py-3">
-                              {job.phone ? (
+                              {measurement?.phone ? (
                                 <a
-                                  href={whatsappLink(job.phone)}
+                                  href={whatsappLink(measurement.phone)}
                                   target="_blank"
                                   rel="noreferrer"
                                   onClick={(event) => event.stopPropagation()}
                                   className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
                                 >
                                   <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                                  <span className="whitespace-nowrap">{job.phone}</span>
+                                  <span className="whitespace-nowrap">{measurement.phone}</span>
                                 </a>
                               ) : (
                                 "—"
@@ -635,9 +636,9 @@ function PublicAgenda() {
                               </span>
                             </td>
                             <td className="min-w-40 px-4 py-3 text-muted-foreground">
-                              {stageWorkerRows(job).length > 0 ? (
+                              {stageWorkerRows(job as PublicJob).length > 0 ? (
                                 <ul className="space-y-1">
-                                  {stageWorkerRows(job).map((row) => (
+                                  {stageWorkerRows(job as PublicJob).map((row) => (
                                     <li key={row.stage} className="flex items-center gap-2 text-xs">
                                       <span
                                         className={cn(
