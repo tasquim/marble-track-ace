@@ -1,0 +1,2 @@
+ALTER TABLE public.production_jobs DROP CONSTRAINT production_jobs_job_kind_check;
+ALTER TABLE public.production_jobs ADD CONSTRAINT production_jobs_job_kind_check CHECK (job_kind = ANY (ARRAY['obra'::text, 'rapido'::text, 'medicao'::text]));
