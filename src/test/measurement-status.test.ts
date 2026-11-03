@@ -33,9 +33,9 @@ describe("materialNameOf", () => {
       stage: "aguardando" as const,
       address: "",
       phone: "",
-      photo_url: null,
-      photo_back_url: null,
-      photo_summary: null,
+      photo_url: "",
+      photo_back_url: "",
+      photo_summary: "",
     };
     expect(materialNameOf(measurement)).toBeNull();
   });
