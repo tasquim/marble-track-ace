@@ -578,42 +578,78 @@ function PublicAgenda() {
                         <td className="min-w-48 max-w-80 px-4 py-3 text-muted-foreground">
                           <span className="line-clamp-2">{job.description}</span>
                         </td>
-                        <td className="min-w-40 max-w-64 px-4 py-3">{job.material_name || "—"}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                          {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span
-                            className={cn(
-                              STAGE_CHIP,
-                              STAGE_BADGE[job.stage],
-                            )}
-                          >
-                            {STAGE_LABELS[job.stage]}
-                          </span>
-                        </td>
-                        <td className="min-w-40 px-4 py-3 text-muted-foreground">
-                          {stageWorkerRows(job).length > 0 ? (
-                            <ul className="space-y-1">
-                              {stageWorkerRows(job).map((row) => (
-                                <li key={row.stage} className="flex items-center gap-2 text-xs">
-                                  <span
-                                    className={cn(
-                                      "min-w-0",
-                                      STAGE_CHIP,
-                                      STAGE_BADGE[row.stage],
-                                    )}
-                                  >
-                                    {row.label}
-                                  </span>
-                                  <span className="min-w-0">{row.workers}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
+                        {isMeasurement ? (
+                          <>
+                            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                              {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
+                            </td>
+                            <td className="min-w-40 max-w-64 px-4 py-3">
+                              {job.address ? (
+                                <span className="flex items-start gap-1.5">
+                                  <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                                  <span className="line-clamp-2">{job.address}</span>
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3">
+                              {job.phone ? (
+                                <a
+                                  href={whatsappLink(job.phone)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={(event) => event.stopPropagation()}
+                                  className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                                >
+                                  <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                                  <span className="whitespace-nowrap">{job.phone}</span>
+                                </a>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="min-w-40 max-w-64 px-4 py-3">{materialNameOf(job) || "—"}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                              {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3">
+                              <span
+                                className={cn(
+                                  STAGE_CHIP,
+                                  STAGE_BADGE[job.stage],
+                                )}
+                              >
+                                {STAGE_LABELS[job.stage]}
+                              </span>
+                            </td>
+                            <td className="min-w-40 px-4 py-3 text-muted-foreground">
+                              {stageWorkerRows(job).length > 0 ? (
+                                <ul className="space-y-1">
+                                  {stageWorkerRows(job).map((row) => (
+                                    <li key={row.stage} className="flex items-center gap-2 text-xs">
+                                      <span
+                                        className={cn(
+                                          "min-w-0",
+                                          STAGE_CHIP,
+                                          STAGE_BADGE[row.stage],
+                                        )}
+                                      >
+                                        {row.label}
+                                      </span>
+                                      <span className="min-w-0">{row.workers}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}
