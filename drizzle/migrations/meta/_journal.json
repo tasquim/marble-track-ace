@@ -99,6 +99,13 @@
       "when": 1793275464648,
       "tag": "0013_add_job_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793705326726,
+      "tag": "0014_add_medicao_job_kind",
+      "breakpoints": true
     }
   ]
 }
