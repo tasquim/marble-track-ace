@@ -9,35 +9,56 @@ import {
   startOfWeek,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, Camera, Gem } from "lucide-react";
+import { AlertTriangle, Camera, CalendarDays, Gem, MapPin } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
   dateFromIso,
   isoDate,
+  MEASUREMENT_STATUS_LABELS,
+  measurementStatus,
   overdueDays,
   stageWorkerRows,
   STAGE_BADGE,
   STAGE_CHIP,
   STAGE_LABELS,
+  type MeasurementJob,
   type PublicJob,
 } from "@/lib/production";
 
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
-type Props = { month: Date; jobs: PublicJob[]; onOpen: (job: PublicJob) => void };
+type AgendaItem = PublicJob | MeasurementJob;
+
+type Props = {
+  month: Date;
+  jobs: AgendaItem[];
+  onOpen: (job: AgendaItem) => void;
+  /** Measurement view: hides material, stage and team; shows address and phone instead. */
+  measurement?: boolean;
+};
 
 function JobCard({
   job,
   onOpen,
   compact,
+  measurement,
 }: {
-  job: PublicJob;
+  job: AgendaItem;
   onOpen: Props["onOpen"];
   compact?: boolean;
+  measurement?: boolean;
 }) {
-  const late = overdueDays(job);
+  const isMeasurement = Boolean(measurement);
+  const late = isMeasurement
+    ? measurementStatus(job) === "atrasada"
+      ? overdueDays(job)
+      : 0
+    : overdueDays(job);
   const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
+  const address = "address" in job ? job.address : null;
+  const phone = "phone" in job ? job.phone : null;
+  const materialName = "material_name" in job ? job.material_name : null;
   return (
     <button
       type="button"
@@ -45,7 +66,14 @@ function JobCard({
       title={`${job.client_name} — OS ${job.work_order}`}
       className={cn(
         "w-full min-w-0 border-l-4 px-2 py-1.5 text-left transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        STAGE_BADGE[job.stage],
+        isMeasurement
+          ? cn(
+              "bg-card",
+              measurementStatus(job) === "atrasada" && "border-l-destructive",
+              measurementStatus(job) === "agendada" && "border-l-stage-instalacao",
+              measurementStatus(job) === "marcada" && "border-l-stage-concluido",
+            )
+          : STAGE_BADGE[job.stage],
         late > 0 && "ring-1 ring-destructive",
       )}
     >
@@ -58,29 +86,40 @@ function JobCard({
       </span>
       <span className="flex min-w-0 gap-1 text-[11px] font-semibold opacity-90">
         <span className="shrink-0 font-mono">OS {job.work_order}</span>
-        <span className="truncate">· {STAGE_LABELS[job.stage]}</span>
+        <span className="truncate">
+          ·{" "}
+          {isMeasurement
+            ? MEASUREMENT_STATUS_LABELS[measurementStatus(job)]
+            : STAGE_LABELS[job.stage]}
+        </span>
       </span>
       {!compact && (
         <>
-          <span className="flex min-w-0 items-center gap-1 text-[11px]">
-            <Gem className="size-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{job.material_name || "Material não definido"}</span>
-          </span>
-          <span className="line-clamp-2 text-[11px] opacity-80">{job.description}</span>
-          {stageWorkerRows(job).map((row) => (
-            <span key={row.stage} className="flex min-w-0 items-center gap-1 text-[11px]">
-              <span
-                className={cn(
-                  "min-w-0",
-                  STAGE_CHIP,
-                  STAGE_BADGE[row.stage],
-                )}
-              >
-                {row.label}
-              </span>
-              <span className="truncate font-semibold">{row.workers}</span>
+          {isMeasurement && address && (
+            <span className="flex min-w-0 items-start gap-1 text-[11px]">
+              <MapPin className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden="true" />
+              <span className="line-clamp-2">{address}</span>
             </span>
-          ))}
+          )}
+          {!isMeasurement && (
+            <span className="flex min-w-0 items-center gap-1 text-[11px]">
+              <Gem className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{materialName || "Material não definido"}</span>
+            </span>
+          )}
+          <span className="line-clamp-2 text-[11px] opacity-80">{job.description}</span>
+          {!isMeasurement &&
+            stageWorkerRows(job as PublicJob).map((row) => (
+              <span key={row.stage} className="flex min-w-0 items-center gap-1 text-[11px]">
+                <span className={cn("min-w-0", STAGE_CHIP, STAGE_BADGE[row.stage])}>
+                  {row.label}
+                </span>
+                <span className="truncate font-semibold">{row.workers}</span>
+              </span>
+            ))}
+          {isMeasurement && phone && (
+            <span className="truncate text-[11px] font-bold text-primary">{phone}</span>
+          )}
           <span className="block text-[11px] opacity-80">
             Início {format(dateFromIso(job.start_date), "dd/MM")}
             {late > 0 && ` · há ${late}d`}
@@ -91,12 +130,12 @@ function JobCard({
   );
 }
 
-export function MonthCalendar({ month, jobs, onOpen }: Props) {
+export function MonthCalendar({ month, jobs, onOpen, measurement }: Props) {
   const days = eachDayOfInterval({
     start: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
   });
-  const byDay = new Map<string, PublicJob[]>();
+  const byDay = new Map<string, AgendaItem[]>();
   for (const job of jobs) {
     const list = byDay.get(job.due_date) ?? [];
     list.push(job);
@@ -121,7 +160,7 @@ export function MonthCalendar({ month, jobs, onOpen }: Props) {
             </p>
             <div className="space-y-2">
               {byDay.get(isoDate(day))!.map((job) => (
-                <JobCard key={job.id} job={job} onOpen={onOpen} />
+                <JobCard key={job.id} job={job} onOpen={onOpen} measurement={measurement ?? false} />
               ))}
             </div>
           </li>
@@ -164,7 +203,13 @@ export function MonthCalendar({ month, jobs, onOpen }: Props) {
                   {format(day, "d")}
                 </span>
                 {dayJobs.map((job) => (
-                  <JobCard key={job.id} job={job} onOpen={onOpen} compact={dayJobs.length > 2} />
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    onOpen={onOpen}
+                    measurement={measurement ?? false}
+                    compact={dayJobs.length > 2}
+                  />
                 ))}
               </div>
             );

@@ -225,6 +225,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      list_public_measurement_jobs: {
+        Args: never
+        Returns: {
+          address: string
+          client_name: string
+          description: string
+          due_date: string
+          id: string
+          phone: string
+          photo_back_url: string
+          photo_summary: string
+          photo_url: string
+          stage: Database["public"]["Enums"]["production_stage"]
+          start_date: string
+          work_order: string
+        }[]
+      }
       list_public_production_jobs: {
         Args: never
         Returns: {
