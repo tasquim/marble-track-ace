@@ -503,91 +503,13 @@ function PublicAgenda() {
             aria-label="Agenda semanal"
           >
             <ul className="divide-y divide-border lg:hidden">
-              {filtered.map((job) => {
-                const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
-                const late = overdueDays(job);
-                return (
-                  <li
-                    key={job.id}
-                    onClick={() => openDetails(job)}
-                    onKeyDown={(event) => event.key === "Enter" && openDetails(job)}
-                    role="button"
-                    tabIndex={0}
-                    className={cn("cursor-pointer active:bg-muted", late > 0 && "bg-destructive/5")}
-                  >
-                    <div className="flex items-center gap-2 bg-foreground px-4 py-2.5 text-background">
-                      <Gem className="size-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase tracking-wide">
-                        {job.material_name || "Material não definido"}
-                      </span>
-                      <span
-                        className={cn(
-                          "shrink-0",
-                          STAGE_CHIP,
-                          STAGE_BADGE[job.stage],
-                        )}
-                      >
-                        {STAGE_LABELS[job.stage]}
-                      </span>
-                    </div>
-                    <div className="p-4">
-                      <span
-                        className={cn(
-                          "flex min-w-0 items-center gap-2 text-sm font-bold",
-                          late > 0 && "text-destructive",
-                        )}
-                      >
-                        {late > 0 && (
-                          <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />
-                        )}
-                        <span className="truncate">
-                          Entrega {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
-                        </span>
-                        {late > 0 && (
-                          <span className="shrink-0 text-xs font-semibold">
-                            há {late} {late === 1 ? "dia" : "dias"}
-                          </span>
-                        )}
-                      </span>
-                      <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
-                      <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">
-                        {job.description}
-                      </p>
-                      <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <div className="flex gap-1">
-                          <dt className="font-semibold uppercase">OS</dt>
-                          <dd className="font-mono">{job.work_order}</dd>
-                        </div>
-                        <div className="flex gap-1">
-                          <dt className="font-semibold uppercase">Início</dt>
-                          <dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd>
-                        </div>
-                      </dl>
-                      {stageWorkerRows(job).length > 0 && (
-                        <ul className="mt-2 space-y-1">
-                          {stageWorkerRows(job).map((row) => (
-                            <li key={row.stage} className="flex min-w-0 items-center gap-1.5 text-xs">
-                              <span
-                                className={cn(
-                                  "min-w-0",
-                                  STAGE_CHIP,
-                                  STAGE_BADGE[row.stage],
-                                )}
-                              >
-                                {row.label}
-                              </span>
-                              <span className="min-w-0 truncate font-semibold">{row.workers}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <p className="mt-3 text-xs font-semibold text-primary">
-                        Toque para ver detalhes da OS {hasPhoto && "e a foto"}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
+              {filtered.map((job) =>
+                isMeasurement ? (
+                  <MeasurementListItem key={job.id} job={job} onOpen={openDetails} />
+                ) : (
+                  <ObraListItem key={job.id} job={job} onOpen={openDetails} />
+                ),
+              )}
               {filtered.length === 0 && (
                 <li className="px-4 py-16 text-center text-muted-foreground">
                   {hasFilters
