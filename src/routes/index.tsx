@@ -83,12 +83,13 @@ type StageFilter = ProductionStage | "todas" | "atrasadas";
 function PublicAgenda() {
   const initialJobs = Route.useLoaderData();
   const [allJobs, setJobs] = useState<PublicJob[]>(initialJobs);
-  const [kind, setKind] = useState<"obra" | "rapido">("obra");
+  const [kind, setKind] = useState<"obra" | "rapido" | "medicao">("obra");
   const jobs = useMemo(
-    () => allJobs.filter((job) => (job.job_kind === "rapido" ? "rapido" : "obra") === kind),
+    () => allJobs.filter((job) => (job.job_kind === "rapido" || job.job_kind === "medicao" ? job.job_kind : "obra") === kind),
     [allJobs, kind],
   );
   const rapidCount = allJobs.filter((job) => job.job_kind === "rapido" && isStillOpen(job)).length;
+  const measureCount = allJobs.filter((job) => job.job_kind === "medicao" && isStillOpen(job)).length;
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [view, setView] = useState<"lista" | "calendario">("lista");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -248,7 +249,7 @@ function PublicAgenda() {
         </div>
 
         <div
-          className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-muted/60 p-1.5 shadow-inner sm:inline-flex"
+          className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-muted/60 p-1.5 shadow-inner sm:inline-flex"
           role="group"
           aria-label="Tipo de serviço"
         >
@@ -256,6 +257,7 @@ function PublicAgenda() {
             [
               { value: "obra", label: "Obras" },
               { value: "rapido", label: `Serviços rápidos${rapidCount ? ` (${rapidCount})` : ""}` },
+              { value: "medicao", label: `Medições${measureCount ? ` (${measureCount})` : ""}` },
             ] as const
           ).map((option) => (
             <button

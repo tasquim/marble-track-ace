@@ -79,7 +79,7 @@ type JobForm = {
   stage: ProductionStage;
   address: string;
   material_id: string;
-  job_kind: "obra" | "rapido";
+  job_kind: "obra" | "rapido" | "medicao";
   payment_details: string;
   total_amount: string;
   phone: string;
@@ -238,7 +238,7 @@ function ManagementPage() {
       due_date: job.due_date,
       stage: job.stage,
       material_id: job.material_id ?? "",
-      job_kind: job.job_kind === "rapido" ? "rapido" : "obra",
+      job_kind: job.job_kind === "rapido" || job.job_kind === "medicao" ? job.job_kind : "obra",
       address: job.address ?? "",
       payment_details: job.payment_details ?? "",
       total_amount: job.total_amount?.toString() ?? "",
@@ -789,7 +789,7 @@ function ManagementPage() {
             <Field label="Tipo de serviço">
               <Select
                 value={form.job_kind}
-                onValueChange={(value) => updateField("job_kind", value as "obra" | "rapido")}
+                onValueChange={(value) => updateField("job_kind", value as "obra" | "rapido" | "medicao")}
               >
                 <SelectTrigger aria-label="Tipo de serviço">
                   <SelectValue />
@@ -797,6 +797,7 @@ function ManagementPage() {
                 <SelectContent>
                   <SelectItem value="obra">Obra (cozinha, banheiro, escada...)</SelectItem>
                   <SelectItem value="rapido">Serviço rápido (soleira, peitoril, corte)</SelectItem>
+                  <SelectItem value="medicao">Medição (data de entrega = dia da medição)</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
