@@ -23,6 +23,20 @@ describe("measurementStatus", () => {
 
 describe("materialNameOf", () => {
   it("returns null for measurement jobs (no material on this agenda tab)", () => {
-    expect(materialNameOf({ address: null } as never)).toBeNull();
+    const measurement = {
+      id: "x",
+      client_name: "A",
+      work_order: "1",
+      description: "d",
+      start_date: future,
+      due_date: future,
+      stage: "aguardando" as const,
+      address: null,
+      phone: null,
+      photo_url: null,
+      photo_back_url: null,
+      photo_summary: null,
+    };
+    expect(materialNameOf(measurement)).toBeNull();
   });
 });
