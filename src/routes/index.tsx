@@ -96,12 +96,21 @@ function whatsappLink(phone: string) {
 }
 
 function PublicAgenda() {
-  const initialJobs = Route.useLoaderData();
-  const [allJobs, setJobs] = useState<PublicJob[]>(initialJobs);
+  const initial = Route.useLoaderData();
+  const [allJobs, setJobs] = useState<PublicJob[]>(initial.jobs);
+  const [measureJobs, setMeasureJobs] = useState<MeasurementJob[]>(initial.measurements);
   const [kind, setKind] = useState<"obra" | "rapido" | "medicao">("obra");
-  const jobs = useMemo(
-    () => allJobs.filter((job) => (job.job_kind === "rapido" || job.job_kind === "medicao" ? job.job_kind : "obra") === kind),
-    [allJobs, kind],
+  const isMeasurement = kind === "medicao";
+  const jobs = useMemo<(PublicJob | MeasurementJob)[]>(
+    () =>
+      isMeasurement
+        ? measureJobs
+        : allJobs.filter(
+            (job) =>
+              (job.job_kind === "rapido" || job.job_kind === "medicao" ? job.job_kind : "obra") ===
+              kind,
+          ),
+    [allJobs, isMeasurement, kind, measureJobs],
   );
   const rapidCount = allJobs.filter((job) => job.job_kind === "rapido" && isStillOpen(job)).length;
   const measureCount = allJobs.filter((job) => job.job_kind === "medicao" && isStillOpen(job)).length;
@@ -110,17 +119,19 @@ function PublicAgenda() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<StageFilter>("todas");
-  const [photoJob, setPhotoJob] = useState<PublicJob | null>(null);
-  const [detailJob, setDetailJob] = useState<PublicJob | null>(null);
+  const [photoJob, setPhotoJob] = useState<(PublicJob | MeasurementJob) | null>(null);
+  const [detailJob, setDetailJob] = useState<(PublicJob | MeasurementJob) | null>(null);
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
 
   useEffect(() => {
     async function refresh() {
-      const { data } = await supabase.rpc("list_public_production_jobs_with_material");
-      if (data) {
-        setJobs(data);
-        setUpdatedAt(new Date());
-      }
+      const [jobsResult, measureResult] = await Promise.all([
+        supabase.rpc("list_public_production_jobs_with_material"),
+        supabase.rpc("list_public_measurement_jobs"),
+      ]);
+      if (jobsResult.data) setJobs(jobsResult.data);
+      if (measureResult.data) setMeasureJobs(measureResult.data);
+      if (jobsResult.data || measureResult.data) setUpdatedAt(new Date());
     }
     const interval = window.setInterval(() => {
       void refresh();
@@ -172,20 +183,77 @@ function PublicAgenda() {
   const periodLabel = view === "calendario" ? "no mês" : "na semana";
 
   const term = search.trim().toLocaleLowerCase("pt-BR");
-  const weekJobs = agendaJobs.filter(
-    (job) =>
-      !term ||
-      `${job.client_name} ${job.work_order} ${job.description} ${job.material_name ?? ""}`
-        .toLocaleLowerCase("pt-BR")
-        .includes(term),
-  );
-  const filtered = weekJobs.filter(
-    (job) => stage === "todas" || (stage === "atrasadas" ? isOverdue(job) : job.stage === stage),
-  );
-  const overdueJobs = agendaJobs.filter(isOverdue).sort((a, b) => overdueDays(b) - overdueDays(a));
+  const weekJobs = agendaJobs.filter((job) => {
+    if (!term) return true;
+    const haystack = [job.client_name, job.work_order, job.description];
+    if (isMeasurement) haystack.push(job.address ?? "", job.phone ?? "");
+    else haystack.push(materialNameOf(job) ?? "");
+    return haystack.join(" ").toLocaleLowerCase("pt-BR").includes(term);
+  });
+  const filtered = weekJobs.filter((job) => {
+    if (stage === "todas") return true;
+    if (isMeasurement) {
+      const status = measurementStatus(job);
+      if (stage === "atrasadas") return status === "atrasada";
+      if (stage === "marcadas") return status === "marcada";
+      return status === "agendada";
+    }
+    return stage === "atrasadas" ? isOverdue(job) : job.stage === stage;
+  });
+  const overdueJobs = agendaJobs
+    .filter((job) => (isMeasurement ? measurementStatus(job) === "atrasada" : isOverdue(job)))
+    .sort((a, b) => overdueDays(b) - overdueDays(a));
   const activeCount = agendaJobs.filter(isStillOpen).length;
   const overdueCount = overdueJobs.length;
   const hasFilters = Boolean(search.trim()) || stage !== "todas";
+
+  const chips = isMeasurement
+    ? [
+        {
+          value: "todas" as StageFilter,
+          label: "Todas",
+          count: weekJobs.length,
+          cls: "border-border bg-card text-foreground",
+        },
+        {
+          value: "atrasadas" as StageFilter,
+          label: "Atrasadas",
+          count: weekJobs.filter((job) => measurementStatus(job) === "atrasada").length,
+          cls: "border-destructive/40 bg-destructive/10 text-destructive",
+        },
+        {
+          value: "agendadas" as StageFilter,
+          label: "Agendadas",
+          count: weekJobs.filter((job) => measurementStatus(job) === "agendada").length,
+          cls: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text",
+        },
+        {
+          value: "marcadas" as StageFilter,
+          label: "Marcadas",
+          count: weekJobs.filter((job) => measurementStatus(job) === "marcada").length,
+          cls: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text",
+        },
+      ]
+    : ([
+        {
+          value: "todas",
+          label: "Todas",
+          count: weekJobs.length,
+          cls: "border-border bg-card text-foreground",
+        },
+        {
+          value: "atrasadas",
+          label: "Atrasadas",
+          count: weekJobs.filter(isOverdue).length,
+          cls: "border-destructive/40 bg-destructive/10 text-destructive",
+        },
+        ...STAGES.map((item) => ({
+          value: item.value as StageFilter,
+          label: item.label,
+          count: weekJobs.filter((job) => job.stage === item.value).length,
+          cls: STAGE_BADGE[item.value],
+        })),
+      ] as { value: StageFilter; label: string; count: number; cls: string }[]);
 
   function resetFilters() {
     setSearch("");
