@@ -523,7 +523,10 @@ function PublicAgenda() {
               <table className="w-full min-w-[950px] border-collapse text-left text-sm">
                 <thead className="bg-muted/70 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa", "Equipe"].map(
+                    {(isMeasurement
+                      ? ["Entrega", "Cliente", "OS", "O que é", "Início", "Endereço", "Telefone"]
+                      : ["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa", "Equipe"]
+                    ).map(
                       (label) => (
                         <th
                           key={label}
