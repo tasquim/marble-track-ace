@@ -53,9 +53,11 @@ function JobCard({
   const late = isMeasurement
     ? measurementStatus(job) === "atrasada"
       ? overdueDays(job)
-      : 0
     : overdueDays(job);
   const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
+  const address = "address" in job ? job.address : null;
+  const phone = "phone" in job ? job.phone : null;
+  const materialName = "material_name" in job ? job.material_name : null;
   return (
     <button
       type="button"
@@ -92,21 +94,21 @@ function JobCard({
       </span>
       {!compact && (
         <>
-          {isMeasurement && job.address && (
+          {isMeasurement && address && (
             <span className="flex min-w-0 items-start gap-1 text-[11px]">
               <MapPin className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden="true" />
-              <span className="line-clamp-2">{job.address}</span>
+              <span className="line-clamp-2">{address}</span>
             </span>
           )}
           {!isMeasurement && (
             <span className="flex min-w-0 items-center gap-1 text-[11px]">
               <Gem className="size-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{job.material_name || "Material não definido"}</span>
+              <span className="truncate">{materialName || "Material não definido"}</span>
             </span>
           )}
           <span className="line-clamp-2 text-[11px] opacity-80">{job.description}</span>
           {!isMeasurement &&
-            stageWorkerRows(job).map((row) => (
+            stageWorkerRows(job as PublicJob).map((row) => (
               <span key={row.stage} className="flex min-w-0 items-center gap-1 text-[11px]">
                 <span className={cn("min-w-0", STAGE_CHIP, STAGE_BADGE[row.stage])}>
                   {row.label}
@@ -114,8 +116,8 @@ function JobCard({
                 <span className="truncate font-semibold">{row.workers}</span>
               </span>
             ))}
-          {isMeasurement && job.phone && (
-            <span className="truncate text-[11px] font-bold text-primary">{job.phone}</span>
+          {isMeasurement && phone && (
+            <span className="truncate text-[11px] font-bold text-primary">{phone}</span>
           )}
           <span className="block text-[11px] opacity-80">
             Início {format(dateFromIso(job.start_date), "dd/MM")}
