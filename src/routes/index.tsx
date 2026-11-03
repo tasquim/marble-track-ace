@@ -470,30 +470,9 @@ function PublicAgenda() {
         <div
           className="mb-5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-1.5"
           role="group"
-          aria-label="Filtro rápido por setor"
+          aria-label={isMeasurement ? "Filtro rápido de medições" : "Filtro rápido por setor"}
         >
-          {(
-            [
-              {
-                value: "todas",
-                label: "Todas",
-                count: weekJobs.length,
-                cls: "border-border bg-card text-foreground",
-              },
-              {
-                value: "atrasadas",
-                label: "Atrasadas",
-                count: weekJobs.filter(isOverdue).length,
-                cls: "border-destructive/40 bg-destructive/10 text-destructive",
-              },
-              ...STAGES.map((item) => ({
-                value: item.value,
-                label: item.label,
-                count: weekJobs.filter((job) => job.stage === item.value).length,
-                cls: STAGE_BADGE[item.value],
-              })),
-            ] as { value: StageFilter; label: string; count: number; cls: string }[]
-          ).map((chip) => (
+          {chips.map((chip) => (
             <button
               key={chip.value}
               type="button"
