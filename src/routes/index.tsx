@@ -655,7 +655,7 @@ function PublicAgenda() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-4 py-16 text-center text-muted-foreground">
+                      <td colSpan={isMeasurement ? 7 : 8} className="px-4 py-16 text-center text-muted-foreground">
                         {hasFilters
                           ? "Nenhum serviço encontrado com esses filtros."
                           : "Nenhuma entrega prevista nesta semana."}
@@ -716,8 +716,7 @@ function PublicAgenda() {
         <footer className="mb-14 mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-primary" /> Atualizado às{" "}
-            {format(updatedAt, "HH:mm")} · Dados de endereço e pagamento são visíveis somente para
-            gestores.
+            {format(updatedAt, "HH:mm")} · Dados de pagamento são visíveis somente para gestores.
           </span>
           <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground">
             <ShieldCheck className="size-4" /> Acesso de gestores
@@ -728,16 +727,22 @@ function PublicAgenda() {
   );
 }
 
+/** How many days late a job is; measurements only count when not marked as done. */
+function jobLate(job: PublicJob | MeasurementJob) {
+  if ("material_name" in job) return overdueDays(job);
+  return measurementStatus(job) === "atrasada" ? overdueDays(job) : 0;
+}
+
 function WorkOrderDetailsDialog({
   job,
   onClose,
   onViewPhoto,
 }: {
-  job: PublicJob | null;
+  job: PublicJob | MeasurementJob | null;
   onClose: () => void;
   onViewPhoto: () => void;
 }) {
-  const late = job ? overdueDays(job) : 0;
+  const late = job ? jobLate(job) : 0;
   const hasPhoto = Boolean(job?.photo_url || job?.photo_back_url);
   return (
     <Dialog open={job !== null} onOpenChange={(open) => !open && onClose()}>
@@ -747,18 +752,27 @@ function WorkOrderDetailsDialog({
             {job ? `OS ${job.work_order} — ${job.client_name}` : "Detalhes da ordem"}
           </DialogTitle>
           <DialogDescription>
-            Resumo público da ordem de serviço. Endereço e pagamento ficam disponíveis somente para
-            gestores.
+            {job && !("material_name" in job)
+              ? "Medição com endereço e telefone para a equipe ir até o cliente."
+              : "Resumo público da ordem de serviço. Endereço e pagamento ficam disponíveis somente para gestores."}
           </DialogDescription>
         </DialogHeader>
         {job && (
           <div className="space-y-5">
-            <StageTimeBlock job={job} />
-            <WorkersBlock job={job} />
+            {job && "material_name" in job && <StageTimeBlock job={job} />}
+            {job && "material_name" in job && <WorkersBlock job={job} />}
             <div className="flex flex-wrap items-center gap-2">
-              <span className={cn(STAGE_CHIP, STAGE_BADGE[job.stage])}>
-                {STAGE_LABELS[job.stage]}
-              </span>
+              {job && !("material_name" in job) ? (
+                <span className={cn(STAGE_CHIP, MEASUREMENT_STATUS_BADGE[measurementStatus(job)])}>
+                  {MEASUREMENT_STATUS_LABELS[measurementStatus(job)]}
+                </span>
+              ) : (
+                job && (
+                  <span className={cn(STAGE_CHIP, STAGE_BADGE[job.stage])}>
+                    {STAGE_LABELS[job.stage]}
+                  </span>
+                )
+              )}
               {late > 0 && (
                 <span className="flex items-center gap-1 text-sm font-bold text-destructive">
                   <AlertTriangle className="size-4" /> Atrasado há {late}{" "}
@@ -771,12 +785,16 @@ function WorkOrderDetailsDialog({
                 <dt className="text-xs font-bold uppercase text-muted-foreground">Cliente</dt>
                 <dd className="mt-1 font-semibold">{job.client_name}</dd>
               </div>
+              {job && "material_name" in job && (
+                <div>
+                  <dt className="text-xs font-bold uppercase text-muted-foreground">Material</dt>
+                  <dd className="mt-1 font-semibold">{job.material_name || "Não definido"}</dd>
+                </div>
+              )}
               <div>
-                <dt className="text-xs font-bold uppercase text-muted-foreground">Material</dt>
-                <dd className="mt-1 font-semibold">{job.material_name || "Não definido"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-bold uppercase text-muted-foreground">Entrega</dt>
+                <dt className="text-xs font-bold uppercase text-muted-foreground">
+                  {job && !("material_name" in job) ? "Data da medição" : "Entrega"}
+                </dt>
                 <dd className="mt-1 font-semibold">
                   {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
                 </dd>
@@ -787,9 +805,37 @@ function WorkOrderDetailsDialog({
                   {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
                 </dd>
               </div>
+              {job && !("material_name" in job) && (
+                <>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-bold uppercase text-muted-foreground">Endereço</dt>
+                    <dd className="mt-1 font-semibold">{job.address || "Não informado"}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-bold uppercase text-muted-foreground">Telefone</dt>
+                    <dd className="mt-1 font-semibold">
+                      {job.phone ? (
+                        <a
+                          href={whatsappLink(job.phone)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 text-primary hover:underline"
+                        >
+                          <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                          {job.phone}
+                        </a>
+                      ) : (
+                        "Não informado"
+                      )}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
             <div className="border-l-4 border-primary bg-muted p-4">
-              <p className="mb-1 text-xs font-bold uppercase text-primary">O que será feito</p>
+              <p className="mb-1 text-xs font-bold uppercase text-primary">
+                {job && !("material_name" in job) ? "O que será medido" : "O que será feito"}
+              </p>
               <p className="text-base leading-relaxed">{job.description}</p>
             </div>
             <Button
