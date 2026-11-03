@@ -265,7 +265,7 @@ function PublicAgenda() {
     resetFilters();
   }
 
-  function openDetails(job: PublicJob) {
+  function openDetails(job: PublicJob | MeasurementJob) {
     setDetailJob(job);
   }
 
