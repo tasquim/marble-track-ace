@@ -21,6 +21,9 @@ import {
   ChevronRight,
   FileText,
   Gem,
+  MapPin,
+  MessageCircle,
+  Phone,
   Search,
   ShieldCheck,
   Timer,
@@ -41,11 +44,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { listPublicProduction } from "@/lib/public-production.functions";
+import { listPublicMeasurements, listPublicProduction } from "@/lib/public-production.functions";
 import {
   dateFromIso,
   isOverdue,
   isStillOpen,
+  MEASUREMENT_STATUS_BADGE,
+  MEASUREMENT_STATUS_LABELS,
+  materialNameOf,
+  measurementStatus,
   overdueDays,
   stageTimeRows,
   stageWorkerRows,
@@ -53,6 +60,7 @@ import {
   STAGE_BADGE,
   STAGE_CHIP,
   STAGE_LABELS,
+  type MeasurementJob,
   type ProductionStage,
   type PublicJob,
 } from "@/lib/production";
@@ -78,7 +86,14 @@ export const Route = createFileRoute("/")({
   component: PublicAgenda,
 });
 
-type StageFilter = ProductionStage | "todas" | "atrasadas";
+type StageFilter = ProductionStage | "todas" | "atrasadas" | "agendadas" | "marcadas";
+
+/** Formats a stored phone number as a Brazilian WhatsApp link (adds 55 when missing). */
+function whatsappLink(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  const full = digits.length <= 11 ? `55${digits}` : digits;
+  return `https://wa.me/${full}`;
+}
 
 function PublicAgenda() {
   const initialJobs = Route.useLoaderData();
