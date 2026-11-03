@@ -269,7 +269,7 @@ function PublicAgenda() {
                 setStage("todas");
               }}
               className={cn(
-                  "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition sm:text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+                  "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-2 text-center text-sm leading-tight sm:px-5 font-bold transition sm:text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
                 kind === option.value
                   ? "bg-primary text-primary-foreground shadow-md"
                   : "text-muted-foreground hover:bg-card hover:text-foreground",
