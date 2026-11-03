@@ -53,6 +53,7 @@ function JobCard({
   const late = isMeasurement
     ? measurementStatus(job) === "atrasada"
       ? overdueDays(job)
+      : 0
     : overdueDays(job);
   const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
   const address = "address" in job ? job.address : null;
