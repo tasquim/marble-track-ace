@@ -232,7 +232,7 @@ function PublicAgenda() {
         },
         {
           value: "marcadas" as StageFilter,
-          label: "Marcadas",
+          label: "Realizadas",
           count: weekJobs.filter((job) => measurementStatus(job) === "marcada").length,
           cls: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text",
         },

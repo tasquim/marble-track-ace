@@ -51,7 +51,7 @@ export const MEASUREMENT_STATUS_BADGE: Record<MeasurementStatus, string> = {
 export const MEASUREMENT_STATUS_LABELS: Record<MeasurementStatus, string> = {
   atrasada: "Atrasada",
   agendada: "Agendada",
-  marcada: "Marcada",
+  marcada: "Realizada",
 };
 
 type StageOption = { value: ProductionStage; label: string; badge: string; onDark: string };
