@@ -3,3 +3,4 @@
 - [x] Add manager-editable materials and material selection per service.
 - [x] Verify public table, navigation, logo and manager access protection.
 - [x] Verify authenticated material/service saves — confirmed as manager: service saved ("Serviço cadastrado.") and material saved ("Material cadastrado."); test rows removed afterwards.
+- [x] Add and verify today's WhatsApp team summary for each agenda category without exposing private production fields.

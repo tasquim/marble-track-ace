@@ -44,6 +44,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { dailySummary, summaryWhatsAppLink } from "@/lib/daily-summary";
 import { listPublicMeasurements, listPublicProduction } from "@/lib/public-production.functions";
 import {
   dateFromIso,
@@ -125,6 +126,8 @@ function PublicAgenda() {
   const [photoJob, setPhotoJob] = useState<(PublicJob | MeasurementJob) | null>(null);
   const [detailJob, setDetailJob] = useState<(PublicJob | MeasurementJob) | null>(null);
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const summary = dailySummary(jobs, kind, new Date());
 
   useEffect(() => {
     async function refresh() {
@@ -439,6 +442,13 @@ function PublicAgenda() {
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              variant="outline"
+              className="h-11 rounded-full px-4 text-sm font-bold sm:text-base"
+              onClick={() => setSummaryOpen(true)}
+            >
+              <MessageCircle /> Resumo do dia
+            </Button>
             <div className="relative min-w-0 sm:w-72">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -677,6 +687,30 @@ function PublicAgenda() {
           </section>
         )}
 
+        <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle>Resumo do dia · {format(new Date(), "dd/MM")}</DialogTitle>
+              <DialogDescription>
+                {summary.count} {summary.count === 1 ? "serviço pendente previsto para hoje" : "serviços pendentes previstos para hoje"}
+              </DialogDescription>
+            </DialogHeader>
+            <p className="whitespace-pre-wrap break-words border-l-4 border-primary bg-muted p-4 text-sm leading-relaxed">
+              {summary.text}
+            </p>
+            {summary.count > 0 ? (
+              <Button asChild className="h-11 w-full text-sm font-bold sm:text-base">
+                <a href={summaryWhatsAppLink(summary.text)} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle /> Enviar no WhatsApp
+                </a>
+              </Button>
+            ) : (
+              <Button disabled className="h-11 w-full text-sm font-bold disabled:opacity-70">
+                <MessageCircle /> Enviar no WhatsApp
+              </Button>
+            )}
+          </DialogContent>
+        </Dialog>
         <WorkOrderDetailsDialog
           job={detailJob}
           onClose={() => setDetailJob(null)}
