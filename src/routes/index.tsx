@@ -194,7 +194,7 @@ function PublicAgenda() {
     return haystack.join(" ").toLocaleLowerCase("pt-BR").includes(term);
   });
   const filtered = weekJobs.filter((job) => {
-    if (stage === "todas") return true;
+    if (stage === "todas") return isMeasurement ? measurementStatus(job) !== "marcada" : true;
     if (isMeasurement) {
       const status = measurementStatus(job);
       if (stage === "atrasadas") return status === "atrasada";
@@ -215,7 +215,7 @@ function PublicAgenda() {
         {
           value: "todas" as StageFilter,
           label: "Todas",
-          count: weekJobs.length,
+          count: weekJobs.filter((job) => measurementStatus(job) !== "marcada").length,
           cls: "border-border bg-card text-foreground",
         },
         {
