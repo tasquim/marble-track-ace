@@ -58,6 +58,7 @@ import {
   overdueDays,
   stageTimeRows,
   stageWorkerRows,
+  stageCounts,
   STAGES,
   STAGE_BADGE,
   STAGE_CHIP,
@@ -212,6 +213,14 @@ function PublicAgenda() {
     .sort((a, b) => overdueDays(b) - overdueDays(a));
   const activeCount = agendaJobs.filter(isStillOpen).length;
   const overdueCount = overdueJobs.length;
+  const workload = isMeasurement
+    ? (["agendada", "atrasada", "marcada"] as const).map((status) => ({
+        value: status,
+        label: status === "marcada" ? "Realizadas" : status === "agendada" ? "Agendadas" : "Atrasadas",
+        count: agendaJobs.filter((job) => measurementStatus(job) === status).length,
+        badge: MEASUREMENT_STATUS_BADGE[status],
+      }))
+    : stageCounts(agendaJobs);
   const hasFilters = Boolean(search.trim()) || stage !== "todas";
 
   const chips = isMeasurement
@@ -337,6 +346,20 @@ function PublicAgenda() {
             </div>
           </div>
         </div>
+
+        <section className="mt-5" aria-label="Resumo de serviços por etapa">
+          <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">
+            {isMeasurement ? "Medições" : "Serviços"} {periodLabel}
+          </h2>
+          <dl className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+            {workload.map((item) => (
+              <div key={item.value} className={cn("flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2 sm:min-w-28", item.badge)}>
+                <dt className="order-2 break-words text-xs font-bold">{item.label}</dt>
+                <dd className="text-2xl font-extrabold leading-none">{item.count}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
         <div
           className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-muted/60 p-1.5 shadow-inner sm:inline-flex"

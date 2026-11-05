@@ -93,6 +93,14 @@ export const STAGE_LABELS: Record<string, string> = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.label]),
 );
 
+/** Counts the selected agenda period before search and sector filters are applied. */
+export function stageCounts(jobs: ReadonlyArray<Pick<AgendaJob, "stage">>) {
+  return STAGES.map((stage) => ({
+    ...stage,
+    count: jobs.filter((job) => job.stage === stage.value).length,
+  }));
+}
+
 export const STAGE_BADGE: Record<string, string> = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.badge]),
 );

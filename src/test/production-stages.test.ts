@@ -4,6 +4,7 @@ import {
   isOverdue,
   isStillOpen,
   overdueDays,
+  stageCounts,
   STAGES,
   STAGE_BADGE,
   STAGE_LABELS,
@@ -11,6 +12,15 @@ import {
 } from "@/lib/production";
 
 describe("Production steps", () => {
+  it("counts each service in its current stage, including zero totals", () => {
+    const counts = stageCounts([
+      { stage: "corte" }, { stage: "corte" }, { stage: "acabamento" },
+      { stage: "instalacao" }, { stage: "concluido" },
+    ]);
+    expect(counts.map(({ value, count }) => [value, count])).toEqual([
+      ["aguardando", 0], ["corte", 2], ["acabamento", 1], ["instalacao", 1], ["concluido", 1],
+    ]);
+  });
   it("offers exactly the five steps the shop works with, in order", () => {
     expect(STAGES.map((stage) => stage.label)).toEqual([
       "Aguardando",
