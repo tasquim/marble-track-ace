@@ -12,6 +12,7 @@ import { ptBR } from "date-fns/locale";
 import { AlertTriangle, Camera, CalendarDays, Gem, MapPin } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { MeasurementMapsButton } from "@/components/measurement-maps-button";
 import {
   dateFromIso,
   isoDate,
@@ -60,6 +61,7 @@ function JobCard({
   const phone = "phone" in job ? job.phone : null;
   const materialName = "material_name" in job ? job.material_name : null;
   return (
+    <div className="min-w-0">
     <button
       type="button"
       onClick={() => onOpen(job)}
@@ -127,6 +129,12 @@ function JobCard({
         </>
       )}
     </button>
+    {isMeasurement && address && (
+      <div className="px-2 py-1">
+        <MeasurementMapsButton address={address} />
+      </div>
+    )}
+    </div>
   );
 }
 
@@ -159,7 +167,7 @@ export function MonthCalendar({ month, jobs, onOpen, measurement }: Props) {
               {format(day, "EEEE, dd/MM", { locale: ptBR })}
             </p>
             <div className="space-y-2">
-              {byDay.get(isoDate(day))!.map((job) => (
+              {(byDay.get(isoDate(day)) ?? []).map((job) => (
                 <JobCard key={job.id} job={job} onOpen={onOpen} measurement={measurement ?? false} />
               ))}
             </div>

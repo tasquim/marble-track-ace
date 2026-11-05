@@ -13,6 +13,7 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { MonthCalendar } from "@/components/month-calendar";
+import { MeasurementMapsButton } from "@/components/measurement-maps-button";
 import {
   AlertTriangle,
   Camera,
@@ -604,10 +605,13 @@ function PublicAgenda() {
                             </td>
                             <td className="min-w-40 max-w-64 px-4 py-3">
                               {measurement?.address ? (
-                                <span className="flex items-start gap-1.5">
+                                <div className="space-y-2">
+                                  <span className="flex items-start gap-1.5">
                                   <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                                   <span className="line-clamp-2">{measurement.address}</span>
-                                </span>
+                                  </span>
+                                  <MeasurementMapsButton address={measurement.address} />
+                                </div>
                               ) : (
                                 "—"
                               )}
@@ -853,6 +857,7 @@ function WorkOrderDetailsDialog({
                   <div className="col-span-2">
                     <dt className="text-xs font-bold uppercase text-muted-foreground">Endereço</dt>
                     <dd className="mt-1 font-semibold">{job.address || "Não informado"}</dd>
+                    <dd className="mt-2"><MeasurementMapsButton address={job.address} /></dd>
                   </div>
                   <div className="col-span-2">
                     <dt className="text-xs font-bold uppercase text-muted-foreground">Telefone</dt>
@@ -1045,10 +1050,13 @@ function MeasurementListItem({
         <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
         <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{job.description}</p>
         {job.address && (
-          <p className="mt-2 flex items-start gap-1.5 text-sm text-foreground">
+          <div className="mt-2 space-y-2">
+            <p className="flex items-start gap-1.5 text-sm text-foreground">
             <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0">{job.address}</span>
-          </p>
+            </p>
+            <MeasurementMapsButton address={job.address} />
+          </div>
         )}
         {job.phone && (
           <a
