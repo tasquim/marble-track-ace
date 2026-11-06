@@ -13,6 +13,7 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { MonthCalendar } from "@/components/month-calendar";
+import { MonthlyHighlight } from "@/components/monthly-highlight";
 import { MeasurementMapsButton } from "@/components/measurement-maps-button";
 import {
   AlertTriangle,
@@ -346,6 +347,8 @@ function PublicAgenda() {
             </div>
           </div>
         </div>
+
+        <MonthlyHighlight jobs={jobs} kind={kind} />
 
         <section className="mt-5" aria-label="Resumo de serviços por etapa">
           <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">
