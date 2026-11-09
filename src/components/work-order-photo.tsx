@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Timer } from "lucide-react";
 import { getWorkOrderPhotoUrl } from "@/lib/work-order-photo.functions";
-import { stageTimeRows, type MeasurementJob, type StageTimestampsJob } from "@/lib/production";
+import { stageTimeRows, type StageTimestampsJob } from "@/lib/production";
 
 export const WORK_ORDER_BUCKET = "work-orders";
 
@@ -24,7 +24,7 @@ export function WorkOrderPhotoDialog({
   open: boolean;
   title: string;
   summary?: string | null;
-  job?: StageTimestampsJob | MeasurementJob | null;
+  job?: StageTimestampsJob | null;
   onClose: () => void;
 }) {
   const [side, setSide] = useState<Side>("front");

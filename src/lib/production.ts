@@ -4,13 +4,10 @@ import { differenceInCalendarDays, startOfDay } from "date-fns";
 export type ProductionStage = Database["public"]["Enums"]["production_stage"];
 export type PublicJob =
   Database["public"]["Functions"]["list_public_production_jobs_with_material"]["Returns"][number];
-/** Measurement jobs come from their own public query: address and phone are included for the team. */
-export type MeasurementJob =
-  Database["public"]["Functions"]["list_public_measurement_jobs"]["Returns"][number];
 export type Material = Database["public"]["Tables"]["materials"]["Row"];
 export type ProductionJob = Database["public"]["Tables"]["production_jobs"]["Row"];
 
-/** Fields shared by both agenda variants (obras and medições). */
+/** Fields shared by the agenda variants (obras and serviços rápidos). */
 export type AgendaJob = Pick<
   PublicJob,
   | "id"
@@ -25,34 +22,9 @@ export type AgendaJob = Pick<
   | "photo_summary"
 >;
 
-/** Obras carry a material; measurements deliberately do not. */
-export function materialNameOf(job: PublicJob | MeasurementJob): string | null {
-  return "material_name" in job ? job.material_name : null;
+export function materialNameOf(job: PublicJob): string | null {
+  return job.material_name;
 }
-
-export type MeasurementStatus = "atrasada" | "agendada" | "marcada";
-
-/** Measurements ignore production stages: only done (marcada) vs date passed (atrasada) vs upcoming. */
-export function measurementStatus(
-  job: Pick<AgendaJob, "due_date" | "stage">,
-): MeasurementStatus {
-  if (job.stage === "concluido") return "marcada";
-  return differenceInCalendarDays(startOfDay(new Date()), dateFromIso(job.due_date)) > 0
-    ? "atrasada"
-    : "agendada";
-}
-
-export const MEASUREMENT_STATUS_BADGE: Record<MeasurementStatus, string> = {
-  atrasada: "border-destructive/50 bg-destructive/15 text-destructive",
-  agendada: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text",
-  marcada: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text",
-};
-
-export const MEASUREMENT_STATUS_LABELS: Record<MeasurementStatus, string> = {
-  atrasada: "Atrasada",
-  agendada: "Agendada",
-  marcada: "Realizada",
-};
 
 type StageOption = { value: ProductionStage; label: string; badge: string; onDark: string };
 

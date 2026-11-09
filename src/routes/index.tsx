@@ -14,7 +14,6 @@ import {
 import { ptBR } from "date-fns/locale";
 import { MonthCalendar } from "@/components/month-calendar";
 import { MonthlyHighlight } from "@/components/monthly-highlight";
-import { MeasurementMapsButton } from "@/components/measurement-maps-button";
 import {
   AlertTriangle,
   Camera,
@@ -23,9 +22,7 @@ import {
   ChevronRight,
   FileText,
   Gem,
-  MapPin,
   MessageCircle,
-  Phone,
   Search,
   ShieldCheck,
   Timer,
@@ -47,15 +44,12 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { dailySummary, summaryWhatsAppLink } from "@/lib/daily-summary";
-import { listPublicMeasurements, listPublicProduction } from "@/lib/public-production.functions";
+import { listPublicProduction } from "@/lib/public-production.functions";
 import {
   dateFromIso,
   isOverdue,
   isStillOpen,
-  MEASUREMENT_STATUS_BADGE,
-  MEASUREMENT_STATUS_LABELS,
   materialNameOf,
-  measurementStatus,
   overdueDays,
   stageTimeRows,
   stageWorkerRows,
@@ -64,7 +58,6 @@ import {
   STAGE_BADGE,
   STAGE_CHIP,
   STAGE_LABELS,
-  type MeasurementJob,
   type ProductionStage,
   type PublicJob,
 } from "@/lib/production";
@@ -72,7 +65,6 @@ import {
 export const Route = createFileRoute("/")({
   loader: async () => ({
     jobs: await listPublicProduction(),
-    measurements: await listPublicMeasurements(),
   }),
   head: () => ({
     meta: [
@@ -93,54 +85,38 @@ export const Route = createFileRoute("/")({
   component: PublicAgenda,
 });
 
-type StageFilter = ProductionStage | "todas" | "atrasadas" | "agendadas" | "marcadas";
-
-/** Formats a stored phone number as a Brazilian WhatsApp link (adds 55 when missing). */
-function whatsappLink(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  const full = digits.length <= 11 ? `55${digits}` : digits;
-  return `https://wa.me/${full}`;
-}
+type StageFilter = ProductionStage | "todas" | "atrasadas";
 
 function PublicAgenda() {
   const initial = Route.useLoaderData();
   const [allJobs, setJobs] = useState<PublicJob[]>(initial.jobs);
-  const [measureJobs, setMeasureJobs] = useState<MeasurementJob[]>(initial.measurements);
-  const [kind, setKind] = useState<"obra" | "rapido" | "medicao">("obra");
-  const isMeasurement = kind === "medicao";
-  const jobs = useMemo<(PublicJob | MeasurementJob)[]>(
+  const [kind, setKind] = useState<"obra" | "rapido">("obra");
+  const jobs = useMemo<PublicJob[]>(
     () =>
-      isMeasurement
-        ? measureJobs
-        : allJobs.filter(
-            (job) =>
-              (job.job_kind === "rapido" || job.job_kind === "medicao" ? job.job_kind : "obra") ===
-              kind,
-          ),
-    [allJobs, isMeasurement, kind, measureJobs],
+      allJobs.filter(
+        (job) => (job.job_kind === "rapido" ? "rapido" : "obra") === kind,
+      ),
+    [allJobs, kind],
   );
   const rapidCount = allJobs.filter((job) => job.job_kind === "rapido" && isStillOpen(job)).length;
-  const measureCount = allJobs.filter((job) => job.job_kind === "medicao" && isStillOpen(job)).length;
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [view, setView] = useState<"lista" | "calendario">("lista");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<StageFilter>("todas");
-  const [photoJob, setPhotoJob] = useState<(PublicJob | MeasurementJob) | null>(null);
-  const [detailJob, setDetailJob] = useState<(PublicJob | MeasurementJob) | null>(null);
+  const [photoJob, setPhotoJob] = useState<PublicJob | null>(null);
+  const [detailJob, setDetailJob] = useState<PublicJob | null>(null);
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
   const [summaryOpen, setSummaryOpen] = useState(false);
   const summary = dailySummary(jobs, kind, new Date());
 
   useEffect(() => {
     async function refresh() {
-      const [jobsResult, measureResult] = await Promise.all([
-        supabase.rpc("list_public_production_jobs_with_material"),
-        supabase.rpc("list_public_measurement_jobs"),
-      ]);
-      if (jobsResult.data) setJobs(jobsResult.data);
-      if (measureResult.data) setMeasureJobs(measureResult.data);
-      if (jobsResult.data || measureResult.data) setUpdatedAt(new Date());
+      const jobsResult = await supabase.rpc("list_public_production_jobs_with_material");
+      if (jobsResult.data) {
+        setJobs(jobsResult.data);
+        setUpdatedAt(new Date());
+      }
     }
     const interval = window.setInterval(() => {
       void refresh();
@@ -194,83 +170,41 @@ function PublicAgenda() {
   const term = search.trim().toLocaleLowerCase("pt-BR");
   const weekJobs = agendaJobs.filter((job) => {
     if (!term) return true;
-    const haystack = [job.client_name, job.work_order, job.description];
-    if ("address" in job) haystack.push(job.address ?? "", job.phone ?? "");
-    else haystack.push(materialNameOf(job) ?? "");
+    const haystack = [job.client_name, job.work_order, job.description, materialNameOf(job) ?? ""];
     return haystack.join(" ").toLocaleLowerCase("pt-BR").includes(term);
   });
   const filtered = weekJobs.filter((job) => {
-    if (stage === "todas") return isMeasurement ? measurementStatus(job) !== "marcada" : true;
-    if (isMeasurement) {
-      const status = measurementStatus(job);
-      if (stage === "atrasadas") return status === "atrasada";
-      if (stage === "marcadas") return status === "marcada";
-      return status === "agendada";
-    }
+    if (stage === "todas") return true;
     return stage === "atrasadas" ? isOverdue(job) : job.stage === stage;
   });
   const overdueJobs = agendaJobs
-    .filter((job) => (isMeasurement ? measurementStatus(job) === "atrasada" : isOverdue(job)))
+    .filter(isOverdue)
     .sort((a, b) => overdueDays(b) - overdueDays(a));
   const activeCount = agendaJobs.filter(isStillOpen).length;
   const overdueCount = overdueJobs.length;
-  const workload = isMeasurement
-    ? (["agendada", "atrasada", "marcada"] as const).map((status) => ({
-        value: status,
-        label: status === "marcada" ? "Realizadas" : status === "agendada" ? "Agendadas" : "Atrasadas",
-        count: agendaJobs.filter((job) => measurementStatus(job) === status).length,
-        badge: MEASUREMENT_STATUS_BADGE[status],
-      }))
-    : stageCounts(agendaJobs);
+  const workload = stageCounts(agendaJobs);
   const hasFilters = Boolean(search.trim()) || stage !== "todas";
 
-  const chips = isMeasurement
-    ? [
-        {
-          value: "todas" as StageFilter,
-          label: "Todas",
-          count: weekJobs.filter((job) => measurementStatus(job) !== "marcada").length,
-          cls: "border-border bg-card text-foreground",
-        },
-        {
-          value: "atrasadas" as StageFilter,
-          label: "Atrasadas",
-          count: weekJobs.filter((job) => measurementStatus(job) === "atrasada").length,
-          cls: "border-destructive/40 bg-destructive/10 text-destructive",
-        },
-        {
-          value: "agendadas" as StageFilter,
-          label: "Agendadas",
-          count: weekJobs.filter((job) => measurementStatus(job) === "agendada").length,
-          cls: "border-stage-instalacao/45 bg-stage-instalacao/20 text-stage-instalacao-text",
-        },
-        {
-          value: "marcadas" as StageFilter,
-          label: "Realizadas",
-          count: weekJobs.filter((job) => measurementStatus(job) === "marcada").length,
-          cls: "border-stage-concluido/40 bg-stage-concluido/15 text-stage-concluido-text",
-        },
-      ]
-    : ([
-        {
-          value: "todas",
-          label: "Todas",
-          count: weekJobs.length,
-          cls: "border-border bg-card text-foreground",
-        },
-        {
-          value: "atrasadas",
-          label: "Atrasadas",
-          count: weekJobs.filter(isOverdue).length,
-          cls: "border-destructive/40 bg-destructive/10 text-destructive",
-        },
-        ...STAGES.map((item) => ({
-          value: item.value as StageFilter,
-          label: item.label,
-          count: weekJobs.filter((job) => job.stage === item.value).length,
-          cls: STAGE_BADGE[item.value],
-        })),
-      ] as { value: StageFilter; label: string; count: number; cls: string }[]);
+  const chips: { value: StageFilter; label: string; count: number; cls: string }[] = [
+    {
+      value: "todas",
+      label: "Todas",
+      count: weekJobs.length,
+      cls: "border-border bg-card text-foreground",
+    },
+    {
+      value: "atrasadas",
+      label: "Atrasadas",
+      count: weekJobs.filter(isOverdue).length,
+      cls: "border-destructive/40 bg-destructive/10 text-destructive",
+    },
+    ...STAGES.map((item) => ({
+      value: item.value as StageFilter,
+      label: item.label,
+      count: weekJobs.filter((job) => job.stage === item.value).length,
+      cls: STAGE_BADGE[item.value],
+    })),
+  ];
 
   function resetFilters() {
     setSearch("");
@@ -282,7 +216,7 @@ function PublicAgenda() {
     resetFilters();
   }
 
-  function openDetails(job: PublicJob | MeasurementJob) {
+  function openDetails(job: PublicJob) {
     setDetailJob(job);
   }
 
@@ -352,7 +286,7 @@ function PublicAgenda() {
 
         <section className="mt-5" aria-label="Resumo de serviços por etapa">
           <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">
-            {isMeasurement ? "Medições" : "Serviços"} {periodLabel}
+            Serviços {periodLabel}
           </h2>
           <dl className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {workload.map((item) => (
@@ -365,7 +299,7 @@ function PublicAgenda() {
         </section>
 
         <div
-          className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-muted/60 p-1.5 shadow-inner sm:inline-flex"
+          className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-muted/60 p-1.5 shadow-inner sm:inline-flex"
           role="group"
           aria-label="Tipo de serviço"
         >
@@ -373,7 +307,6 @@ function PublicAgenda() {
             [
               { value: "obra", label: "Obras" },
               { value: "rapido", label: `Serviços rápidos${rapidCount ? ` (${rapidCount})` : ""}` },
-              { value: "medicao", label: `Medições${measureCount ? ` (${measureCount})` : ""}` },
             ] as const
           ).map((option) => (
             <button
@@ -510,7 +443,7 @@ function PublicAgenda() {
         <div
           className="mb-5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-1.5"
           role="group"
-          aria-label={isMeasurement ? "Filtro rápido de medições" : "Filtro rápido por setor"}
+          aria-label="Filtro rápido por setor"
         >
           {chips.map((chip) => (
             <button
@@ -540,7 +473,6 @@ function PublicAgenda() {
             month={month}
             jobs={filtered}
             onOpen={openDetails}
-            measurement={isMeasurement}
           />
         ) : (
           <section
@@ -548,13 +480,9 @@ function PublicAgenda() {
             aria-label="Agenda semanal"
           >
             <ul className="divide-y divide-border lg:hidden">
-              {filtered.map((job) =>
-                isMeasurement ? (
-                  <MeasurementListItem key={job.id} job={job as MeasurementJob} onOpen={openDetails} />
-                ) : (
-                  <ObraListItem key={job.id} job={job as PublicJob} onOpen={openDetails} />
-                ),
-              )}
+              {filtered.map((job) => (
+                <ObraListItem key={job.id} job={job} onOpen={openDetails} />
+              ))}
               {filtered.length === 0 && (
                 <li className="px-4 py-16 text-center text-muted-foreground">
                   {hasFilters
@@ -568,10 +496,7 @@ function PublicAgenda() {
               <table className="w-full min-w-[950px] border-collapse text-left text-sm">
                 <thead className="bg-muted/70 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    {(isMeasurement
-                      ? ["Entrega", "Cliente", "OS", "O que é", "Início", "Endereço", "Telefone"]
-                      : ["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa", "Equipe"]
-                    ).map(
+                    {["Entrega", "Cliente", "OS", "O que é", "Material", "Início", "Etapa", "Equipe"].map(
                       (label) => (
                         <th
                           key={label}
@@ -587,7 +512,6 @@ function PublicAgenda() {
                 <tbody>
                   {filtered.map((job) => {
                     const late = overdueDays(job);
-                    const measurement = isMeasurement ? (job as MeasurementJob) : null;
                     return (
                       <tr
                         key={job.id}
@@ -624,87 +548,48 @@ function PublicAgenda() {
                         <td className="min-w-48 max-w-80 px-4 py-3 text-muted-foreground">
                           <span className="line-clamp-2">{job.description}</span>
                         </td>
-                        {isMeasurement ? (
-                          <>
-                            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                              {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
-                            </td>
-                            <td className="min-w-40 max-w-64 px-4 py-3">
-                              {measurement?.address ? (
-                                <div className="space-y-2">
-                                  <span className="flex items-start gap-1.5">
-                                  <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                                  <span className="line-clamp-2">{measurement.address}</span>
+                        <td className="min-w-40 max-w-64 px-4 py-3">{materialNameOf(job) || "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                          {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span
+                            className={cn(
+                              STAGE_CHIP,
+                              STAGE_BADGE[job.stage],
+                            )}
+                          >
+                            {STAGE_LABELS[job.stage]}
+                          </span>
+                        </td>
+                        <td className="min-w-40 px-4 py-3 text-muted-foreground">
+                          {stageWorkerRows(job).length > 0 ? (
+                            <ul className="space-y-1">
+                              {stageWorkerRows(job).map((row) => (
+                                <li key={row.stage} className="flex items-center gap-2 text-xs">
+                                  <span
+                                    className={cn(
+                                      "min-w-0",
+                                      STAGE_CHIP,
+                                      STAGE_BADGE[row.stage],
+                                    )}
+                                  >
+                                    {row.label}
                                   </span>
-                                  <MeasurementMapsButton address={measurement.address} />
-                                </div>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3">
-                              {measurement?.phone ? (
-                                <a
-                                  href={whatsappLink(measurement.phone)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  onClick={(event) => event.stopPropagation()}
-                                  className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
-                                >
-                                  <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                                  <span className="whitespace-nowrap">{measurement.phone}</span>
-                                </a>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                          </>
-                        ) : (
-                          <>
-                            <td className="min-w-40 max-w-64 px-4 py-3">{materialNameOf(job) || "—"}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                              {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3">
-                              <span
-                                className={cn(
-                                  STAGE_CHIP,
-                                  STAGE_BADGE[job.stage],
-                                )}
-                              >
-                                {STAGE_LABELS[job.stage]}
-                              </span>
-                            </td>
-                            <td className="min-w-40 px-4 py-3 text-muted-foreground">
-                              {stageWorkerRows(job as PublicJob).length > 0 ? (
-                                <ul className="space-y-1">
-                                  {stageWorkerRows(job as PublicJob).map((row) => (
-                                    <li key={row.stage} className="flex items-center gap-2 text-xs">
-                                      <span
-                                        className={cn(
-                                          "min-w-0",
-                                          STAGE_CHIP,
-                                          STAGE_BADGE[row.stage],
-                                        )}
-                                      >
-                                        {row.label}
-                                      </span>
-                                      <span className="min-w-0">{row.workers}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                          </>
-                        )}
+                                  <span className="min-w-0">{row.workers}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={isMeasurement ? 7 : 8} className="px-4 py-16 text-center text-muted-foreground">
+                      <td colSpan={8} className="px-4 py-16 text-center text-muted-foreground">
                         {hasFilters
                           ? "Nenhum serviço encontrado com esses filtros."
                           : "Nenhuma entrega prevista nesta semana."}
@@ -800,22 +685,16 @@ function PublicAgenda() {
   );
 }
 
-/** How many days late a job is; measurements only count when not marked as done. */
-function jobLate(job: PublicJob | MeasurementJob) {
-  if ("material_name" in job) return overdueDays(job);
-  return measurementStatus(job) === "atrasada" ? overdueDays(job) : 0;
-}
-
 function WorkOrderDetailsDialog({
   job,
   onClose,
   onViewPhoto,
 }: {
-  job: PublicJob | MeasurementJob | null;
+  job: PublicJob | null;
   onClose: () => void;
   onViewPhoto: () => void;
 }) {
-  const late = job ? jobLate(job) : 0;
+  const late = job ? overdueDays(job) : 0;
   const hasPhoto = Boolean(job?.photo_url || job?.photo_back_url);
   return (
     <Dialog open={job !== null} onOpenChange={(open) => !open && onClose()}>
@@ -825,27 +704,17 @@ function WorkOrderDetailsDialog({
             {job ? `OS ${job.work_order} — ${job.client_name}` : "Detalhes da ordem"}
           </DialogTitle>
           <DialogDescription>
-            {job && !("material_name" in job)
-              ? "Medição com endereço e telefone para a equipe ir até o cliente."
-              : "Resumo público da ordem de serviço. Endereço e pagamento ficam disponíveis somente para gestores."}
+            Resumo público da ordem de serviço. Endereço e pagamento ficam disponíveis somente para gestores.
           </DialogDescription>
         </DialogHeader>
         {job && (
           <div className="space-y-5">
-            {job && "material_name" in job && <StageTimeBlock job={job} />}
-            {job && "material_name" in job && <WorkersBlock job={job} />}
+            <StageTimeBlock job={job} />
+            <WorkersBlock job={job} />
             <div className="flex flex-wrap items-center gap-2">
-              {job && !("material_name" in job) ? (
-                <span className={cn(STAGE_CHIP, MEASUREMENT_STATUS_BADGE[measurementStatus(job)])}>
-                  {MEASUREMENT_STATUS_LABELS[measurementStatus(job)]}
-                </span>
-              ) : (
-                job && (
-                  <span className={cn(STAGE_CHIP, STAGE_BADGE[job.stage])}>
-                    {STAGE_LABELS[job.stage]}
-                  </span>
-                )
-              )}
+              <span className={cn(STAGE_CHIP, STAGE_BADGE[job.stage])}>
+                {STAGE_LABELS[job.stage]}
+              </span>
               {late > 0 && (
                 <span className="flex items-center gap-1 text-sm font-bold text-destructive">
                   <AlertTriangle className="size-4" /> Atrasado há {late}{" "}
@@ -858,16 +727,12 @@ function WorkOrderDetailsDialog({
                 <dt className="text-xs font-bold uppercase text-muted-foreground">Cliente</dt>
                 <dd className="mt-1 font-semibold">{job.client_name}</dd>
               </div>
-              {job && "material_name" in job && (
-                <div>
-                  <dt className="text-xs font-bold uppercase text-muted-foreground">Material</dt>
-                  <dd className="mt-1 font-semibold">{job.material_name || "Não definido"}</dd>
-                </div>
-              )}
               <div>
-                <dt className="text-xs font-bold uppercase text-muted-foreground">
-                  {job && !("material_name" in job) ? "Data da medição" : "Entrega"}
-                </dt>
+                <dt className="text-xs font-bold uppercase text-muted-foreground">Material</dt>
+                <dd className="mt-1 font-semibold">{job.material_name || "Não definido"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-bold uppercase text-muted-foreground">Entrega</dt>
                 <dd className="mt-1 font-semibold">
                   {format(dateFromIso(job.due_date), "dd/MM/yyyy")}
                 </dd>
@@ -878,38 +743,9 @@ function WorkOrderDetailsDialog({
                   {format(dateFromIso(job.start_date), "dd/MM/yyyy")}
                 </dd>
               </div>
-              {job && !("material_name" in job) && (
-                <>
-                  <div className="col-span-2">
-                    <dt className="text-xs font-bold uppercase text-muted-foreground">Endereço</dt>
-                    <dd className="mt-1 font-semibold">{job.address || "Não informado"}</dd>
-                    <dd className="mt-2"><MeasurementMapsButton address={job.address} /></dd>
-                  </div>
-                  <div className="col-span-2">
-                    <dt className="text-xs font-bold uppercase text-muted-foreground">Telefone</dt>
-                    <dd className="mt-1 font-semibold">
-                      {job.phone ? (
-                        <a
-                          href={whatsappLink(job.phone)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-primary hover:underline"
-                        >
-                          <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                          {job.phone}
-                        </a>
-                      ) : (
-                        "Não informado"
-                      )}
-                    </dd>
-                  </div>
-                </>
-              )}
             </dl>
             <div className="border-l-4 border-primary bg-muted p-4">
-              <p className="mb-1 text-xs font-bold uppercase text-primary">
-                {job && !("material_name" in job) ? "O que será medido" : "O que será feito"}
-              </p>
+              <p className="mb-1 text-xs font-bold uppercase text-primary">O que será feito</p>
               <p className="text-base leading-relaxed">{job.description}</p>
             </div>
             <Button
@@ -961,7 +797,7 @@ function ObraListItem({
   onOpen,
 }: {
   job: PublicJob;
-  onOpen: (job: PublicJob | MeasurementJob) => void;
+  onOpen: (job: PublicJob) => void;
 }) {
   const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
   const late = overdueDays(job);
@@ -1021,91 +857,6 @@ function ObraListItem({
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs font-semibold text-primary">
-          Toque para ver detalhes da OS {hasPhoto && "e a foto"}
-        </p>
-      </div>
-    </li>
-  );
-}
-
-function MeasurementListItem({
-  job,
-  onOpen,
-}: {
-  job: MeasurementJob;
-  onOpen: (job: PublicJob | MeasurementJob) => void;
-}) {
-  const status = measurementStatus(job);
-  const late = status === "atrasada" ? overdueDays(job) : 0;
-  const hasPhoto = Boolean(job.photo_url || job.photo_back_url);
-  return (
-    <li
-      onClick={() => onOpen(job)}
-      onKeyDown={(event) => event.key === "Enter" && onOpen(job)}
-      role="button"
-      tabIndex={0}
-      className={cn("cursor-pointer active:bg-muted", status === "atrasada" && "bg-destructive/5")}
-    >
-      <div className="flex items-center gap-2 bg-foreground px-4 py-2.5 text-background">
-        <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase tracking-wide">
-          Medição
-        </span>
-        <span className={cn("shrink-0", STAGE_CHIP, MEASUREMENT_STATUS_BADGE[status])}>
-          {MEASUREMENT_STATUS_LABELS[status]}
-        </span>
-      </div>
-      <div className="p-4">
-        <span
-          className={cn(
-            "flex min-w-0 items-center gap-2 text-sm font-bold",
-            status === "atrasada" && "text-destructive",
-          )}
-        >
-          {status === "atrasada" && (
-            <AlertTriangle className="size-4 shrink-0" aria-label="Atrasado" />
-          )}
-          <span className="truncate">Medição {format(dateFromIso(job.due_date), "dd/MM/yyyy")}</span>
-          {late > 0 && (
-            <span className="shrink-0 text-xs font-semibold">
-              há {late} {late === 1 ? "dia" : "dias"}
-            </span>
-          )}
-        </span>
-        <p className="mt-2 truncate text-base font-bold">{job.client_name}</p>
-        <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{job.description}</p>
-        {job.address && (
-          <div className="mt-2 space-y-2">
-            <p className="flex items-start gap-1.5 text-sm text-foreground">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="min-w-0">{job.address}</span>
-            </p>
-            <MeasurementMapsButton address={job.address} />
-          </div>
-        )}
-        {job.phone && (
-          <a
-            href={whatsappLink(job.phone)}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(event) => event.stopPropagation()}
-            className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-          >
-            <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-            {job.phone}
-          </a>
-        )}
-        <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <div className="flex gap-1">
-            <dt className="font-semibold uppercase">OS</dt>
-            <dd className="font-mono">{job.work_order}</dd>
-          </div>
-          <div className="flex gap-1">
-            <dt className="font-semibold uppercase">Início</dt>
-            <dd>{format(dateFromIso(job.start_date), "dd/MM/yyyy")}</dd>
-          </div>
-        </dl>
         <p className="mt-3 text-xs font-semibold text-primary">
           Toque para ver detalhes da OS {hasPhoto && "e a foto"}
         </p>

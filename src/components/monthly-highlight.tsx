@@ -9,15 +9,14 @@ import { cn } from "@/lib/utils";
 
 export function MonthlyHighlight({ jobs, kind }: {
   jobs: ReadonlyArray<Pick<AgendaJob, "due_date" | "stage">>;
-  kind: "obra" | "rapido" | "medicao";
+  kind: "obra" | "rapido";
 }) {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const totals = monthlySummary(jobs, month);
-  const measurement = kind === "medicao";
   const metrics = [
     { label: "OS do mês", value: totals.total, icon: FileText, color: "text-foreground" },
-    { label: measurement ? "Realizadas" : "Concluídas", value: totals.completed, icon: CheckCircle2, color: "text-stage-concluido-text" },
-    { label: measurement ? "Pendentes" : "Em produção", value: totals.active, icon: Timer, color: "text-stage-instalacao-text" },
+    { label: "Concluídas", value: totals.completed, icon: CheckCircle2, color: "text-stage-concluido-text" },
+    { label: "Em produção", value: totals.active, icon: Timer, color: "text-stage-instalacao-text" },
     { label: "Taxa de conclusão", value: `${totals.completionRate}%`, icon: PieChart, color: "text-primary" },
   ];
 
@@ -29,7 +28,7 @@ export function MonthlyHighlight({ jobs, kind }: {
             <CalendarDays className="size-5 text-primary" aria-hidden="true" /> Destaque mensal
           </h2>
           <p className="mt-1 text-xs font-semibold text-muted-foreground">
-            {measurement ? "Medições" : kind === "rapido" ? "Serviços rápidos" : "Obras"}
+            {kind === "rapido" ? "Serviços rápidos" : "Obras"}
           </p>
         </div>
         <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
