@@ -202,7 +202,7 @@ function PublicAgenda() {
       value: item.value as StageFilter,
       label: item.label,
       count: weekJobs.filter((job) => job.stage === item.value).length,
-      cls: STAGE_BADGE[item.value],
+      cls: STAGE_BADGE[item.value] ?? "",
     })),
   ];
 

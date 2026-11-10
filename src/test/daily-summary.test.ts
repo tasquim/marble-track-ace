@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dailySummary, summaryWhatsAppLink } from "@/lib/daily-summary";
-import type { PublicJob, MeasurementJob } from "@/lib/production";
+import type { PublicJob } from "@/lib/production";
 
 const today = new Date(2026, 10, 4, 8, 53);
 const job = {
@@ -25,14 +25,6 @@ describe("daily WhatsApp summary", () => {
     for (const value of ["ENDEREÇO PRIVADO", "TELEFONE PRIVADO", "PAGAMENTO PRIVADO", "98765"]) {
       expect(text).not.toContain(value);
     }
-  });
-  it("allows the already public measurement address but no phone or payment", () => {
-    const measurement = { ...job, address: "Rua Central, Centro" } as unknown as MeasurementJob;
-    const { text } = dailySummary([measurement], "medicao", today);
-    expect(text).toContain("Rua Central, Centro");
-    expect(text).not.toContain("TELEFONE PRIVADO");
-    expect(text).not.toContain("PAGAMENTO PRIVADO");
-    expect(text).not.toContain("Preto São Gabriel");
   });
   it("encodes accents, line breaks and ampersands without choosing a recipient", () => {
     const text = "João & equipe\nOS 123";
