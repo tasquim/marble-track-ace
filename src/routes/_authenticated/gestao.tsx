@@ -13,6 +13,9 @@ import {
   Sparkles,
   Users,
   MessageCircle,
+  LayoutGrid,
+  Wallet,
+  Layers,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,6 +28,7 @@ import { MaterialsEditor } from "@/components/materials-editor";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -425,13 +429,25 @@ function ManagementPage() {
       job.stage === "concluido" &&
       isWithinInterval(new Date(job.updated_at), { start: weekStart, end: weekEnd }),
   );
+  const searchControl = (
+    <div className="relative my-5 max-w-sm">
+      <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        aria-label="Buscar cliente, OS ou serviço"
+        className="pl-9"
+        placeholder="Buscar cliente, OS ou serviço"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-7">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-7">
           <BrandMark />
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
             <Button asChild variant="outline" size="sm">
               <Link to="/">Ver agenda</Link>
@@ -448,33 +464,37 @@ function ManagementPage() {
             <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-primary">
               <ClipboardList className="size-4" /> Gestão da produção
             </p>
-            <h1 className="font-display text-3xl font-extrabold">Serviços cadastrados</h1>
+            <h1 className="font-display text-3xl font-extrabold">Área dos gestores</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Endereços e pagamentos aparecem somente nesta área.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <MaterialsEditor materials={materials} onSaved={loadMaterials} />
             <Button className="h-11" onClick={openNew}>
               <Plus /> Novo serviço
             </Button>
           </div>
         </div>
-        <div className="relative my-6 max-w-sm">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Buscar cliente, OS ou serviço"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <Tabs defaultValue="painel" className="mt-6 min-w-0">
+          <div className="overflow-x-auto pb-2">
+            <TabsList aria-label="Área dos gestores" className="h-12 w-max min-w-full justify-start gap-1 rounded-md sm:min-w-0">
+              <TabsTrigger value="painel" className="h-10 gap-2"><ClipboardList className="size-4" />Painel</TabsTrigger>
+              <TabsTrigger value="oficina" className="h-10 gap-2"><LayoutGrid className="size-4" />Oficina</TabsTrigger>
+              <TabsTrigger value="servicos" className="h-10 gap-2"><Users className="size-4" />Serviços</TabsTrigger>
+              <TabsTrigger value="financeiro" className="h-10 gap-2"><Wallet className="size-4" />Financeiro</TabsTrigger>
+              <TabsTrigger value="materiais" className="h-10 gap-2"><Layers className="size-4" />Materiais</TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="oficina">
         <WorkshopBoard
           jobs={jobs}
           materials={materials}
           updatingId={updatingStageId}
           onAdvance={updateJobStage}
         />
+          </TabsContent>
+          <TabsContent value="painel">
+            {searchControl}
         <section className="mb-6 border border-border bg-card">
           <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -665,7 +685,16 @@ function ManagementPage() {
             </table>
           </div>
         </section>
-        <FinancialEditor jobs={jobs} />
+          </TabsContent>
+          <TabsContent value="financeiro" forceMount className="data-[state=inactive]:hidden">
+            <FinancialEditor jobs={jobs} />
+          </TabsContent>
+          <TabsContent value="materiais" forceMount className="data-[state=inactive]:hidden">
+            <MaterialsEditor materials={materials} onSaved={loadMaterials} inline />
+          </TabsContent>
+          <TabsContent value="servicos">
+            <h2 className="mt-4 font-display text-xl font-extrabold">Serviços cadastrados</h2>
+            {searchControl}
         <div className="overflow-x-auto border border-border bg-card">
           <table className="w-full min-w-[1050px] text-left text-sm">
             <thead className="bg-muted text-xs font-bold uppercase text-muted-foreground">
@@ -751,6 +780,8 @@ function ManagementPage() {
             </tbody>
           </table>
         </div>
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Dialog open={open} onOpenChange={setOpen}>

@@ -7,3 +7,4 @@
 - [x] Add and verify top-of-agenda service counters for the selected category and period.
 - [x] Add and verify monthly highlight with scheduled totals, completed, active and completion rate per category.
 - [x] Remove the Medições feature (tab, measurement jobs, public addresses/phones, maps button) at the user's request.
+- [x] Organize the manager area into tabs and verify existing controls on desktop and mobile.
