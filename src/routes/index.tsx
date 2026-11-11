@@ -230,7 +230,7 @@ function PublicAgenda() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link to="/auth">
+              <Link to="/gestao">
                 <ShieldCheck /> Gestores
               </Link>
             </Button>
@@ -680,7 +680,7 @@ function PublicAgenda() {
               ? `Atualizado às ${format(updatedAt, "HH:mm")} · Dados de pagamento são visíveis somente para gestores.`
               : "Dados de pagamento são visíveis somente para gestores."}
           </span>
-          <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground">
+          <Link to="/gestao" className="flex items-center gap-1.5 hover:text-foreground">
             <ShieldCheck className="size-4" /> Acesso de gestores
           </Link>
         </footer>
