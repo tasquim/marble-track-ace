@@ -106,7 +106,9 @@ function PublicAgenda() {
   const [stage, setStage] = useState<StageFilter>("todas");
   const [photoJob, setPhotoJob] = useState<PublicJob | null>(null);
   const [detailJob, setDetailJob] = useState<PublicJob | null>(null);
-  const [updatedAt, setUpdatedAt] = useState(() => new Date());
+  // null until the first client-side refresh: rendering new Date() during SSR
+  // would hydrate-mismatch because server and browser time zones differ.
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const summary = dailySummary(jobs, kind, new Date());
 
@@ -673,8 +675,10 @@ function PublicAgenda() {
         )}
         <footer className="mb-14 mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" /> Atualizado às{" "}
-            {format(updatedAt, "HH:mm")} · Dados de pagamento são visíveis somente para gestores.
+            <ShieldCheck className="size-4 text-primary" />{" "}
+            {updatedAt
+              ? `Atualizado às ${format(updatedAt, "HH:mm")} · Dados de pagamento são visíveis somente para gestores.`
+              : "Dados de pagamento são visíveis somente para gestores."}
           </span>
           <Link to="/auth" className="flex items-center gap-1.5 hover:text-foreground">
             <ShieldCheck className="size-4" /> Acesso de gestores
