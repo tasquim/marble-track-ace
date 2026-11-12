@@ -48,6 +48,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import {
   isoDate,
@@ -205,6 +206,8 @@ function ManagementPage() {
   const generateFn = useServerFn(generateWorkOrderSummary);
   const extractFn = useServerFn(extractWorkOrderFields);
   const [reading, setReading] = useState(false);
+  const [uncertain, setUncertain] = useState<string[]>([]);
+  const [uncertainConfirmed, setUncertainConfirmed] = useState(false);
 
   async function toDataUrl(file: File) {
     const bitmap = await createImageBitmap(file);
@@ -239,7 +242,9 @@ function ManagementPage() {
         payment_details: f.payment_details, total_amount: f.total_amount, notes: f.notes,
         material_id: material?.id ?? "",
       });
-      toast.success("Campos preenchidos. Confira antes de salvar.", { id: toastId });
+      setUncertain(f.uncertain.map((k) => (k === "material" ? "material_id" : k)));
+      setUncertainConfirmed(false);
+      toast.success(f.uncertain.length ? "Campos preenchidos. Confira os destacados antes de salvar." : "Campos preenchidos. Confira antes de salvar.", { id: toastId });
     } catch {
       toast.error("Falha ao ler a foto.", { id: toastId });
     } finally {
@@ -264,6 +269,8 @@ function ManagementPage() {
   }, []);
 
   function openNew() {
+    setUncertain([]);
+    setUncertainConfirmed(false);
     setPhotoFile(null);
     setPhotoBackFile(null);
     setEditingId(null);
@@ -273,6 +280,7 @@ function ManagementPage() {
     setOpen(true);
   }
   function openEdit(job: ProductionJob) {
+    setUncertain([]);
     setPhotoFile(null);
     setPhotoBackFile(null);
     setEditingId(job.id);
@@ -353,6 +361,10 @@ function ManagementPage() {
 
   async function saveJob(event: FormEvent) {
     event.preventDefault();
+    if (uncertain.length && !uncertainConfirmed) {
+      toast.error("Confirme os campos destacados antes de salvar.");
+      return;
+    }
     setSaving(true);
     const { data: userData } = await supabase.auth.getUser();
     const user = userData.user;
@@ -851,7 +863,7 @@ function ManagementPage() {
             </DialogDescription>
           </DialogHeader>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={saveJob}>
-            <Field label="Cliente" required>
+            <Field label="Cliente" uncertain={uncertain.includes("client_name")} required>
               <Input
                 required
                 maxLength={120}
@@ -859,7 +871,7 @@ function ManagementPage() {
                 onChange={(e) => updateField("client_name", e.target.value)}
               />
             </Field>
-            <Field label="OS" required>
+            <Field label="OS" uncertain={uncertain.includes("work_order")} required>
               <Input
                 required
                 maxLength={30}
@@ -867,7 +879,7 @@ function ManagementPage() {
                 onChange={(e) => updateField("work_order", e.target.value)}
               />
             </Field>
-            <Field label="O que é" required className="sm:col-span-2">
+            <Field label="O que é" uncertain={uncertain.includes("description")} required className="sm:col-span-2">
               <Input
                 required
                 maxLength={300}
@@ -889,7 +901,7 @@ function ManagementPage() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Material">
+            <Field label="Material" uncertain={uncertain.includes("material_id")}>
               <Select
                 value={form.material_id || "none"}
                 onValueChange={(value) => updateField("material_id", value === "none" ? "" : value)}
@@ -918,7 +930,7 @@ function ManagementPage() {
                 onChange={(e) => updateField("start_date", e.target.value)}
               />
             </Field>
-            <Field label="Prazo de entrega" required>
+            <Field label="Prazo de entrega" uncertain={uncertain.includes("due_date")} required>
               <Input
                 required
                 min={form.start_date}
@@ -944,7 +956,7 @@ function ManagementPage() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Vendedor" required>
+            <Field label="Vendedor" uncertain={uncertain.includes("seller")} required>
               <Input
                 required
                 maxLength={100}
@@ -970,21 +982,21 @@ function ManagementPage() {
                 vírgula.
               </p>
             </div>
-            <Field label="Endereço" className="sm:col-span-2">
+            <Field label="Endereço" uncertain={uncertain.includes("address")} className="sm:col-span-2">
               <Input
                 maxLength={300}
                 value={form.address}
                 onChange={(e) => updateField("address", e.target.value)}
               />
             </Field>
-            <Field label="Telefone">
+            <Field label="Telefone" uncertain={uncertain.includes("phone")}>
               <Input
                 maxLength={30}
                 value={form.phone}
                 onChange={(e) => updateField("phone", e.target.value)}
               />
             </Field>
-            <Field label="Valor total">
+            <Field label="Valor total" uncertain={uncertain.includes("total_amount")}>
               <Input
                 inputMode="decimal"
                 placeholder="0,00"
@@ -992,14 +1004,14 @@ function ManagementPage() {
                 onChange={(e) => updateField("total_amount", e.target.value)}
               />
             </Field>
-            <Field label="Forma de pagamento" className="sm:col-span-2">
+            <Field label="Forma de pagamento" uncertain={uncertain.includes("payment_details")} className="sm:col-span-2">
               <Textarea
                 maxLength={500}
                 value={form.payment_details}
                 onChange={(e) => updateField("payment_details", e.target.value)}
               />
             </Field>
-            <Field label="Observações" className="sm:col-span-2">
+            <Field label="Observações" uncertain={uncertain.includes("notes")} className="sm:col-span-2">
               <Textarea
                 maxLength={1000}
                 value={form.notes}
@@ -1083,11 +1095,25 @@ function ManagementPage() {
                 </div>
               </div>
             )}
+            {uncertain.length > 0 && (
+              <label className="flex items-start gap-3 border-l-4 border-destructive bg-destructive/10 p-4 text-sm font-medium sm:col-span-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 accent-destructive"
+                  checked={uncertainConfirmed}
+                  onChange={(e) => setUncertainConfirmed(e.target.checked)}
+                />
+                <span>
+                  A leitura da foto não teve certeza de {uncertain.length} campo(s) destacado(s) em vermelho.
+                  Confirmo que conferi e corrigi esses campos.
+                </span>
+              </label>
+            )}
             <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancelar
               </Button>
-              <Button disabled={saving} type="submit">
+              <Button disabled={saving || (uncertain.length > 0 && !uncertainConfirmed)} type="submit">
                 {saving ? "Salvando..." : "Salvar serviço"}
               </Button>
             </div>
@@ -1173,21 +1199,24 @@ function WorkerAssignments({
 function Field({
   label,
   required,
+  uncertain,
   className,
   children,
 }: {
   label: string;
   required?: boolean;
+  uncertain?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={className}>
+    <div className={cn(className, uncertain && "border-l-4 border-destructive bg-destructive/10 p-2")}>
       <Label className="mb-2 block">
         {label}
         {required && <span className="text-destructive"> *</span>}
       </Label>
       {children}
+      {uncertain && <p className="mt-1 text-xs font-bold text-destructive">Leitura incerta — confira este campo.</p>}
     </div>
   );
 }

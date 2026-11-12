@@ -5,11 +5,13 @@ export type ExtractedWorkOrder = {
   work_order: string; client_name: string; description: string; seller: string;
   due_date: string; job_kind: "obra" | "rapido"; material: string;
   address: string; phone: string; payment_details: string; total_amount: string; notes: string;
+  uncertain: string[];
 };
 
 const PROMPT = `Você lê fotos (frente e verso) de ordens de serviço manuscritas de marmoraria e extrai os dados.
 Responda SOMENTE com um JSON com as chaves: work_order, client_name, description, seller, due_date (AAAA-MM-DD ou ""), job_kind ("obra" para cozinhas/banheiros/escadas/várias peças; "rapido" para soleiras, peitoris, pingadeiras, cortes simples), material (nome da pedra), address, phone, payment_details, total_amount (apenas número com ponto decimal ou ""), notes.
-description: resumo curto das peças e medidas. Campo ilegível ou ausente = "". Não invente.`;
+description: resumo curto das peças e medidas. Campo ilegível ou ausente = "". Não invente.
+Inclua também "uncertain": lista com os nomes das chaves que você não conseguiu ler com segurança (letra difícil, borrado, cortado, ambíguo ou ausente).`;
 
 // Manager-only: reads a handwritten OS photo and returns suggested form fields for review.
 export const extractWorkOrderFields = createServerFn({ method: "POST" })
@@ -44,7 +46,12 @@ export const extractWorkOrderFields = createServerFn({ method: "POST" })
         job_kind: s("job_kind") === "rapido" ? "rapido" : "obra", material: s("material"),
         address: s("address"), phone: s("phone"), payment_details: s("payment_details"),
         total_amount: /^\d+(\.\d+)?$/.test(s("total_amount")) ? s("total_amount") : "", notes: s("notes"),
+        uncertain: [],
       };
+      const keys = Object.keys(fields).filter((k) => k !== "uncertain" && k !== "job_kind");
+      const listed = Array.isArray(raw["uncertain"]) ? raw["uncertain"].filter((k): k is string => typeof k === "string") : [];
+      fields.uncertain = keys.filter((k) => listed.includes(k) || !(fields as Record<string, unknown>)[k]);
+      if (listed.includes("job_kind")) fields.uncertain.push("job_kind");
       return { fields, error: null };
     } catch (error) {
       console.error("extract failed", error);
