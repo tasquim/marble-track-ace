@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { addDays, endOfWeek, format, isWithinInterval, startOfWeek } from "date-fns";
 import {
   ArrowRight,
+  Camera,
   CheckCircle2,
   ClipboardList,
   LogOut,
@@ -20,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { generateWorkOrderSummary } from "@/lib/work-order-summary.functions";
+import { extractWorkOrderFields } from "@/lib/work-order-extract.functions";
 
 import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
 import { FinancialEditor } from "@/components/financial-editor";
@@ -201,6 +203,49 @@ function ManagementPage() {
   const [dashboardWorker, setDashboardWorker] = useState("todos");
   const [updatingStageId, setUpdatingStageId] = useState<string | null>(null);
   const generateFn = useServerFn(generateWorkOrderSummary);
+  const extractFn = useServerFn(extractWorkOrderFields);
+  const [reading, setReading] = useState(false);
+
+  async function toDataUrl(file: File) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  }
+
+  async function createFromPhoto(files: FileList | null) {
+    const list = Array.from(files ?? []).slice(0, 2);
+    if (!list.length) return;
+    setReading(true);
+    const toastId = toast.loading("Lendo a foto da OS...");
+    try {
+      const images = await Promise.all(list.map(toDataUrl));
+      const result = await extractFn({ data: { images } });
+      if (!result.fields) { toast.error(result.error ?? "Falha ao ler a foto.", { id: toastId }); return; }
+      const f = result.fields;
+      const material = f.material ? materials.find((m) => m.name.toLowerCase().includes(f.material.toLowerCase()) || f.material.toLowerCase().includes(m.name.toLowerCase())) : undefined;
+      const base = emptyForm();
+      openNew();
+      setPhotoFile(list[0] ?? null);
+      setPhotoBackFile(list[1] ?? null);
+      setForm({
+        ...base,
+        work_order: f.work_order, client_name: f.client_name, seller: f.seller, job_kind: f.job_kind,
+        description: f.description || (f.material && !material ? `Material: ${f.material}` : ""),
+        due_date: f.due_date || base.due_date, address: f.address, phone: f.phone,
+        payment_details: f.payment_details, total_amount: f.total_amount, notes: f.notes,
+        material_id: material?.id ?? "",
+      });
+      toast.success("Campos preenchidos. Confira antes de salvar.", { id: toastId });
+    } catch {
+      toast.error("Falha ao ler a foto.", { id: toastId });
+    } finally {
+      setReading(false);
+    }
+  }
 
   async function loadJobs() {
     const { data, error } = await supabase.from("production_jobs").select("*").order("due_date");
@@ -472,6 +517,19 @@ function ManagementPage() {
           <div className="flex flex-wrap gap-2">
             <Button className="h-11" onClick={openNew}>
               <Plus /> Novo serviço
+            </Button>
+            <Button asChild variant="outline" className="h-11" disabled={reading}>
+              <label className="cursor-pointer">
+                <Camera /> {reading ? "Lendo OS..." : "Cadastrar por foto da OS"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  disabled={reading}
+                  onChange={(e) => { void createFromPhoto(e.target.files); e.target.value = ""; }}
+                />
+              </label>
             </Button>
           </div>
         </div>
