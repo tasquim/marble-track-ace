@@ -182,3 +182,17 @@ export function stageTimeRows(job: StageTimestampsJob): StageTimeRow[] {
       duration: row.startedAt && row.finishedAt ? formatDuration(row.startedAt, row.finishedAt) : null,
     }));
 }
+
+export const DELIVERY_BUSINESS_DAYS = 20;
+
+/** Delivery date = start date + 20 business days (Mon–Fri). */
+export function deliveryDate(startIso: string, businessDays = DELIVERY_BUSINESS_DAYS) {
+  const d = dateFromIso(startIso);
+  let left = businessDays;
+  while (left > 0) {
+    d.setDate(d.getDate() + 1);
+    const w = d.getDay();
+    if (w !== 0 && w !== 6) left--;
+  }
+  return isoDate(d);
+}

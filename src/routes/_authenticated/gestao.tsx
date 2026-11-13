@@ -56,6 +56,7 @@ import {
   STAGES,
   STAGE_BADGE,
   STAGE_LABELS,
+  deliveryDate,
   type Material,
   type ProductionJob,
   type ProductionStage,
@@ -167,7 +168,7 @@ const emptyForm = (): JobForm => {
     description: "",
     seller: "",
     start_date: today,
-    due_date: today,
+    due_date: deliveryDate(today),
     stage: "aguardando",
     address: "",
     payment_details: "",
@@ -238,11 +239,11 @@ function ManagementPage() {
         ...base,
         work_order: f.work_order, client_name: f.client_name, seller: f.seller, job_kind: f.job_kind,
         description: f.description || (f.material && !material ? `Material: ${f.material}` : ""),
-        due_date: f.due_date || base.due_date, address: f.address, phone: f.phone,
+        due_date: base.due_date, address: f.address, phone: f.phone,
         payment_details: f.payment_details, total_amount: f.total_amount, notes: f.notes,
         material_id: material?.id ?? "",
       });
-      setUncertain(f.uncertain.map((k) => (k === "material" ? "material_id" : k)));
+      setUncertain(f.uncertain.filter((k) => k !== "due_date").map((k) => (k === "material" ? "material_id" : k)));
       setUncertainConfirmed(false);
       toast.success(f.uncertain.length ? "Campos preenchidos. Confira os destacados antes de salvar." : "Campos preenchidos. Confira antes de salvar.", { id: toastId });
     } catch {
@@ -946,7 +947,7 @@ function ManagementPage() {
                 required
                 type="date"
                 value={form.start_date}
-                onChange={(e) => updateField("start_date", e.target.value)}
+                onChange={(e) => { const v = e.target.value; updateField("start_date", v); if (v && !editingId) updateField("due_date", deliveryDate(v)); }}
               />
             </Field>
             <Field label="Prazo de entrega" uncertain={uncertain.includes("due_date")} required>
