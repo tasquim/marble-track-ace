@@ -9,3 +9,4 @@
 - [x] Remove the Medições feature (tab, measurement jobs, public addresses/phones, maps button) at the user's request.
 - [x] Organize the manager area into tabs and verify existing controls on desktop and mobile.
 - [x] Create a service from a photo of a handwritten OS (AI fills the form for manager review).
+- [x] Improve OS photo reading with material catalog and marble-shop abbreviations; measures/values always need confirmation.

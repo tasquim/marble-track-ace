@@ -229,7 +229,7 @@ function ManagementPage() {
       const result = await extractFn({ data: { images } });
       if (!result.fields) { toast.error(result.error ?? "Falha ao ler a foto.", { id: toastId }); return; }
       const f = result.fields;
-      const material = f.material ? materials.find((m) => m.name.toLowerCase().includes(f.material.toLowerCase()) || f.material.toLowerCase().includes(m.name.toLowerCase())) : undefined;
+      const material = f.material ? materials.find((m) => m.name.toLowerCase() === f.material.toLowerCase()) ?? materials.find((m) => m.name.toLowerCase().includes(f.material.toLowerCase()) || f.material.toLowerCase().includes(m.name.toLowerCase())) : undefined;
       const base = emptyForm();
       openNew();
       setPhotoFile(list[0] ?? null);
