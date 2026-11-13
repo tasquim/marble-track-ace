@@ -359,8 +359,17 @@ function ManagementPage() {
     await loadJobs();
   }
 
+  const normalizeOs = (v: string) => v.trim().toLowerCase().replace(/^os\s*/, "").replace(/^0+/, "");
+  const duplicateJob = form.work_order.trim()
+    ? jobs.find((j) => j.id !== editingId && normalizeOs(j.work_order) === normalizeOs(form.work_order))
+    : undefined;
+
   async function saveJob(event: FormEvent) {
     event.preventDefault();
+    if (duplicateJob) {
+      toast.error(`A OS ${duplicateJob.work_order} já está cadastrada. Abra o serviço existente para não duplicar.`);
+      return;
+    }
     if (uncertain.length && !uncertainConfirmed) {
       toast.error("Confirme os campos destacados antes de salvar.");
       return;
@@ -878,6 +887,16 @@ function ManagementPage() {
                 value={form.work_order}
                 onChange={(e) => updateField("work_order", e.target.value)}
               />
+              {duplicateJob && (
+                <div role="alert" className="mt-2 space-y-2 border-l-4 border-destructive bg-destructive/10 p-3 text-sm">
+                  <p className="font-medium">
+                    A OS {duplicateJob.work_order} já está cadastrada para {duplicateJob.client_name} ({STAGE_LABELS[duplicateJob.stage]}).
+                  </p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => openEdit(duplicateJob)}>
+                    Abrir serviço existente
+                  </Button>
+                </div>
+              )}
             </Field>
             <Field label="O que é" uncertain={uncertain.includes("description")} required className="sm:col-span-2">
               <Input
@@ -1113,7 +1132,7 @@ function ManagementPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancelar
               </Button>
-              <Button disabled={saving || (uncertain.length > 0 && !uncertainConfirmed)} type="submit">
+              <Button disabled={saving || Boolean(duplicateJob) || (uncertain.length > 0 && !uncertainConfirmed)} type="submit">
                 {saving ? "Salvando..." : "Salvar serviço"}
               </Button>
             </div>
