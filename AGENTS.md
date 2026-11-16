@@ -14,6 +14,7 @@
 - Materials are a manager-only catalog referenced by production jobs; public reads join only the material name through the limited RPC to preserve privacy and reflect catalog edits.
 - Public SSR production reads use a server publishable client inside a server function so browser session storage never participates in server reads.
 - Build daily, Monday–Sunday weekly and calendar-month WhatsApp summaries from an explicit public-field allowlist for the selected category and reference date, independent of agenda filters, to prevent sharing private fields.
+- Keep WhatsApp preview edits in local drafts keyed by category, period and calendar range; send the displayed draft so refreshes and period switches do not overwrite manual changes.
 - Reuse the measurement Maps control across list, calendar and details; build destinations only from the measurement address to keep navigation consistent and avoid empty searches.
 - Calculate monthly highlights from category-wide public jobs by scheduled delivery month, independently of agenda filters; report completion rate rather than punctuality because completion dates are not available for every category.
 - Organize manager sections with shared accessible tabs on the existing authenticated page; keep service state shared and financial/material panels mounted so switching tabs preserves edits and filters.

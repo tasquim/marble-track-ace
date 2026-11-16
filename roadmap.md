@@ -13,3 +13,4 @@
 - [x] Default delivery date = start + 20 business days.
 - [x] Exclude Brazilian national holidays from delivery deadlines and verify manual overrides remain available.
 - [x] Unify daily, weekly and monthly WhatsApp summaries with reference-date selection and verify sharing.
+- [ ] Add editable WhatsApp previews and verify draft preservation and edited-message sharing.

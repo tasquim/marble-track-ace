@@ -51,4 +51,13 @@ describe("daily WhatsApp summary", () => {
     expect(url.searchParams.get("text")).toBe(text);
     expect(url.pathname).toBe("/");
   });
+  it("sends the edited preview rather than the original summary for each period", () => {
+    for (const period of ["diario", "semanal", "mensal"] as const) {
+      const original = productionSummary([job], "obra", today, period).text;
+      const edited = original.replace("Soleira", "Soleira revisada") + "\nEquipe: conferir acabamento";
+      const sent = new URL(summaryWhatsAppLink(edited)).searchParams.get("text");
+      expect(sent).toBe(edited);
+      expect(sent).not.toBe(original);
+    }
+  });
 });

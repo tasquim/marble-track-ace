@@ -41,6 +41,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -115,6 +116,9 @@ function PublicAgenda() {
   const [summaryPeriod, setSummaryPeriod] = useState<SummaryPeriod>("diario");
   const [summaryDate, setSummaryDate] = useState("");
   const summary = productionSummary(jobs, kind, summaryDate ? dateFromIso(summaryDate) : new Date(), summaryPeriod);
+  const [summaryDrafts, setSummaryDrafts] = useState<Record<string, string>>({});
+  const summaryKey = `${kind}:${summaryPeriod}:${summary.rangeLabel}`;
+  const summaryText = summaryDrafts[summaryKey] ?? summary.text;
 
   useEffect(() => {
     async function refresh() {
@@ -634,12 +638,21 @@ function PublicAgenda() {
                 if (event.target.value) setSummaryDate(event.target.value);
               }} />
             </div>
-            <p className="whitespace-pre-wrap break-words border-l-4 border-primary bg-muted p-4 text-sm leading-relaxed">
-              {summary.text}
-            </p>
-            {summary.count > 0 ? (
+            <div className="space-y-2">
+              <label htmlFor="summary-message" className="text-sm font-medium">Mensagem</label>
+              <Textarea
+                id="summary-message"
+                className="h-72 resize-y border-l-4 border-l-primary bg-muted p-4 text-sm leading-relaxed"
+                value={summaryText}
+                onChange={(event) => {
+                  const text = event.target.value;
+                  setSummaryDrafts((drafts) => ({ ...drafts, [summaryKey]: text }));
+                }}
+              />
+            </div>
+            {summary.count > 0 && summaryText.trim() ? (
               <Button asChild className="h-11 w-full text-sm font-bold sm:text-base">
-                <a href={summaryWhatsAppLink(summary.text)} target="_blank" rel="noopener noreferrer">
+                <a href={summaryWhatsAppLink(summaryText)} target="_blank" rel="noopener noreferrer">
                   <MessageCircle /> Enviar no WhatsApp
                 </a>
               </Button>
