@@ -41,12 +41,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { dailySummary, summaryWhatsAppLink } from "@/lib/daily-summary";
+import { productionSummary, summaryWhatsAppLink, type SummaryPeriod } from "@/lib/daily-summary";
 import { listPublicProduction } from "@/lib/public-production.functions";
 import {
   dateFromIso,
+  isoDate,
   isOverdue,
   isStillOpen,
   materialNameOf,
@@ -110,7 +112,9 @@ function PublicAgenda() {
   // would hydrate-mismatch because server and browser time zones differ.
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const summary = dailySummary(jobs, kind, new Date());
+  const [summaryPeriod, setSummaryPeriod] = useState<SummaryPeriod>("diario");
+  const [summaryDate, setSummaryDate] = useState("");
+  const summary = productionSummary(jobs, kind, summaryDate ? dateFromIso(summaryDate) : new Date(), summaryPeriod);
 
   useEffect(() => {
     async function refresh() {
@@ -407,9 +411,12 @@ function PublicAgenda() {
             <Button
               variant="outline"
               className="h-11 rounded-full px-4 text-sm font-bold sm:text-base"
-              onClick={() => setSummaryOpen(true)}
+              onClick={() => {
+                if (!summaryDate) setSummaryDate(isoDate(new Date()));
+                setSummaryOpen(true);
+              }}
             >
-              <MessageCircle /> Resumo do dia
+              <MessageCircle /> Resumos WhatsApp
             </Button>
             <div className="relative min-w-0 sm:w-72">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -607,11 +614,26 @@ function PublicAgenda() {
         <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
             <DialogHeader>
-              <DialogTitle>Resumo do dia · {format(new Date(), "dd/MM")}</DialogTitle>
+              <DialogTitle>Resumos WhatsApp · {kind === "obra" ? "Obras" : "Serviços rápidos"}</DialogTitle>
               <DialogDescription>
-                {summary.count} {summary.count === 1 ? "serviço pendente previsto para hoje" : "serviços pendentes previstos para hoje"}
+                {summary.rangeLabel} · {summary.count} {summary.count === 1 ? "serviço pendente" : "serviços pendentes"}
               </DialogDescription>
             </DialogHeader>
+            <Tabs value={summaryPeriod} onValueChange={(value) => {
+              if (value === "diario" || value === "semanal" || value === "mensal") setSummaryPeriod(value);
+            }}>
+              <TabsList className="grid w-full grid-cols-3" aria-label="Período do resumo">
+                <TabsTrigger value="diario">Diário</TabsTrigger>
+                <TabsTrigger value="semanal">Semanal</TabsTrigger>
+                <TabsTrigger value="mensal">Mensal</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <div className="space-y-2">
+              <label htmlFor="summary-date" className="text-sm font-medium">Data de referência</label>
+              <Input id="summary-date" type="date" value={summaryDate} onChange={(event) => {
+                if (event.target.value) setSummaryDate(event.target.value);
+              }} />
+            </div>
             <p className="whitespace-pre-wrap break-words border-l-4 border-primary bg-muted p-4 text-sm leading-relaxed">
               {summary.text}
             </p>
