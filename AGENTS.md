@@ -17,3 +17,4 @@
 - Reuse the measurement Maps control across list, calendar and details; build destinations only from the measurement address to keep navigation consistent and avoid empty searches.
 - Calculate monthly highlights from category-wide public jobs by scheduled delivery month, independently of agenda filters; report completion rate rather than punctuality because completion dates are not available for every category.
 - Organize manager sections with shared accessible tabs on the existing authenticated page; keep service state shared and financial/material panels mounted so switching tabs preserves edits and filters.
+- Keep national-holiday detection in a browser-safe calendar helper used by deliveryDate, so manual and photo registration share the same calculation without network dependencies.

@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import { differenceInCalendarDays, startOfDay } from "date-fns";
+import { isBrazilianNationalHoliday } from "@/lib/brazilian-holidays";
 
 export type ProductionStage = Database["public"]["Enums"]["production_stage"];
 export type PublicJob =
@@ -185,14 +186,14 @@ export function stageTimeRows(job: StageTimestampsJob): StageTimeRow[] {
 
 export const DELIVERY_BUSINESS_DAYS = 20;
 
-/** Delivery date = start date + 20 business days (Mon–Fri). */
+/** Delivery date = start + 20 weekdays, excluding Brazilian national holidays. */
 export function deliveryDate(startIso: string, businessDays = DELIVERY_BUSINESS_DAYS) {
   const d = dateFromIso(startIso);
   let left = businessDays;
   while (left > 0) {
     d.setDate(d.getDate() + 1);
     const w = d.getDay();
-    if (w !== 0 && w !== 6) left--;
+    if (w !== 0 && w !== 6 && !isBrazilianNationalHoliday(d)) left--;
   }
   return isoDate(d);
 }

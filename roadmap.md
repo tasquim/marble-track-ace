@@ -11,3 +11,4 @@
 - [x] Create a service from a photo of a handwritten OS (AI fills the form for manager review).
 - [x] Improve OS photo reading with material catalog and marble-shop abbreviations; measures/values always need confirmation.
 - [x] Default delivery date = start + 20 business days.
+- [x] Exclude Brazilian national holidays from delivery deadlines and verify manual overrides remain available.
