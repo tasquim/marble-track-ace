@@ -66,19 +66,28 @@ export type Database = {
       }
       materials: {
         Row: {
+          color: string
           created_at: string
           id: string
           name: string
+          price_per_m2: number
+          texture: string
         }
         Insert: {
+          color?: string
           created_at?: string
           id?: string
           name: string
+          price_per_m2?: number
+          texture?: string
         }
         Update: {
+          color?: string
           created_at?: string
           id?: string
           name?: string
+          price_per_m2?: number
+          texture?: string
         }
         Relationships: []
       }
@@ -188,6 +197,92 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "production_jobs_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_extras: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          name: string
+          price: number
+          unit: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+          price?: number
+          unit?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+          price?: number
+          unit?: string
+        }
+        Relationships: []
+      }
+      quotes: {
+        Row: {
+          area_m2: number
+          breakdown: Json
+          client_name: string
+          created_at: string
+          created_by: string
+          id: string
+          material_id: string | null
+          model_id: string
+          notes: string | null
+          params: Json
+          phone: string | null
+          status: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          area_m2?: number
+          breakdown?: Json
+          client_name: string
+          created_at?: string
+          created_by: string
+          id?: string
+          material_id?: string | null
+          model_id: string
+          notes?: string | null
+          params?: Json
+          phone?: string | null
+          status?: string
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          area_m2?: number
+          breakdown?: Json
+          client_name?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          material_id?: string | null
+          model_id?: string
+          notes?: string | null
+          params?: Json
+          phone?: string | null
+          status?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_material_id_fkey"
             columns: ["material_id"]
             isOneToOne: false
             referencedRelation: "materials"

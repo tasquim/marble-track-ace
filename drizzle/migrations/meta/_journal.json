@@ -113,6 +113,13 @@
       "when": 1793706046987,
       "tag": "0015_list_public_measurement_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795433784308,
+      "tag": "0016_quotes_3d",
+      "breakpoints": true
     }
   ]
 }
