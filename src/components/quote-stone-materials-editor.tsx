@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { normalizeStoneType, QuoteStoneMaterial, stonePhotoCredit, STONE_TYPE_OPTIONS, type StoneType } from "@/lib/stone-catalog";
+import { normalizeStoneType, stonePhotoCredit, STONE_TYPE_OPTIONS, type QuoteStoneMaterial, type StoneType } from "@/lib/stone-catalog";
 
 export function QuoteStoneMaterialsEditor({
   materials,
