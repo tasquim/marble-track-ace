@@ -293,12 +293,14 @@ function CounterModel({
   params,
   color,
   onAccessoryPositionChange,
+  onAccessorySizeChange,
   onAccessoryDragStateChange,
 }: {
   model: QuoteModel;
   params: QuoteParams;
   color: string;
   onAccessoryPositionChange: (kind: AccessoryKind, x: number, z: number) => void;
+  onAccessorySizeChange: (kind: AccessoryKind, width: number, depth: number) => void;
   onAccessoryDragStateChange: (dragging: boolean) => void;
 }) {
   const isL = model.shape === "L";
