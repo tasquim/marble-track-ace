@@ -102,7 +102,9 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
     }
   }
 
-  if (!editingProject) return <QuoteProjectLibrary onSelect={(selected) => { setModel(selected); setParams(selected.defaults); setCategory(selected.category); setEditingProject(true); }} />;\n\n  return <div className="space-y-5">
+  if (!editingProject) return <QuoteProjectLibrary onSelect={(selected) => { setModel(selected); setParams(selected.defaults); setCategory(selected.category); setEditingProject(true); }} />;
+
+  return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><Button type="button" variant="outline" size="sm" className="mb-3" onClick={() => setEditingProject(false)}><ArrowLeft className="mr-2 size-4" /> Biblioteca de projetos</Button><h2 className="text-2xl font-bold">Configurar projeto</h2><p className="text-sm text-muted-foreground">{model.name} · ajuste medidas, material e componentes.</p></div>
       <div className="flex items-center gap-2 text-sm text-muted-foreground"><Rotate3D className="size-4"/> Arraste para girar · scroll para zoom</div>
