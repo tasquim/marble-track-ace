@@ -568,7 +568,7 @@ function ManagementPage() {
               <TabsTrigger value="orcamentos" className="h-10 gap-2"><Box className="size-4" />Orçamentos 3D</TabsTrigger>
             </TabsList>
           </div>
-          <TabsContent value="orcamentos"><Quote3DModule materials={materials} /></TabsContent>
+          <TabsContent value="orcamentos"><Quote3DModule /></TabsContent>
           <TabsContent value="oficina">
         <WorkshopBoard
           jobs={jobs}
