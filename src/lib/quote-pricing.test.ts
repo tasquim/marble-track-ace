@@ -76,8 +76,10 @@ describe("3D countertop footprints", () => {
 describe("3D sink and cooktop configuration", () => {
   it("keeps the standard sink and cooktop positions separated on a wide counter", () => {
     const layout = getAccessoryLayout({
+      shape: "reta",
       length: 180,
       depth: 60,
+      returnLength: 0,
       sinkEnabled: true,
       sinkWidth: 40,
       sinkDepth: 32,
@@ -95,8 +97,10 @@ describe("3D sink and cooktop configuration", () => {
 
   it("detects when the sink and cooktop overlap", () => {
     const layout = getAccessoryLayout({
+      shape: "reta",
       length: 180,
       depth: 60,
+      returnLength: 0,
       sinkEnabled: true,
       sinkWidth: 40,
       sinkDepth: 32,
@@ -113,8 +117,10 @@ describe("3D sink and cooktop configuration", () => {
 
   it("clamps an accessory to the available front deck", () => {
     const layout = getAccessoryLayout({
+      shape: "reta",
       length: 90,
       depth: 50,
+      returnLength: 0,
       sinkEnabled: true,
       sinkWidth: 40,
       sinkDepth: 32,
@@ -154,5 +160,75 @@ describe("3D sink and cooktop configuration", () => {
       [{ code: "cuba_apoio", name: "Cuba de apoio", unit: "un", price: 320 }],
     );
     expect(result.lines.some((line) => line.label === "Cuba de apoio" && line.total === 320)).toBe(true);
+  });
+});
+
+
+describe("accessory placement follows the countertop footprint", () => {
+  it("keeps every catalog model's default accessories inside its own footprint", () => {
+    for (const model of QUOTE_MODELS) {
+      const params = model.defaults;
+      const layout = getAccessoryLayout({
+        shape: model.shape,
+        length: params.length,
+        depth: params.depth,
+        returnLength: params.returnLength,
+        sinkEnabled: params.sink !== "none",
+        sinkWidth: params.sinkWidth,
+        sinkDepth: params.sinkDepth,
+        sinkOffsetX: params.sinkOffsetX,
+        sinkOffsetZ: params.sinkOffsetZ,
+        cooktopEnabled: params.cooktop !== "none",
+        cooktopWidth: params.cooktopWidth,
+        cooktopDepth: params.cooktopDepth,
+        cooktopOffsetX: params.cooktopOffsetX,
+        cooktopOffsetZ: params.cooktopOffsetZ,
+      });
+      expect(layout.isValid, model.id).toBe(true);
+    }
+  });
+
+  it("allows an accessory on an L or U return when it stays inside the stone", () => {
+    for (const shape of ["L", "U"] as const) {
+      const layout = getAccessoryLayout({
+        shape,
+        length: shape === "L" ? 220 : 240,
+        depth: 60,
+        returnLength: 160,
+        sinkEnabled: true,
+        sinkWidth: 40,
+        sinkDepth: 32,
+        sinkOffsetX: -90,
+        sinkOffsetZ: -80,
+        cooktopEnabled: false,
+        cooktopWidth: 60,
+        cooktopDepth: 52,
+        cooktopOffsetX: 40,
+        cooktopOffsetZ: 0,
+      });
+      expect(layout.sinkFits, shape).toBe(true);
+      expect(layout.isValid, shape).toBe(true);
+    }
+  });
+
+  it("rejects an accessory placed in the open center of a U countertop", () => {
+    const layout = getAccessoryLayout({
+      shape: "U",
+      length: 240,
+      depth: 60,
+      returnLength: 160,
+      sinkEnabled: true,
+      sinkWidth: 40,
+      sinkDepth: 32,
+      sinkOffsetX: 0,
+      sinkOffsetZ: -80,
+      cooktopEnabled: false,
+      cooktopWidth: 60,
+      cooktopDepth: 52,
+      cooktopOffsetX: 40,
+      cooktopOffsetZ: 0,
+    });
+    expect(layout.fitsFootprint).toBe(false);
+    expect(layout.isValid).toBe(false);
   });
 });
