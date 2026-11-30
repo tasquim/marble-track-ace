@@ -36,7 +36,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
     {backsplashHeight > 0 && <StonePiece position={[0, thickness / 2 + backsplashHeight / 2, -depth / 2 + 0.015]} size={[width, backsplashHeight, 0.03]} color={color}/>}
     {skirtHeight > 0 && <StonePiece position={[0, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.02]} size={[width, skirtHeight, 0.04]} color={color}/>}
     {params.sink !== "none" && <group position={[0, thickness / 2 + 0.012, 0]}>
-      <mesh position={[0, -0.035, 0]}><boxGeometry args={[sinkSize[0], 0.07, sinkSize[1]}/><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
+      <mesh position={[0, -0.035, 0]}><boxGeometry args={[sinkSize[0], 0.07, sinkSize[1]]}/><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
       <mesh position={[0, 0.01, 0]}><boxGeometry args={[sinkSize[0] + 0.04, 0.02, sinkSize[1] + 0.04]}/><meshStandardMaterial color="#c5cbd1" metalness={0.65} roughness={0.25}/></mesh>
     </group>}
   </group>;
@@ -75,15 +75,29 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   async function saveDraft() {
     if (!client.trim() || !materialId) { toast.error("Informe o cliente e selecione uma pedra."); return; }
     setSaving(true);
-    const { data: userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("quotes").insert({
-      client_name: client.trim(), phone: phone.trim() || null, model_id: model.id,
-      params, material_id: materialId, area_m2: pricing.area, total: pricing.total,
-      breakdown: pricing.lines, status: "rascunho", created_by: userData.user?.id,
-    });
-    setSaving(false);
-    if (error) toast.error("Não foi possível salvar. Confirme se a migração de orçamento 3D foi aplicada.");
-    else toast.success("Orçamento salvo como rascunho.");
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        toast.error("Sua sessão expirou. Faça login novamente.");
+        return;
+      }
+      const { error } = await supabase.from("quotes").insert({
+        client_name: client.trim(), phone: phone.trim() || null, model_id: model.id,
+        params, material_id: materialId, area_m2: pricing.area, total: pricing.total,
+        breakdown: pricing.lines, status: "rascunho", created_by: userData.user.id,
+      });
+      if (error) {
+        console.error("Erro ao salvar orçamento 3D:", error);
+        toast.error("Não foi possível salvar o orçamento. Verifique a migração e as permissões do banco.");
+      } else {
+        toast.success("Orçamento salvo como rascunho.");
+      }
+    } catch (error) {
+      console.error("Erro inesperado ao salvar orçamento 3D:", error);
+      toast.error("Ocorreu um erro inesperado ao salvar.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return <div className="space-y-5">
@@ -116,11 +130,11 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
           <div className="space-y-1"><Label>Cuba</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={params.sink} onChange={(event) => updateParam("sink", event.target.value as QuoteParams["sink"])}><option value="none">Sem cuba</option><option value="sobrepor">Cuba / recorte</option><option value="esculpida">Cuba esculpida</option><option value="apoio">Cuba de apoio</option></select></div>
           <div className="space-y-1"><Label>Furos para torneira</Label><Input type="number" min="0" value={params.faucetHoles} onChange={(event) => updateParam("faucetHoles", Math.max(0, Number(event.target.value) || 0))}/></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={params.miter45} onChange={(event) => updateParam("miter45", event.target.checked)}/> Acabamento 45°</label>
-          <div className="col-span-2 space-y-1"><Label>Material</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={materialId} onChange={(event) => setMaterialId(event.target.value)}>{materials.map((material) => <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>)}</select></div>
+          <div className="col-span-2 space-y-1"><Label>Material</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={materialId} onChange={(event) => setMaterialId(event.target.value)} disabled={!materials.length}><option value="" disabled>{materials.length ? "Selecione uma pedra" : "Nenhum material cadastrado"}</option>{materials.map((material) => <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>)}</select>{!materials.length && <p className="text-xs text-destructive">Cadastre materiais na aba Materiais para gerar orçamentos.</p>}</div>
         </div>
         <div className="rounded-lg bg-muted p-3"><div className="flex justify-between text-sm"><span>Área estimada</span><strong>{pricing.area.toFixed(2)} m²</strong></div>{pricing.lines.map((line, index) => <div key={index} className="flex justify-between gap-2 py-1 text-sm"><span>{line.label}</span><span>R$ {line.total.toFixed(2)}</span></div>)}<div className="mt-2 flex justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span>R$ {pricing.total.toFixed(2)}</span></div></div>
         <div className="space-y-2"><Label>Cliente</Label><Input value={client} onChange={(event) => setClient(event.target.value)} placeholder="Nome do cliente"/><Label>Telefone (opcional)</Label><Input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="WhatsApp"/></div>
-        <Button className="w-full" onClick={() => void saveDraft()} disabled={saving}>{saving ? "Salvando..." : "Salvar orçamento (rascunho)"}</Button>
+        <Button className="w-full" onClick={() => void saveDraft()} disabled={saving || !materials.length || !materialId || !client.trim()}>{saving ? "Salvando..." : "Salvar orçamento (rascunho)"}</Button>
       </section>
     </div>
   </div>;
