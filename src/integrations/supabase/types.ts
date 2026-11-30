@@ -70,7 +70,10 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          photo_source: string | null
+          photo_url: string | null
           price_per_m2: number
+          stone_type: string
           texture: string
         }
         Insert: {
@@ -78,7 +81,10 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          photo_source?: string | null
+          photo_url?: string | null
           price_per_m2?: number
+          stone_type?: string
           texture?: string
         }
         Update: {
@@ -86,7 +92,10 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          photo_source?: string | null
+          photo_url?: string | null
           price_per_m2?: number
+          stone_type?: string
           texture?: string
         }
         Relationships: []
