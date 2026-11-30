@@ -70,10 +70,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
-          photo_source: string | null
-          photo_url: string | null
           price_per_m2: number
-          stone_type: string
           texture: string
         }
         Insert: {
@@ -81,10 +78,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
-          photo_source?: string | null
-          photo_url?: string | null
           price_per_m2?: number
-          stone_type?: string
           texture?: string
         }
         Update: {
@@ -92,11 +86,38 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          price_per_m2?: number
+          texture?: string
+        }
+        Relationships: []
+      }
+      quote_stone_materials: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          photo_source: string | null
+          photo_url: string | null
+          price_per_m2: number
+          stone_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
           photo_source?: string | null
           photo_url?: string | null
           price_per_m2?: number
           stone_type?: string
-          texture?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          photo_source?: string | null
+          photo_url?: string | null
+          price_per_m2?: number
+          stone_type?: string
         }
         Relationships: []
       }
@@ -249,6 +270,7 @@ export type Database = {
           created_by: string
           id: string
           material_id: string | null
+          stone_material_id: string | null
           model_id: string
           notes: string | null
           params: Json
@@ -265,6 +287,7 @@ export type Database = {
           created_by: string
           id?: string
           material_id?: string | null
+          stone_material_id?: string | null
           model_id: string
           notes?: string | null
           params?: Json
@@ -281,6 +304,7 @@ export type Database = {
           created_by?: string
           id?: string
           material_id?: string | null
+          stone_material_id?: string | null
           model_id?: string
           notes?: string | null
           params?: Json
@@ -295,6 +319,13 @@ export type Database = {
             columns: ["material_id"]
             isOneToOne: false
             referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_stone_material_id_fkey"
+            columns: ["stone_material_id"]
+            isOneToOne: false
+            referencedRelation: "quote_stone_materials"
             referencedColumns: ["id"]
           },
         ]
