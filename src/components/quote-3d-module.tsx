@@ -73,8 +73,10 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   );
   const accessories = useMemo(
     () => getAccessoryLayout({
+      shape: model.shape,
       length: params.length,
       depth: params.depth,
+      returnLength: params.returnLength,
       sinkEnabled: hasSink,
       sinkWidth: params.sinkWidth,
       sinkDepth: params.sinkDepth,
@@ -87,7 +89,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
       cooktopOffsetZ: params.cooktopOffsetZ,
     }),
     [
-      params.length, params.depth, hasSink, params.sinkWidth, params.sinkDepth,
+      model.shape, params.length, params.depth, params.returnLength, hasSink, params.sinkWidth, params.sinkDepth,
       params.sinkOffsetX, params.sinkOffsetZ, hasCooktop, params.cooktopWidth,
       params.cooktopDepth, params.cooktopOffsetX, params.cooktopOffsetZ,
     ],
@@ -99,7 +101,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
       else shape.lineTo(x, z);
     });
     shape.closePath();
-    if (!accessories.overlaps) {
+    if (accessories.isValid) {
       if (sinkNeedsCutout) {
         shape.holes.push(accessoryHole(
           accessories.sink.width,
@@ -172,7 +174,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         />
       )}
 
-      {hasSink && !accessories.overlaps && params.sink !== "apoio" && (
+      {hasSink && accessories.isValid && params.sink !== "apoio" && (
         <group position={[sinkX, 0, sinkZ]}>
           {params.sinkShape === "oval" ? (
             <mesh
@@ -219,7 +221,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </group>
       )}
 
-      {hasSink && !accessories.overlaps && params.sink === "apoio" && (
+      {hasSink && accessories.isValid && params.sink === "apoio" && (
         <group position={[sinkX, thickness / 2 + 0.07, sinkZ]}>
           <mesh scale={[accessories.sink.width, 0.14, accessories.sink.depth]}>
             <cylinderGeometry args={[0.5, 0.28, 1, 40, 1, true]} />
@@ -232,7 +234,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </group>
       )}
 
-      {faucetCount > 0 && hasSink && !accessories.overlaps && Array.from({ length: faucetCount }, (_, index) => (
+      {faucetCount > 0 && hasSink && accessories.isValid && Array.from({ length: faucetCount }, (_, index) => (
         <mesh
           key={index}
           position={[
@@ -246,7 +248,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </mesh>
       ))}
 
-      {hasCooktop && !accessories.overlaps && (
+      {hasCooktop && accessories.isValid && (
         <group position={[accessories.cooktop.x, thickness / 2 + 0.006, accessories.cooktop.z]}>
           <mesh>
             <boxGeometry args={[accessories.cooktop.width + 0.035, 0.012, accessories.cooktop.depth + 0.035]} />
@@ -311,7 +313,10 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   const selectedMaterial = materials.find((material) => material.id === materialId);
   const pricing = priceQuote(model, params, Number(selectedMaterial?.price_per_m2 ?? 0), extras);
   const accessoryLayout = getAccessoryLayout({
-    length: params.length, depth: params.depth,
+    shape: model.shape,
+    length: params.length,
+    depth: params.depth,
+    returnLength: params.returnLength,
     sinkEnabled: params.sink !== "none",
     sinkWidth: params.sinkWidth, sinkDepth: params.sinkDepth,
     sinkOffsetX: params.sinkOffsetX, sinkOffsetZ: params.sinkOffsetZ,
@@ -327,10 +332,15 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
 
   function updateAccessoryOffset(key: "sinkOffsetX" | "sinkOffsetZ" | "cooktopOffsetX" | "cooktopOffsetZ", value: number) {
     const isX = key.endsWith("X");
-    const span = isX ? params.length : params.depth;
     const size = key.startsWith("sink") ? (isX ? params.sinkWidth : params.sinkDepth) : (isX ? params.cooktopWidth : params.cooktopDepth);
-    const limit = Math.max(0, span / 2 - size / 2 - 3.5);
-    updateParam(key, Math.max(-limit, Math.min(limit, value)));
+    const footprint = getCountertopOutline(model.shape, params.length, params.depth, params.returnLength);
+    const coordinates = footprint.map(([x, z]) => isX ? x : z);
+    const min = Math.min(...coordinates);
+    const max = Math.max(...coordinates);
+    const minOffset = (min * 100) + size / 2 + 3.5;
+    const maxOffset = (max * 100) - size / 2 - 3.5;
+    const next = minOffset > maxOffset ? (min + max) * 50 : Math.max(minOffset, Math.min(maxOffset, value));
+    updateParam(key, next);
   }
 
   function updateAccessorySize(key: "sinkWidth" | "sinkDepth" | "cooktopWidth" | "cooktopDepth", value: number) {
@@ -341,6 +351,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   async function saveDraft() {
     if (!client.trim() || !materialId) { toast.error("Informe o cliente e selecione uma pedra."); return; }
     if (accessoryLayout.overlaps) { toast.error("A cuba e o cooktop estão muito próximos ou sobrepostos. Ajuste as posições antes de salvar."); return; }
+    if (!accessoryLayout.fitsFootprint) { toast.error("A cuba ou o cooktop ultrapassa o contorno útil da bancada. Ajuste as posições ou dimensões."); return; }
     setSaving(true);
     try {
       const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -452,10 +463,10 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={params.miter45} onChange={(event) => updateParam("miter45", event.target.checked)}/> Acabamento 45°</label>
           <div className="col-span-2 space-y-1"><Label>Material</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={materialId} onChange={(event) => setMaterialId(event.target.value)} disabled={!materials.length}><option value="" disabled>{materials.length ? "Selecione uma pedra" : "Nenhum material cadastrado"}</option>{materials.map((material) => <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>)}</select>{!materials.length && <p className="text-xs text-destructive">Cadastre materiais na aba Materiais para gerar orçamentos.</p>}</div>
         </div>
-        {accessoryLayout.overlaps && <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">A cuba e o cooktop estão sobrepostos ou sem espaço de segurança. Mova os acessórios ou ajuste as dimensões antes de salvar.</div>}
+        {!accessoryLayout.isValid && <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">{accessoryLayout.overlaps ? "A cuba e o cooktop estão sobrepostos ou sem espaço de segurança. Mova os acessórios ou ajuste as dimensões." : "A cuba ou o cooktop ultrapassa o contorno útil da bancada. Mova o acessório ou ajuste suas dimensões."} O orçamento não poderá ser salvo enquanto houver conflito.</div>}
         <div className="rounded-lg bg-muted p-3"><div className="flex justify-between text-sm"><span>Área estimada</span><strong>{pricing.area.toFixed(2)} m²</strong></div>{pricing.lines.map((line, index) => <div key={index} className="flex justify-between gap-2 py-1 text-sm"><span>{line.label}</span><span>R$ {line.total.toFixed(2)}</span></div>)}<div className="mt-2 flex justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span>R$ {pricing.total.toFixed(2)}</span></div></div>
         <div className="space-y-2"><Label>Cliente</Label><Input value={client} onChange={(event) => setClient(event.target.value)} placeholder="Nome do cliente"/><Label>Telefone (opcional)</Label><Input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="WhatsApp"/></div>
-        <Button className="w-full" onClick={() => void saveDraft()} disabled={saving || accessoryLayout.overlaps || !materials.length || !materialId || !client.trim()}>{saving ? "Salvando..." : "Salvar orçamento (rascunho)"}</Button>
+        <Button className="w-full" onClick={() => void saveDraft()} disabled={saving || !accessoryLayout.isValid || !materials.length || !materialId || !client.trim()}>{saving ? "Salvando..." : "Salvar orçamento (rascunho)"}</Button>
       </section>
     </div>
   </div>;
