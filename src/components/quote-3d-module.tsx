@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { DoubleSide, Path, Plane, RepeatWrapping, Shape, SRGBColorSpace, TextureLoader, Vector3, type Texture } from "three";
 import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
+import { QuoteStoneMaterialsEditor } from "@/components/quote-stone-materials-editor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,9 +12,8 @@ import { toast } from "sonner";
 import { QUOTE_CATEGORIES, QUOTE_MODELS, priceQuote, type QuoteModel, type QuoteParams } from "@/lib/quote-pricing";
 import { Button } from "@/components/ui/button";
 import { getAccessoryLayout, getCountertopOutline } from "@/lib/quote-geometry";
-import { normalizeStoneType, stoneTypeLabel, STONE_TYPE_OPTIONS, type StoneType } from "@/lib/stone-catalog";
+import { normalizeStoneType, stoneTypeLabel, STONE_TYPE_OPTIONS, type QuoteStoneMaterial, type StoneType } from "@/lib/stone-catalog";
 
-type MaterialChoice = { id: string; name: string; price_per_m2?: number; stone_type?: string; photo_url?: string | null; photo_source?: string | null };
 type Extra = { code: string; name: string; unit: string; price: number };
 type CameraPreset = "frontal" | "superior" | "isometrica";
 
@@ -856,11 +856,13 @@ function CounterModel({
   );
 }
 
-export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
+export function Quote3DModule() {
   const [category, setCategory] = useState<string>(QUOTE_CATEGORIES[0].id);
   const [model, setModel] = useState<QuoteModel>(QUOTE_MODELS[0]);
   const [params, setParams] = useState<QuoteParams>(model.defaults);
-  const [materialId, setMaterialId] = useState(materials.find((material) => material.photo_url)?.id ?? materials[0]?.id ?? "");
+  const [materials, setMaterials] = useState<QuoteStoneMaterial[]>([]);
+  const [materialsLoading, setMaterialsLoading] = useState(true);
+  const [materialId, setMaterialId] = useState("");
   const [materialSearch, setMaterialSearch] = useState("");
   const [extras, setExtras] = useState<Extra[]>([]);
   const [search, setSearch] = useState("");
@@ -877,6 +879,26 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
       else setExtras((data ?? []) as Extra[]);
     });
   }, []);
+
+  const loadStoneMaterials = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("quote_stone_materials")
+      .select("*")
+      .order("stone_type")
+      .order("name");
+    if (error) {
+      console.error("Erro ao carregar catálogo de pedras 3D:", error);
+      toast.error("Não foi possível carregar o catálogo de pedras dos Orçamentos 3D. Verifique a migration 0018.");
+      setMaterials([]);
+    } else {
+      setMaterials((data ?? []) as QuoteStoneMaterial[]);
+    }
+    setMaterialsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadStoneMaterials();
+  }, [loadStoneMaterials]);
 
   useEffect(() => {
     if (!materialId && materials[0]) setMaterialId((materials.find((material) => material.photo_url)?.id ?? materials[0].id));
@@ -950,7 +972,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
       }
       const { error } = await supabase.from("quotes").insert({
         client_name: client.trim(), phone: phone.trim() || null, model_id: model.id,
-        params, material_id: materialId, area_m2: pricing.area, total: pricing.total,
+        params, material_id: null, stone_material_id: materialId, area_m2: pricing.area, total: pricing.total,
         breakdown: pricing.lines, status: "rascunho", created_by: userData.user.id,
       });
       if (error) {
@@ -1065,7 +1087,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
           <div className="col-span-2 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <Label>Escolha a pedra pela foto</Label>
-              <span className="text-[10px] text-muted-foreground">{materials.length} materiais</span>
+              <span className="flex items-center gap-2"><span className="text-[10px] text-muted-foreground">{materials.length} materiais</span><QuoteStoneMaterialsEditor materials={materials} onSaved={loadStoneMaterials} /></span>
             </div>
             <Input
               value={materialSearch}
@@ -1112,7 +1134,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
                   </div>
                 );
               })}
-              {!materials.length && <p className="py-6 text-center text-xs text-destructive">Aplique a migration 0018 e carregue o catálogo de pedras.</p>}
+              {!materials.length && <p className="py-6 text-center text-xs text-destructive">{materialsLoading ? "Carregando catálogo de pedras..." : "Aplique a migration 0018 para carregar o catálogo de pedras."}</p>}
               {materials.length > 0 && !materials.some((material) => material.name.toLocaleLowerCase("pt-BR").includes(materialSearch.trim().toLocaleLowerCase("pt-BR"))) && (
                 <p className="py-6 text-center text-xs text-muted-foreground">Nenhuma pedra encontrada.</p>
               )}
