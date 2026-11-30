@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { DoubleSide, Path, Shape } from "three";
-import { ArrowLeft, Box, Rotate3D, Search } from "lucide-react";
+import { DoubleSide, Path, Plane, Shape, Vector3 } from "three";
+import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,7 +54,132 @@ function accessoryHole(
   return hole;
 }
 
-function CounterModel({ model, params, color }: { model: QuoteModel; params: QuoteParams; color: string }) {
+
+type AccessoryKind = "sink" | "cooktop";
+
+function AccessoryDragSurface({
+  centerX,
+  centerZ,
+  width,
+  depth,
+  planeY,
+  groupOffsetZ,
+  onMove,
+  onDraggingChange,
+}: {
+  centerX: number;
+  centerZ: number;
+  width: number;
+  depth: number;
+  planeY: number;
+  groupOffsetZ: number;
+  onMove: (x: number, z: number) => void;
+  onDraggingChange: (dragging: boolean) => void;
+}) {
+  const dragging = useRef(false);
+  const grabOffset = useRef({ x: 0, z: 0 });
+  const [hovered, setHovered] = useState(false);
+  const dragPlane = useMemo(
+    () => new Plane(new Vector3(0, 1, 0), -planeY),
+    [planeY],
+  );
+
+  function handlePointerDown(event: ThreeEvent<PointerEvent>) {
+    if (event.button !== 0) return;
+    const point = event.ray.intersectPlane(dragPlane, new Vector3());
+    if (!point) return;
+
+    event.stopPropagation();
+    event.target.setPointerCapture(event.pointerId);
+    dragging.current = true;
+    grabOffset.current = {
+      x: centerX - point.x,
+      z: centerZ - (point.z - groupOffsetZ),
+    };
+    onDraggingChange(true);
+  }
+
+  function handlePointerMove(event: ThreeEvent<PointerEvent>) {
+    if (!dragging.current) return;
+    event.stopPropagation();
+    const point = event.ray.intersectPlane(dragPlane, new Vector3());
+    if (!point) return;
+    onMove(
+      point.x + grabOffset.current.x,
+      point.z - groupOffsetZ + grabOffset.current.z,
+    );
+  }
+
+  function finishDragging(event: ThreeEvent<PointerEvent>) {
+    if (!dragging.current) return;
+    event.stopPropagation();
+    dragging.current = false;
+    event.target.releasePointerCapture(event.pointerId);
+    onDraggingChange(false);
+    setHovered(false);
+  }
+
+  const dragHandlers = {
+    onPointerDown: handlePointerDown,
+    onPointerMove: handlePointerMove,
+    onPointerUp: finishDragging,
+    onPointerCancel: finishDragging,
+    onLostPointerCapture: () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      onDraggingChange(false);
+      setHovered(false);
+    },
+    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+      event.stopPropagation();
+      setHovered(true);
+    },
+    onPointerOut: () => {
+      if (!dragging.current) setHovered(false);
+    },
+  };
+
+  return (
+    <group>
+      <mesh
+        position={[centerX, planeY, centerZ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        {...dragHandlers}
+      >
+        <planeGeometry args={[width, depth]} />
+        <meshBasicMaterial
+          color="#0ea5e9"
+          transparent
+          opacity={hovered ? 0.09 : 0.012}
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh
+        position={[centerX + width * 0.32, planeY + 0.012, centerZ - depth * 0.32]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        {...dragHandlers}
+      >
+        <torusGeometry args={[0.026, 0.005, 8, 24]} />
+        <meshBasicMaterial color="#0ea5e9" />
+      </mesh>
+    </group>
+  );
+}
+
+function CounterModel({
+  model,
+  params,
+  color,
+  onAccessoryPositionChange,
+  onAccessoryDragStateChange,
+}: {
+  model: QuoteModel;
+  params: QuoteParams;
+  color: string;
+  onAccessoryPositionChange: (kind: AccessoryKind, x: number, z: number) => void;
+  onAccessoryDragStateChange: (dragging: boolean) => void;
+}) {
   const isL = model.shape === "L";
   const isU = model.shape === "U";
   const width = params.length / 100;
@@ -195,7 +320,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </>
       )}
 
-      {hasSink && accessories.isValid && params.sink !== "apoio" && (
+      {hasSink && params.sink !== "apoio" && (
         <group position={[sinkX, 0, sinkZ]}>
           {params.sinkShape === "oval" ? (
             <mesh
@@ -242,7 +367,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </group>
       )}
 
-      {hasSink && accessories.isValid && params.sink === "apoio" && (
+      {hasSink && params.sink === "apoio" && (
         <group position={[sinkX, thickness / 2 + 0.07, sinkZ]}>
           <mesh scale={[accessories.sink.width, 0.14, accessories.sink.depth]}>
             <cylinderGeometry args={[0.5, 0.28, 1, 40, 1, true]} />
@@ -255,7 +380,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </group>
       )}
 
-      {faucetCount > 0 && hasSink && accessories.isValid && Array.from({ length: faucetCount }, (_, index) => (
+      {faucetCount > 0 && hasSink && Array.from({ length: faucetCount }, (_, index) => (
         <mesh
           key={index}
           position={[
@@ -269,7 +394,33 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         </mesh>
       ))}
 
-      {hasCooktop && accessories.isValid && (
+      {hasSink && (
+        <AccessoryDragSurface
+          centerX={sinkX}
+          centerZ={sinkZ}
+          width={accessories.sink.width}
+          depth={accessories.sink.depth}
+          planeY={thickness / 2 + 0.035}
+          groupOffsetZ={-extension / 2}
+          onMove={(x, z) => onAccessoryPositionChange("sink", x, z)}
+          onDraggingChange={onAccessoryDragStateChange}
+        />
+      )}
+
+      {hasCooktop && (
+        <AccessoryDragSurface
+          centerX={accessories.cooktop.x}
+          centerZ={accessories.cooktop.z}
+          width={accessories.cooktop.width}
+          depth={accessories.cooktop.depth}
+          planeY={thickness / 2 + 0.035}
+          groupOffsetZ={-extension / 2}
+          onMove={(x, z) => onAccessoryPositionChange("cooktop", x, z)}
+          onDraggingChange={onAccessoryDragStateChange}
+        />
+      )}
+
+      {hasCooktop && (
         <group position={[accessories.cooktop.x, thickness / 2 + 0.006, accessories.cooktop.z]}>
           <mesh>
             <boxGeometry args={[accessories.cooktop.width + 0.035, 0.012, accessories.cooktop.depth + 0.035]} />
@@ -319,6 +470,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [editingProject, setEditingProject] = useState(false);
+  const [isDraggingAccessory, setIsDraggingAccessory] = useState(false);
 
   useEffect(() => {
     void supabase.from("quote_extras").select("code,name,unit,price").then(({ data, error }) => {
@@ -362,6 +514,13 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
     const maxOffset = (max * 100) - size / 2 - 3.5;
     const next = minOffset > maxOffset ? (min + max) * 50 : Math.max(minOffset, Math.min(maxOffset, value));
     updateParam(key, next);
+  }
+
+  function updateAccessoryPosition(kind: AccessoryKind, x: number, z: number) {
+    const xKey = kind === "sink" ? "sinkOffsetX" : "cooktopOffsetX";
+    const zKey = kind === "sink" ? "sinkOffsetZ" : "cooktopOffsetZ";
+    updateAccessoryOffset(xKey, Math.round(x * 100));
+    updateAccessoryOffset(zKey, Math.round(z * 100));
   }
 
   function updateAccessorySize(key: "sinkWidth" | "sinkDepth" | "cooktopWidth" | "cooktopDepth", value: number) {
@@ -418,8 +577,12 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
         </button>)}</div>
       </section>
       <section className="overflow-hidden rounded-xl border bg-transparent">
-        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"}/><OrbitControls makeDefault/></Canvas></div>
-        <div className="border-t p-3"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Modelo 3D ajustável · medidas em centímetros · prévia visual, não desenho de fabricação</div></div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
+        <div className="border-t p-3">
+          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Arraste a cuba e o cooktop para posicionar</div>
+          <div className="text-xs text-muted-foreground">Clique e segure sobre o acessório para movê-lo. Arraste uma área livre da bancada para girar a câmera. Os campos X/Z também acompanham o movimento.</div>
+          <div className="mt-2 border-t pt-2"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Modelo 3D ajustável · medidas em centímetros · prévia visual, não desenho de fabricação</div></div>
+        </div>
       </section>
       <section className="space-y-4 rounded-xl border p-4">
         <h3 className="font-semibold">Personalizar</h3>
