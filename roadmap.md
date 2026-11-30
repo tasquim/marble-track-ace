@@ -42,12 +42,17 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [x] Adicionar cuba retangular/oval e cuba de apoio configuráveis.
 - [x] Adicionar cooktop a gás/indução, abertura e posicionamento configuráveis.
 - [x] Detectar sobreposição entre cuba e cooktop e impedir salvar uma configuração inválida.
+- [x] Validar o encaixe de cuba/cooktop pelo contorno real do tampo — incluindo retornos L/U, vão central do U e cantos — com margem de segurança no preview.
 - [ ] Aperfeiçoar geometria e posicionamento para todos os formatos e retornos, inclusive modelos em L/U e cantos.
 - [ ] Adicionar frontão independente por lado, saia por borda, laterais cascata/península, testeiras, espelhos, rodabanca e acabamentos 45° visíveis.
 - [ ] Refinar cubas esculpidas, válvulas, torneiras, escorredores, tomadas, recortes e acessórios.
 - [ ] Melhorar câmera, enquadramento automático, vistas frontal/superior/isométrica e cotas dimensionais.
 - [ ] Aplicar materiais e texturas de pedra com escala/orientação coerentes e aparência configurável.
 - [ ] Validar limites, folgas, interferências e geometria em diferentes dimensões.
+
+
+
+**Nota de implementação:** a checagem do contorno é uma validação visual amostrada do preview, com margem provisória de 3,5 cm. Ela não substitui folgas técnicas, gabaritos ou validação de fabricação.
 
 **Critério para concluir:** alterações de medidas, componentes, recortes e acabamentos aparecem de forma coerente no modelo 3D; o editor consegue representar o projeto comercial com fidelidade suficiente para apresentação e orçamento. O 3D só será considerado apto para fabricação quando houver validação técnica específica, não apenas visual.
 
