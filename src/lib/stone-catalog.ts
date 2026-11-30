@@ -1,3 +1,7 @@
+import type { Database } from "@/integrations/supabase/types";
+
+export type QuoteStoneMaterial = Database["public"]["Tables"]["quote_stone_materials"]["Row"];
+
 export const STONE_TYPE_OPTIONS = [
   { value: "granito", label: "Granito" },
   { value: "marmore", label: "Mármore" },
