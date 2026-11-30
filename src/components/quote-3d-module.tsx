@@ -490,6 +490,13 @@ function CounterModel({
           </div>
         </Html>
       )}
+      <Html position={[0, thickness / 2 + 0.07, depth / 2 + extension + 0.16]} center distanceFactor={8} occlude={false}>
+        <div className="whitespace-nowrap rounded bg-slate-950/85 px-2 py-1 text-[10px] font-medium text-white shadow">
+          Espessura: {Math.round(params.thickness)} cm
+          {params.backsplash > 0 ? ` · Frontão: ${Math.round(params.backsplash)} cm` : ""}
+          {params.skirt > 0 ? ` · Saia: ${Math.round(params.skirt)} cm` : ""}
+        </div>
+      </Html>
 
       {backsplashHeight > 0 && (
         <>
@@ -639,6 +646,18 @@ function CounterModel({
           onResize={(width, depth) => onAccessorySizeChange("sink", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
         />
+        <DimensionGuide
+          start={[sinkX - accessories.sink.width / 2, thickness / 2 + 0.065, sinkZ - accessories.sink.depth / 2 - 0.075]}
+          end={[sinkX + accessories.sink.width / 2, thickness / 2 + 0.065, sinkZ - accessories.sink.depth / 2 - 0.075]}
+          label={`Cuba: ${Math.round(accessories.sink.width * 100)} cm`}
+          labelPosition={[sinkX, thickness / 2 + 0.095, sinkZ - accessories.sink.depth / 2 - 0.075]}
+        />
+        <DimensionGuide
+          start={[sinkX + accessories.sink.width / 2 + 0.075, thickness / 2 + 0.065, sinkZ - accessories.sink.depth / 2]}
+          end={[sinkX + accessories.sink.width / 2 + 0.075, thickness / 2 + 0.065, sinkZ + accessories.sink.depth / 2]}
+          label={` ${Math.round(accessories.sink.depth * 100)} cm`}
+          labelPosition={[sinkX + accessories.sink.width / 2 + 0.075, thickness / 2 + 0.095, sinkZ]}
+        />
         </>
       )}
 
@@ -663,6 +682,18 @@ function CounterModel({
           groupOffsetZ={-extension / 2}
           onResize={(width, depth) => onAccessorySizeChange("cooktop", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
+        />
+        <DimensionGuide
+          start={[accessories.cooktop.x - accessories.cooktop.width / 2, thickness / 2 + 0.075, accessories.cooktop.z - accessories.cooktop.depth / 2 - 0.085]}
+          end={[accessories.cooktop.x + accessories.cooktop.width / 2, thickness / 2 + 0.075, accessories.cooktop.z - accessories.cooktop.depth / 2 - 0.085]}
+          label={`Cooktop: ${Math.round(accessories.cooktop.width * 100)} cm`}
+          labelPosition={[accessories.cooktop.x, thickness / 2 + 0.105, accessories.cooktop.z - accessories.cooktop.depth / 2 - 0.085]}
+        />
+        <DimensionGuide
+          start={[accessories.cooktop.x + accessories.cooktop.width / 2 + 0.085, thickness / 2 + 0.075, accessories.cooktop.z - accessories.cooktop.depth / 2]}
+          end={[accessories.cooktop.x + accessories.cooktop.width / 2 + 0.085, thickness / 2 + 0.075, accessories.cooktop.z + accessories.cooktop.depth / 2]}
+          label={`${Math.round(accessories.cooktop.depth * 100)} cm`}
+          labelPosition={[accessories.cooktop.x + accessories.cooktop.width / 2 + 0.085, thickness / 2 + 0.105, accessories.cooktop.z]}
         />
         </>
       )}
