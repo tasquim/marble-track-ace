@@ -27,26 +27,26 @@ export function getCountertopOutline(
   if (shape === "L") {
     const arm = Math.min(depth, width);
     return [
-      [left, back - extension],
-      [left + arm, back - extension],
-      [left + arm, back],
+      [left, back],
       [right, back],
       [right, front],
-      [left, front],
+      [left + arm, front],
+      [left + arm, front + extension],
+      [left, front + extension],
     ];
   }
 
   if (shape === "U") {
     const arm = Math.min(depth, width / 2);
     return [
-      [left, back - extension],
-      [left + arm, back - extension],
-      [left + arm, back],
-      [right - arm, back],
-      [right - arm, back - extension],
-      [right, back - extension],
-      [right, front],
-      [left, front],
+      [left, back],
+      [right, back],
+      [right, front + extension],
+      [right - arm, front + extension],
+      [right - arm, front],
+      [left + arm, front],
+      [left + arm, front + extension],
+      [left, front + extension],
     ];
   }
 
