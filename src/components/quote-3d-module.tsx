@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Path, Shape } from "three";
+import { DoubleSide, Path, Shape } from "three";
 import { ArrowLeft, Box, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
 import { Input } from "@/components/ui/input";
@@ -73,7 +73,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   const rearCenterX = isL ? depth / 2 : 0;
   const faucetCount = Math.min(3, Math.max(0, Math.floor(params.faucetHoles)));
   const basinHeight = 0.11;
-  const basinWall = 0.012;
+  const basinWall = Math.min(0.012, sinkWidth / 4, sinkDepth / 4);
   const basinColor = params.sink === "esculpida" ? color : "#aeb8c2";
 
   return (
@@ -156,7 +156,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         <group position={[0, thickness / 2 + 0.065, 0]}>
           <mesh scale={[sinkWidth, 0.13, sinkDepth]}>
             <cylinderGeometry args={[0.5, 0.34, 1, 40, 1, true]} />
-            <meshStandardMaterial color="#d8dde2" metalness={0.42} roughness={0.24} side={2} />
+            <meshStandardMaterial color="#d8dde2" metalness={0.42} roughness={0.24} side={DoubleSide} />
           </mesh>
           <mesh position={[0, -0.055, 0]} scale={[sinkWidth, 0.008, sinkDepth]}>
             <cylinderGeometry args={[0.34, 0.34, 1, 32]} />
@@ -255,14 +255,14 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
           <div className="flex items-center gap-2"><Box className="size-4"/><span className="font-medium">{item.name}</span></div><span className="text-xs text-muted-foreground">{item.defaults.length} × {item.defaults.depth} cm</span>
         </button>)}</div>
       </section>
-      <section className="overflow-hidden rounded-xl border bg-muted/20">
+      <section className="overflow-hidden rounded-xl border bg-transparent">
         <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"}/><OrbitControls makeDefault/></Canvas></div>
-        <div className="border-t p-3"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Visualização geométrica de protótipo · medidas em centímetros</div></div>
+        <div className="border-t p-3"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Modelo 3D ajustável · medidas em centímetros · prévia visual, não desenho de fabricação</div></div>
       </section>
       <section className="space-y-4 rounded-xl border p-4">
         <h3 className="font-semibold">Personalizar</h3>
         <div className="grid grid-cols-2 gap-3">
-          {(["length", "depth", "thickness"] as const).map((key) => <div key={key} className="space-y-1"><Label>{key === "length" ? "Comprimento (cm)" : key === "depth" ? "Profundidade (cm)" : "Espessura (cm)"}</Label><Input type="number" min="1" value={params[key]} onChange={(event) => updateParam(key, Math.max(1, Number(event.target.value) || 1))}/></div>)}
+          {(["length", "depth", "thickness"] as const).map((key) => <div key={key} className="space-y-1"><Label>{key === "length" ? "Comprimento (cm)" : key === "depth" ? "Profundidade (cm)" : "Espessura (cm)"}</Label><Input type="number" min={key === "length" && model.shape === "U" ? params.depth * 2 : key === "length" && model.shape === "L" ? params.depth : 1} value={params[key]} onChange={(event) => { const value = Math.max(1, Number(event.target.value) || 1); if (key === "length" && model.shape === "U") updateParam(key, Math.max(params.depth * 2, value)); else if (key === "length" && model.shape === "L") updateParam(key, Math.max(params.depth, value)); else if (key === "depth" && model.shape === "U") updateParam(key, Math.min(params.length / 2, value)); else if (key === "depth" && model.shape === "L") updateParam(key, Math.min(params.length, value)); else updateParam(key, value); }}/></div>)}
           {(model.shape === "L" || model.shape === "U") && <div className="space-y-1"><Label>{model.shape === "U" ? "Retornos (cm)" : "Retorno (cm)"}</Label><Input type="number" min="1" value={params.returnLength} onChange={(event) => updateParam("returnLength", Math.max(1, Number(event.target.value) || 1))}/></div>}
           <div className="space-y-1"><Label>Frontão (cm)</Label><Input type="number" min="0" value={params.backsplash} onChange={(event) => updateParam("backsplash", Math.max(0, Number(event.target.value) || 0))}/></div>
           <div className="space-y-1"><Label>Saia (cm)</Label><Input type="number" min="0" value={params.skirt} onChange={(event) => updateParam("skirt", Math.max(0, Number(event.target.value) || 0))}/></div>
