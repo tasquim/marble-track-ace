@@ -53,7 +53,8 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [ ] Aperfeiçoar geometria e posicionamento para todos os formatos e retornos, inclusive modelos em L/U e cantos.
 - [ ] Adicionar frontão independente por lado, saia por borda, laterais cascata/península, testeiras, espelhos, rodabanca e acabamentos 45° visíveis.
 - [ ] Refinar cubas esculpidas, válvulas, torneiras, escorredores, tomadas, recortes e acessórios.
-- [ ] Melhorar câmera, enquadramento automático, vistas frontal/superior/isométrica e cotas dimensionais.
+- [x] Adicionar vistas rápidas frontal, superior e isométrica no editor 3D, com enquadramento proporcional às dimensões do projeto.
+- [ ] Adicionar cotas dimensionais visíveis no preview 3D.
 - [ ] Aplicar materiais e texturas de pedra com escala/orientação coerentes e aparência configurável.
 - [ ] Validar limites, folgas, interferências e geometria em diferentes dimensões.
 
