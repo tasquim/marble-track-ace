@@ -24,14 +24,22 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   const thickness = Math.max(params.thickness / 100, 0.018);
   const skirtHeight = params.skirt / 100;
   const backsplashHeight = params.backsplash / 100;
+  const isU = model.shape === "U";
+  const returnSize = Math.max(0, returnDepth - depth);
+  const sideOffset = width / 2 - depth / 2;
+  const sinkSize = [Math.min(width * 0.35, 0.48), Math.min(depth * 0.52, 0.36)] as [number, number];
   return <group>
     <StonePiece position={[0, 0, 0]} size={[width, thickness, depth]} color={color}/>
-    {isL && returnDepth > 0 && <StonePiece position={[-width / 2 + depth / 2, 0, -returnDepth / 2 + depth / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
+    {isL && returnDepth > 0 && <StonePiece position={[-sideOffset, 0, -returnSize / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
+    {isU && returnDepth > 0 && <>
+      <StonePiece position={[-sideOffset, 0, -returnSize / 2]} size={[depth, thickness, returnDepth]} color={color}/>
+      <StonePiece position={[sideOffset, 0, -returnSize / 2]} size={[depth, thickness, returnDepth]} color={color}/>
+    </>}
     {backsplashHeight > 0 && <StonePiece position={[0, thickness / 2 + backsplashHeight / 2, -depth / 2 + 0.015]} size={[width, backsplashHeight, 0.03]} color={color}/>}
     {skirtHeight > 0 && <StonePiece position={[0, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.02]} size={[width, skirtHeight, 0.04]} color={color}/>}
     {params.sink !== "none" && <group position={[0, thickness / 2 + 0.012, 0]}>
-      <mesh position={[0, -0.035, 0]}><boxGeometry args={[Math.min(width * 0.35, 0.48), 0.07, Math.min(depth * 0.52, 0.36)]}/><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
-      <mesh position={[0, 0.01, 0]}><boxGeometry args={[Math.min(width * 0.37, 0.52), 0.02, Math.min(depth * 0.54, 0.4)]}/><meshStandardMaterial color="#c5cbd1" metalness={0.65} roughness={0.25}/></mesh>
+      <mesh position={[0, -0.035, 0]}><boxGeometry args={[sinkSize[0], 0.07, sinkSize[1]]}/><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
+      <mesh position={[0, 0.01, 0]}><boxGeometry args={[sinkSize[0] + 0.04, 0.02, sinkSize[1] + 0.04]}/><meshStandardMaterial color="#c5cbd1" metalness={0.65} roughness={0.25}/></mesh>
     </group>}
   </group>;
 }
