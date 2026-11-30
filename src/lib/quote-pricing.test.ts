@@ -143,4 +143,16 @@ describe("3D sink and cooktop configuration", () => {
     );
     expect(result.lines.some((line) => line.label === "Recorte para cooktop" && line.total === 250)).toBe(true);
   });
+
+  it("adds the above-counter basin as a priced accessory", () => {
+    const model = QUOTE_MODELS.find((entry) => entry.id === "lavatorio-apoio");
+    expect(model).toBeDefined();
+    const result = priceQuote(
+      model!,
+      model!.defaults,
+      100,
+      [{ code: "cuba_apoio", name: "Cuba de apoio", unit: "un", price: 320 }],
+    );
+    expect(result.lines.some((line) => line.label === "Cuba de apoio" && line.total === 320)).toBe(true);
+  });
 });
