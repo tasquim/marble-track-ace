@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Bath, Box, ChefHat, Grid2X2, LayoutTemplate, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Bath, ChefHat, Grid2X2, LayoutTemplate, Search, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { QUOTE_CATEGORIES, QUOTE_MODELS, type QuoteModel } from "@/lib/quote-pricing";
