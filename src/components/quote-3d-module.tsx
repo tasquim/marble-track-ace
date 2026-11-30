@@ -379,14 +379,66 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
           {(model.shape === "L" || model.shape === "U") && <div className="space-y-1"><Label>{model.shape === "U" ? "Retornos (cm)" : "Retorno (cm)"}</Label><Input type="number" min="1" value={params.returnLength} onChange={(event) => updateParam("returnLength", Math.max(1, Number(event.target.value) || 1))}/></div>}
           <div className="space-y-1"><Label>Frontão (cm)</Label><Input type="number" min="0" value={params.backsplash} onChange={(event) => updateParam("backsplash", Math.max(0, Number(event.target.value) || 0))}/></div>
           <div className="space-y-1"><Label>Saia (cm)</Label><Input type="number" min="0" value={params.skirt} onChange={(event) => updateParam("skirt", Math.max(0, Number(event.target.value) || 0))}/></div>
-          <div className="space-y-1"><Label>Cuba</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={params.sink} onChange={(event) => updateParam("sink", event.target.value as QuoteParams["sink"])}><option value="none">Sem cuba</option><option value="sobrepor">Cuba / recorte</option><option value="esculpida">Cuba esculpida</option><option value="apoio">Cuba de apoio</option></select></div>
-          <div className="space-y-1"><Label>Furos para torneira</Label><Input type="number" min="0" value={params.faucetHoles} onChange={(event) => updateParam("faucetHoles", Math.max(0, Number(event.target.value) || 0))}/></div>
+          <div className="col-span-2 space-y-3 rounded-lg border p-3">
+            <div className="font-semibold">Cuba e recorte</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2 space-y-1">
+                <Label>Tipo de cuba</Label>
+                <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={params.sink} onChange={(event) => updateParam("sink", event.target.value as QuoteParams["sink"])}>
+                  <option value="none">Sem cuba</option>
+                  <option value="sobrepor">Cuba inox / recorte</option>
+                  <option value="esculpida">Cuba esculpida</option>
+                  <option value="apoio">Cuba de apoio</option>
+                </select>
+              </div>
+              {params.sink !== "none" && (
+                <>
+                  <div className="col-span-2 space-y-1">
+                    <Label>Formato da cuba</Label>
+                    <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={params.sinkShape} onChange={(event) => updateParam("sinkShape", event.target.value as QuoteParams["sinkShape"])}>
+                      <option value="retangular">Retangular</option>
+                      <option value="oval">Oval</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1"><Label>Largura da cuba (cm)</Label><Input type="number" min="12" max={Math.max(12, params.length - 8)} value={params.sinkWidth} onChange={(event) => updateParam("sinkWidth", Math.max(12, Number(event.target.value) || 12))}/></div>
+                  <div className="space-y-1"><Label>Profundidade da cuba (cm)</Label><Input type="number" min="12" max={Math.max(12, params.depth - 8)} value={params.sinkDepth} onChange={(event) => updateParam("sinkDepth", Math.max(12, Number(event.target.value) || 12))}/></div>
+                  <div className="space-y-1"><Label>Posição X (cm)</Label><Input type="number" value={params.sinkOffsetX} onChange={(event) => updateParam("sinkOffsetX", Number(event.target.value) || 0)}/></div>
+                  <div className="space-y-1"><Label>Posição Z (cm)</Label><Input type="number" value={params.sinkOffsetZ} onChange={(event) => updateParam("sinkOffsetZ", Number(event.target.value) || 0)}/></div>
+                </>
+              )}
+              <p className="col-span-2 text-xs text-muted-foreground">Posição relativa ao centro do tampo: X negativo move para a esquerda; Z negativo move para o fundo.</p>
+            </div>
+          </div>
+          <div className="col-span-2 space-y-3 rounded-lg border p-3">
+            <div className="font-semibold">Cooktop</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2 space-y-1">
+                <Label>Tipo</Label>
+                <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={params.cooktop} onChange={(event) => updateParam("cooktop", event.target.value as QuoteParams["cooktop"])}>
+                  <option value="none">Sem cooktop</option>
+                  <option value="gas">Cooktop a gás</option>
+                  <option value="inducao">Cooktop por indução</option>
+                </select>
+              </div>
+              {params.cooktop !== "none" && (
+                <>
+                  <div className="space-y-1"><Label>Largura do cooktop (cm)</Label><Input type="number" min="12" max={Math.max(12, params.length - 8)} value={params.cooktopWidth} onChange={(event) => updateParam("cooktopWidth", Math.max(12, Number(event.target.value) || 12))}/></div>
+                  <div className="space-y-1"><Label>Profundidade do cooktop (cm)</Label><Input type="number" min="12" max={Math.max(12, params.depth - 8)} value={params.cooktopDepth} onChange={(event) => updateParam("cooktopDepth", Math.max(12, Number(event.target.value) || 12))}/></div>
+                  <div className="space-y-1"><Label>Posição X (cm)</Label><Input type="number" value={params.cooktopOffsetX} onChange={(event) => updateParam("cooktopOffsetX", Number(event.target.value) || 0)}/></div>
+                  <div className="space-y-1"><Label>Posição Z (cm)</Label><Input type="number" value={params.cooktopOffsetZ} onChange={(event) => updateParam("cooktopOffsetZ", Number(event.target.value) || 0)}/></div>
+                </>
+              )}
+              <p className="col-span-2 text-xs text-muted-foreground">O painel é representado sobre a pedra e o recorte técnico fica abaixo dele.</p>
+            </div>
+          </div>
+          <div className="space-y-1"><Label>Furos para torneira</Label><Input type="number" min="0" max="3" value={params.faucetHoles} onChange={(event) => updateParam("faucetHoles", Math.min(3, Math.max(0, Number(event.target.value) || 0)))}/></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={params.miter45} onChange={(event) => updateParam("miter45", event.target.checked)}/> Acabamento 45°</label>
           <div className="col-span-2 space-y-1"><Label>Material</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={materialId} onChange={(event) => setMaterialId(event.target.value)} disabled={!materials.length}><option value="" disabled>{materials.length ? "Selecione uma pedra" : "Nenhum material cadastrado"}</option>{materials.map((material) => <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>)}</select>{!materials.length && <p className="text-xs text-destructive">Cadastre materiais na aba Materiais para gerar orçamentos.</p>}</div>
         </div>
+        {accessoryLayout.overlaps && <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">A cuba e o cooktop estão sobrepostos ou sem espaço de segurança. Mova os acessórios ou ajuste as dimensões antes de salvar.</div>}
         <div className="rounded-lg bg-muted p-3"><div className="flex justify-between text-sm"><span>Área estimada</span><strong>{pricing.area.toFixed(2)} m²</strong></div>{pricing.lines.map((line, index) => <div key={index} className="flex justify-between gap-2 py-1 text-sm"><span>{line.label}</span><span>R$ {line.total.toFixed(2)}</span></div>)}<div className="mt-2 flex justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span>R$ {pricing.total.toFixed(2)}</span></div></div>
         <div className="space-y-2"><Label>Cliente</Label><Input value={client} onChange={(event) => setClient(event.target.value)} placeholder="Nome do cliente"/><Label>Telefone (opcional)</Label><Input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="WhatsApp"/></div>
-        <Button className="w-full" onClick={() => void saveDraft()} disabled={saving || !materials.length || !materialId || !client.trim()}>{saving ? "Salvando..." : "Salvar orçamento (rascunho)"}</Button>
+        <Button className="w-full" onClick={() => void saveDraft()} disabled={saving || accessoryLayout.overlaps || !materials.length || !materialId || !client.trim()}>{saving ? "Salvando..." : "Salvar orçamento (rascunho)"}</Button>
       </section>
     </div>
   </div>;
