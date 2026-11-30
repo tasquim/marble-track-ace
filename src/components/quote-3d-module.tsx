@@ -220,10 +220,14 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
       )}
 
       {hasSink && !accessories.overlaps && params.sink === "apoio" && (
-        <group position={[sinkX, thickness / 2 + 0.065, sinkZ]}>
-          <mesh scale={[accessories.sink.width / 2, 0.13, accessories.sink.depth / 2]}>
-            <sphereGeometry args={[1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <group position={[sinkX, thickness / 2 + 0.07, sinkZ]}>
+          <mesh scale={[accessories.sink.width, 0.14, accessories.sink.depth]}>
+            <cylinderGeometry args={[0.5, 0.28, 1, 40, 1, true]} />
             <meshStandardMaterial color="#d8dde2" metalness={0.42} roughness={0.24} side={DoubleSide} />
+          </mesh>
+          <mesh position={[0, -0.055, 0]} scale={[accessories.sink.width * 0.28, 0.008, accessories.sink.depth * 0.28]}>
+            <cylinderGeometry args={[1, 1, 1, 40]} />
+            <meshStandardMaterial color="#87919b" roughness={0.3} />
           </mesh>
         </group>
       )}
