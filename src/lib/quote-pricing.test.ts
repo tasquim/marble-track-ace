@@ -5,7 +5,7 @@ describe("quote 3D shapes", () => {
   it("calculates an L countertop top area with its return", () => {
     const model = QUOTE_MODELS.find((entry) => entry.shape === "L");
     expect(model).toBeDefined();
-    expect(topArea("L", model!.defaults)).toBeCloseTo(2.2 * 0.6 + (1.6 - 0.6) * 0.6);
+    expect(topArea("L", model!.defaults)).toBeCloseTo((220 * 60 + (160 - 60) * 60) / 10000);
   });
 
   it("calculates a U countertop with two returns", () => {
