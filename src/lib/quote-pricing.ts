@@ -50,19 +50,22 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Front edge length (cm) where skirt / 45° run. */
 export function frontLength(shape: ModelShape, p: QuoteParams): number {
-  if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);\n  if (shape === "U") return p.length + 2 * Math.max(0, p.returnLength - p.depth);\n  if (shape === "U") return p.length + 2 * Math.max(0, p.returnLength - p.depth);
+  if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
+  if (shape === "U") return p.length + 2 * Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto") return Math.hypot(p.length, p.depth);
   if (shape === "canto-redondo") return (Math.PI / 2) * ((p.length + p.depth) / 2);
   return p.length;
 }
-/** Back (wall) length (cm) where the frontão runs. */
+/** Back (wall) length (cm) where frontão runs. */
 export function backLength(shape: ModelShape, p: QuoteParams): number {
   if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
+  if (shape === "U") return p.length + 2 * Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto" || shape === "canto-redondo") return p.length + p.depth;
   return p.length;
 }
 export function topArea(shape: ModelShape, p: QuoteParams): number {
-  if (shape === "L") return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;\n  if (shape === "U") return (p.length * p.depth + 2 * Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
+  if (shape === "L") return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
+  if (shape === "U") return (p.length * p.depth + 2 * Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
   if (shape === "canto-redondo") return (Math.PI / 4) * p.length * p.depth / 10000;
   return (p.length * p.depth) / 10000;
