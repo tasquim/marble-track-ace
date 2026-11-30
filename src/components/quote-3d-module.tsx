@@ -550,6 +550,25 @@ function CounterModel({
         </>
       )}
 
+      {(isL || isU) && extension > 0.01 && backsplashHeight > 0 && (
+        <>
+          <DimensionGuide
+            start={[-width / 2 + 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2]}
+            end={[-width / 2 + 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2 + extension]}
+            label={`Frontão lateral: ${Math.round(extension * 100)} cm`}
+            labelPosition={[-width / 2 + 0.015, thickness / 2 + backsplashHeight + 0.085, depth / 2 + extension / 2]}
+          />
+          {isU && (
+            <DimensionGuide
+              start={[width / 2 - 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2]}
+              end={[width / 2 - 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2 + extension]}
+              label={`Frontão lateral: ${Math.round(extension * 100)} cm`}
+              labelPosition={[width / 2 - 0.015, thickness / 2 + backsplashHeight + 0.085, depth / 2 + extension / 2]}
+            />
+          )}
+        </>
+      )}
+
       {skirtHeight > 0 && (
         <>
           <DimensionGuide
@@ -584,6 +603,25 @@ function CounterModel({
                 />
               )}
             </>
+          )}
+        </>
+      )}
+
+      {(isL || isU) && extension > 0.01 && skirtHeight > 0 && (
+        <>
+          <DimensionGuide
+            start={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
+            end={[-width / 2 + returnArmWidth / 2 + returnArmWidth, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
+            label={`Saia do retorno: ${Math.round(returnArmWidth * 100)} × ${Math.round(params.skirt)} cm`}
+            labelPosition={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight - 0.085, depth / 2 + extension + 0.035]}
+          />
+          {isU && (
+            <DimensionGuide
+              start={[width / 2 - returnArmWidth, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
+              end={[width / 2, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
+              label={`Saia do retorno: ${Math.round(returnArmWidth)} × ${Math.round(params.skirt)} cm`}
+              labelPosition={[width / 2 - returnArmWidth / 2, -thickness / 2 - skirtHeight - 0.085, depth / 2 + extension + 0.035]}
+            />
           )}
         </>
       )}
