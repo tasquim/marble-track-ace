@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { QUOTE_CATEGORIES, QUOTE_MODELS, priceQuote, type QuoteModel, type QuoteParams } from "@/lib/quote-pricing";
 import { Button } from "@/components/ui/button";
-import { getCountertopOutline } from "@/lib/quote-geometry";
+import { getAccessoryLayout, getCountertopOutline } from "@/lib/quote-geometry";
 
 type MaterialChoice = { id: string; name: string; price_per_m2?: number; color?: string; texture?: string };
 type Extra = { code: string; name: string; unit: string; price: number };
@@ -24,20 +24,33 @@ function StonePiece({ position, size, color, metalness = 0 }: { position: [numbe
   );
 }
 
-function roundedHole(width: number, depth: number) {
+function accessoryHole(
+  width: number,
+  depth: number,
+  centerX: number,
+  centerZ: number,
+  shape: "retangular" | "oval" = "retangular",
+) {
   const hole = new Path();
-  const x = width / 2;
-  const z = depth / 2;
-  const radius = Math.min(0.025, width / 5, depth / 5);
-  hole.moveTo(-x + radius, -z);
-  hole.lineTo(-x, -z + radius);
-  hole.lineTo(-x, z - radius);
-  hole.quadraticCurveTo(-x, z, -x + radius, z);
-  hole.lineTo(x - radius, z);
-  hole.quadraticCurveTo(x, z, x, z - radius);
-  hole.lineTo(x, -z + radius);
-  hole.quadraticCurveTo(x, -z, x - radius, -z);
-  hole.lineTo(-x + radius, -z);
+  if (shape === "oval") {
+    hole.absellipse(centerX, centerZ, width / 2, depth / 2, 0, Math.PI * 2, true, 0);
+    return hole;
+  }
+
+  const left = centerX - width / 2;
+  const right = centerX + width / 2;
+  const back = centerZ - depth / 2;
+  const front = centerZ + depth / 2;
+  const radius = Math.min(0.025, width * 0.12, depth * 0.12);
+  hole.moveTo(left + radius, back);
+  hole.lineTo(left, back + radius);
+  hole.lineTo(left, front - radius);
+  hole.quadraticCurveTo(left, front, left + radius, front);
+  hole.lineTo(right - radius, front);
+  hole.quadraticCurveTo(right, front, right, front - radius);
+  hole.lineTo(right, back + radius);
+  hole.quadraticCurveTo(right, back, right - radius, back);
+  hole.lineTo(left + radius, back);
   return hole;
 }
 
@@ -51,12 +64,33 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   const skirtHeight = params.skirt / 100;
   const backsplashHeight = params.backsplash / 100;
   const extension = Math.max(0, returnDepth - depth);
-  const hasCutout = params.sink === "sobrepor" || params.sink === "esculpida";
-  const sinkWidth = Math.min(width * 0.34, 0.44);
-  const sinkDepth = Math.min(depth * 0.52, 0.34);
+  const hasSink = params.sink !== "none";
+  const sinkNeedsCutout = params.sink === "sobrepor" || params.sink === "esculpida";
+  const hasCooktop = params.cooktop !== "none";
   const footprint = useMemo(
     () => getCountertopOutline(model.shape, params.length, params.depth, params.returnLength),
     [model.shape, params.length, params.depth, params.returnLength],
+  );
+  const accessories = useMemo(
+    () => getAccessoryLayout({
+      length: params.length,
+      depth: params.depth,
+      sinkEnabled: hasSink,
+      sinkWidth: params.sinkWidth,
+      sinkDepth: params.sinkDepth,
+      sinkOffsetX: params.sinkOffsetX,
+      sinkOffsetZ: params.sinkOffsetZ,
+      cooktopEnabled: hasCooktop,
+      cooktopWidth: params.cooktopWidth,
+      cooktopDepth: params.cooktopDepth,
+      cooktopOffsetX: params.cooktopOffsetX,
+      cooktopOffsetZ: params.cooktopOffsetZ,
+    }),
+    [
+      params.length, params.depth, hasSink, params.sinkWidth, params.sinkDepth,
+      params.sinkOffsetX, params.sinkOffsetZ, hasCooktop, params.cooktopWidth,
+      params.cooktopDepth, params.cooktopOffsetX, params.cooktopOffsetZ,
+    ],
   );
   const topShape = useMemo(() => {
     const shape = new Shape();
@@ -65,16 +99,37 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
       else shape.lineTo(x, z);
     });
     shape.closePath();
-    if (hasCutout) shape.holes.push(roundedHole(sinkWidth, sinkDepth));
+    if (!accessories.overlaps) {
+      if (sinkNeedsCutout) {
+        shape.holes.push(accessoryHole(
+          accessories.sink.width,
+          accessories.sink.depth,
+          accessories.sink.x,
+          accessories.sink.z,
+          params.sinkShape,
+        ));
+      }
+      if (hasCooktop) {
+        shape.holes.push(accessoryHole(
+          accessories.cooktop.width,
+          accessories.cooktop.depth,
+          accessories.cooktop.x,
+          accessories.cooktop.z,
+        ));
+      }
+    }
     return shape;
-  }, [footprint, hasCutout, sinkWidth, sinkDepth]);
+  }, [footprint, accessories, sinkNeedsCutout, params.sinkShape, hasCooktop]);
 
   const rearWidth = isL ? Math.max(0.01, width - depth) : isU ? Math.max(0.01, width - 2 * depth) : width;
   const rearCenterX = isL ? depth / 2 : 0;
   const faucetCount = Math.min(3, Math.max(0, Math.floor(params.faucetHoles)));
   const basinHeight = 0.11;
-  const basinWall = Math.min(0.012, sinkWidth / 4, sinkDepth / 4);
+  const basinWall = 0.012;
   const basinColor = params.sink === "esculpida" ? color : "#aeb8c2";
+  const sinkX = accessories.sink.x;
+  const sinkZ = accessories.sink.z;
+  const cooktopRadius = Math.min(accessories.cooktop.width, accessories.cooktop.depth) * 0.13;
 
   return (
     <group position={[0, 0, extension / 2]}>
@@ -117,63 +172,111 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
         />
       )}
 
-      {hasCutout && (
-        <group>
-          <StonePiece
-            position={[0, -thickness / 2 - basinHeight, 0]}
-            size={[sinkWidth - basinWall * 2, 0.012, sinkDepth - basinWall * 2]}
-            color={basinColor}
-            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
-          />
-          <StonePiece
-            position={[-sinkWidth / 2 + basinWall / 2, -thickness / 2 - basinHeight / 2, 0]}
-            size={[basinWall, basinHeight, sinkDepth]}
-            color={basinColor}
-            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
-          />
-          <StonePiece
-            position={[sinkWidth / 2 - basinWall / 2, -thickness / 2 - basinHeight / 2, 0]}
-            size={[basinWall, basinHeight, sinkDepth]}
-            color={basinColor}
-            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
-          />
-          <StonePiece
-            position={[0, -thickness / 2 - basinHeight / 2, -sinkDepth / 2 + basinWall / 2]}
-            size={[sinkWidth, basinHeight, basinWall]}
-            color={basinColor}
-            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
-          />
-          <StonePiece
-            position={[0, -thickness / 2 - basinHeight / 2, sinkDepth / 2 - basinWall / 2]}
-            size={[sinkWidth, basinHeight, basinWall]}
-            color={basinColor}
-            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
-          />
+      {hasSink && !accessories.overlaps && params.sink !== "apoio" && (
+        <group position={[sinkX, 0, sinkZ]}>
+          {params.sinkShape === "oval" ? (
+            <mesh
+              position={[0, -thickness / 2 - basinHeight / 2, 0]}
+              scale={[accessories.sink.width / 2, basinHeight, accessories.sink.depth / 2]}
+            >
+              <sphereGeometry args={[1, 40, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
+              <meshStandardMaterial color={basinColor} roughness={0.28} metalness={params.sink === "sobrepor" ? 0.42 : 0.02} side={DoubleSide} />
+            </mesh>
+          ) : (
+            <>
+              <StonePiece
+                position={[0, -thickness / 2 - basinHeight, 0]}
+                size={[accessories.sink.width - basinWall * 2, 0.012, accessories.sink.depth - basinWall * 2]}
+                color={basinColor}
+                metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+              />
+              <StonePiece
+                position={[-accessories.sink.width / 2 + basinWall / 2, -thickness / 2 - basinHeight / 2, 0]}
+                size={[basinWall, basinHeight, accessories.sink.depth]}
+                color={basinColor}
+                metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+              />
+              <StonePiece
+                position={[accessories.sink.width / 2 - basinWall / 2, -thickness / 2 - basinHeight / 2, 0]}
+                size={[basinWall, basinHeight, accessories.sink.depth]}
+                color={basinColor}
+                metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+              />
+              <StonePiece
+                position={[0, -thickness / 2 - basinHeight / 2, -accessories.sink.depth / 2 + basinWall / 2]}
+                size={[accessories.sink.width, basinHeight, basinWall]}
+                color={basinColor}
+                metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+              />
+              <StonePiece
+                position={[0, -thickness / 2 - basinHeight / 2, accessories.sink.depth / 2 - basinWall / 2]}
+                size={[accessories.sink.width, basinHeight, basinWall]}
+                color={basinColor}
+                metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+              />
+            </>
+          )}
         </group>
       )}
 
-      {params.sink === "apoio" && (
-        <group position={[0, thickness / 2 + 0.065, 0]}>
-          <mesh scale={[sinkWidth, 0.13, sinkDepth]}>
-            <cylinderGeometry args={[0.5, 0.34, 1, 40, 1, true]} />
+      {hasSink && !accessories.overlaps && params.sink === "apoio" && (
+        <group position={[sinkX, thickness / 2 + 0.065, sinkZ]}>
+          <mesh scale={[accessories.sink.width / 2, 0.13, accessories.sink.depth / 2]}>
+            <sphereGeometry args={[1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
             <meshStandardMaterial color="#d8dde2" metalness={0.42} roughness={0.24} side={DoubleSide} />
           </mesh>
-          <mesh position={[0, -0.055, 0]} scale={[sinkWidth, 0.008, sinkDepth]}>
-            <cylinderGeometry args={[0.34, 0.34, 1, 32]} />
-            <meshStandardMaterial color="#66717d" roughness={0.32} />
-          </mesh>
         </group>
       )}
 
-      {Array.from({ length: faucetCount }, (_, index) => (
+      {faucetCount > 0 && hasSink && !accessories.overlaps && Array.from({ length: faucetCount }, (_, index) => (
         <mesh
           key={index}
-          position={[(index - (faucetCount - 1) / 2) * 0.055, thickness / 2 + 0.002, -depth / 2 + 0.09]}
+          position={[
+            sinkX + (index - (faucetCount - 1) / 2) * 0.055,
+            thickness / 2 + 0.002,
+            sinkZ - accessories.sink.depth / 2 - 0.055,
+          ]}
         >
           <cylinderGeometry args={[0.012, 0.012, 0.004, 24]} />
           <meshStandardMaterial color="#252b32" roughness={0.4} />
         </mesh>
       ))}
+
+      {hasCooktop && !accessories.overlaps && (
+        <group position={[accessories.cooktop.x, thickness / 2 + 0.006, accessories.cooktop.z]}>
+          <mesh>
+            <boxGeometry args={[accessories.cooktop.width + 0.035, 0.012, accessories.cooktop.depth + 0.035]} />
+            <meshStandardMaterial color="#161b22" roughness={0.22} metalness={0.18} />
+          </mesh>
+          {Array.from({ length: 4 }, (_, index) => {
+            const x = (index % 2 === 0 ? -1 : 1) * accessories.cooktop.width * 0.23;
+            const z = (index < 2 ? -1 : 1) * accessories.cooktop.depth * 0.23;
+            return (
+              <group key={index} position={[x, 0.009, z]}>
+                <mesh rotation={[Math.PI / 2, 0, 0]}>
+                  <torusGeometry args={[cooktopRadius, 0.005, 8, 32]} />
+                  <meshStandardMaterial color={params.cooktop === "gas" ? "#858b91" : "#d9dde2"} metalness={0.72} roughness={0.28} />
+                </mesh>
+                {params.cooktop === "gas" ? (
+                  <>
+                    <mesh>
+                      <cylinderGeometry args={[cooktopRadius * 0.38, cooktopRadius * 0.38, 0.006, 24]} />
+                      <meshStandardMaterial color="#292f36" roughness={0.5} />
+                    </mesh>
+                    <StonePiece position={[0, 0.004, 0]} size={[cooktopRadius * 2.1, 0.006, 0.008]} color="#242a31" />
+                    <StonePiece position={[0, 0.004, 0]} size={[0.008, 0.006, cooktopRadius * 2.1]} color="#242a31" />
+                  </>
+                ) : (
+                  <mesh rotation={[Math.PI / 2, 0, 0]}>
+                    <torusGeometry args={[cooktopRadius * 0.72, 0.0025, 8, 32]} />
+                    <meshStandardMaterial color="#d9dde2" roughness={0.32} />
+                  </mesh>
+                )}
+              </group>
+            );
+          })}
+        </group>
+      )}
     </group>
   );
 }
@@ -203,14 +306,24 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
 
   const selectedMaterial = materials.find((material) => material.id === materialId);
   const pricing = priceQuote(model, params, Number(selectedMaterial?.price_per_m2 ?? 0), extras);
+  const accessoryLayout = getAccessoryLayout({
+    length: params.length, depth: params.depth,
+    sinkEnabled: params.sink !== "none",
+    sinkWidth: params.sinkWidth, sinkDepth: params.sinkDepth,
+    sinkOffsetX: params.sinkOffsetX, sinkOffsetZ: params.sinkOffsetZ,
+    cooktopEnabled: params.cooktop !== "none",
+    cooktopWidth: params.cooktopWidth, cooktopDepth: params.cooktopDepth,
+    cooktopOffsetX: params.cooktopOffsetX, cooktopOffsetZ: params.cooktopOffsetZ,
+  });
   const filteredModels = QUOTE_MODELS.filter((item) => item.category === category && item.name.toLowerCase().includes(search.toLowerCase()));
 
-  function updateParam(key: keyof QuoteParams, value: number | boolean | QuoteParams["sink"]) {
+  function updateParam<K extends keyof QuoteParams>(key: K, value: QuoteParams[K]) {
     setParams((current) => ({ ...current, [key]: value }));
   }
 
   async function saveDraft() {
     if (!client.trim() || !materialId) { toast.error("Informe o cliente e selecione uma pedra."); return; }
+    if (accessoryLayout.overlaps) { toast.error("A cuba e o cooktop estão muito próximos ou sobrepostos. Ajuste as posições antes de salvar."); return; }
     setSaving(true);
     try {
       const { data: userData, error: userError } = await supabase.auth.getUser();
