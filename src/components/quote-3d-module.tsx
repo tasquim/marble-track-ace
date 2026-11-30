@@ -325,6 +325,19 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
     setParams((current) => ({ ...current, [key]: value }));
   }
 
+  function updateAccessoryOffset(key: "sinkOffsetX" | "sinkOffsetZ" | "cooktopOffsetX" | "cooktopOffsetZ", value: number) {
+    const isX = key.endsWith("X");
+    const span = isX ? params.length : params.depth;
+    const size = key.startsWith("sink") ? (isX ? params.sinkWidth : params.sinkDepth) : (isX ? params.cooktopWidth : params.cooktopDepth);
+    const limit = Math.max(0, span / 2 - size / 2 - 3.5);
+    updateParam(key, Math.max(-limit, Math.min(limit, value)));
+  }
+
+  function updateAccessorySize(key: "sinkWidth" | "sinkDepth" | "cooktopWidth" | "cooktopDepth", value: number) {
+    const max = key.endsWith("Width") ? params.length - 8 : params.depth - 8;
+    updateParam(key, Math.max(12, Math.min(Math.max(12, max), value)));
+  }
+
   async function saveDraft() {
     if (!client.trim() || !materialId) { toast.error("Informe o cliente e selecione uma pedra."); return; }
     if (accessoryLayout.overlaps) { toast.error("A cuba e o cooktop estão muito próximos ou sobrepostos. Ajuste as posições antes de salvar."); return; }
@@ -404,10 +417,10 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
                       <option value="oval">Oval</option>
                     </select>
                   </div>
-                  <div className="space-y-1"><Label>Largura da cuba (cm)</Label><Input type="number" min="12" max={Math.max(12, params.length - 8)} value={params.sinkWidth} onChange={(event) => updateParam("sinkWidth", Math.max(12, Number(event.target.value) || 12))}/></div>
-                  <div className="space-y-1"><Label>Profundidade da cuba (cm)</Label><Input type="number" min="12" max={Math.max(12, params.depth - 8)} value={params.sinkDepth} onChange={(event) => updateParam("sinkDepth", Math.max(12, Number(event.target.value) || 12))}/></div>
-                  <div className="space-y-1"><Label>Posição X (cm)</Label><Input type="number" value={params.sinkOffsetX} onChange={(event) => updateParam("sinkOffsetX", Number(event.target.value) || 0)}/></div>
-                  <div className="space-y-1"><Label>Posição Z (cm)</Label><Input type="number" value={params.sinkOffsetZ} onChange={(event) => updateParam("sinkOffsetZ", Number(event.target.value) || 0)}/></div>
+                  <div className="space-y-1"><Label>Largura da cuba (cm)</Label><Input type="number" min="12" max={Math.max(12, params.length - 8)} value={params.sinkWidth} onChange={(event) => updateAccessorySize("sinkWidth", Number(event.target.value) || 12)}/></div>
+                  <div className="space-y-1"><Label>Profundidade da cuba (cm)</Label><Input type="number" min="12" max={Math.max(12, params.depth - 8)} value={params.sinkDepth} onChange={(event) => updateAccessorySize("sinkDepth", Number(event.target.value) || 12)}/></div>
+                  <div className="space-y-1"><Label>Posição X (cm)</Label><Input type="number" value={params.sinkOffsetX} onChange={(event) => updateAccessoryOffset("sinkOffsetX", Number(event.target.value) || 0)}/></div>
+                  <div className="space-y-1"><Label>Posição Z (cm)</Label><Input type="number" value={params.sinkOffsetZ} onChange={(event) => updateAccessoryOffset("sinkOffsetZ", Number(event.target.value) || 0)}/></div>
                 </>
               )}
               <p className="col-span-2 text-xs text-muted-foreground">Posição relativa ao centro do tampo: X negativo move para a esquerda; Z negativo move para o fundo.</p>
@@ -426,10 +439,10 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
               </div>
               {params.cooktop !== "none" && (
                 <>
-                  <div className="space-y-1"><Label>Largura do cooktop (cm)</Label><Input type="number" min="12" max={Math.max(12, params.length - 8)} value={params.cooktopWidth} onChange={(event) => updateParam("cooktopWidth", Math.max(12, Number(event.target.value) || 12))}/></div>
-                  <div className="space-y-1"><Label>Profundidade do cooktop (cm)</Label><Input type="number" min="12" max={Math.max(12, params.depth - 8)} value={params.cooktopDepth} onChange={(event) => updateParam("cooktopDepth", Math.max(12, Number(event.target.value) || 12))}/></div>
-                  <div className="space-y-1"><Label>Posição X (cm)</Label><Input type="number" value={params.cooktopOffsetX} onChange={(event) => updateParam("cooktopOffsetX", Number(event.target.value) || 0)}/></div>
-                  <div className="space-y-1"><Label>Posição Z (cm)</Label><Input type="number" value={params.cooktopOffsetZ} onChange={(event) => updateParam("cooktopOffsetZ", Number(event.target.value) || 0)}/></div>
+                  <div className="space-y-1"><Label>Largura do cooktop (cm)</Label><Input type="number" min="12" max={Math.max(12, params.length - 8)} value={params.cooktopWidth} onChange={(event) => updateAccessorySize("cooktopWidth", Number(event.target.value) || 12)}/></div>
+                  <div className="space-y-1"><Label>Profundidade do cooktop (cm)</Label><Input type="number" min="12" max={Math.max(12, params.depth - 8)} value={params.cooktopDepth} onChange={(event) => updateAccessorySize("cooktopDepth", Number(event.target.value) || 12)}/></div>
+                  <div className="space-y-1"><Label>Posição X (cm)</Label><Input type="number" value={params.cooktopOffsetX} onChange={(event) => updateAccessoryOffset("cooktopOffsetX", Number(event.target.value) || 0)}/></div>
+                  <div className="space-y-1"><Label>Posição Z (cm)</Label><Input type="number" value={params.cooktopOffsetZ} onChange={(event) => updateAccessoryOffset("cooktopOffsetZ", Number(event.target.value) || 0)}/></div>
                 </>
               )}
               <p className="col-span-2 text-xs text-muted-foreground">O painel é representado sobre a pedra e o recorte técnico fica abaixo dele.</p>
