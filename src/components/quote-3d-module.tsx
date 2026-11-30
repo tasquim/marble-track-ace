@@ -1068,7 +1068,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
               {STONE_TYPE_OPTIONS.map((type) => (
                 <optgroup key={type.value} label={type.label}>
                   {materials.filter((material) => normalizeStoneType(material.stone_type) === type.value).map((material) => (
-                    <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>
+                    <option key={material.id} value={material.id}>{material.name} — {Number(material.price_per_m2 ?? 0) > 0 ? `R$ ${Number(material.price_per_m2).toFixed(2)}/m²` : "preço a cadastrar"}</option>
                   ))}
                 </optgroup>
               ))}
@@ -1083,6 +1083,10 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
                 <div className="min-w-0">
                   <p className="text-xs font-medium">{stoneTypeLabel(selectedMaterial.stone_type)} · {selectedMaterial.name}</p>
                   <p className="text-xs text-muted-foreground">{selectedMaterial.photo_url ? "Foto aplicada à superfície 3D" : "Cadastre uma foto para visualizar a pedra real no 3D"}</p>
+                  {selectedMaterial.photo_source?.startsWith("http") && (
+                    <a href={selectedMaterial.photo_source} target="_blank" rel="noreferrer" className="text-xs text-primary underline underline-offset-2">Fonte da foto</a>
+                  )}
+                  {Number(selectedMaterial.price_per_m2 ?? 0) <= 0 && <p className="text-xs text-amber-700">Configure o preço por m² no cadastro de pedras.</p>}
                 </div>
               </div>
             )}
