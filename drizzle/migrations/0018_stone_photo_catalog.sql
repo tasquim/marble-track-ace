@@ -164,8 +164,7 @@ UPDATE public.materials AS m
 SET stone_type = seed.stone_type,
     photo_url = seed.photo_url,
     photo_source = seed.photo_source,
-    texture = seed.stone_type,
-    color = '#ffffff'
+    texture = seed.stone_type
 FROM (
   VALUES
     ('Preto São Gabriel', 'granito', 'https://ingamarmarmores.com.br/assets/img/pedras/ref-preto-sao-gabriel-800.webp?v=2', 'https://ingamarmarmores.com.br/pedras/'),
