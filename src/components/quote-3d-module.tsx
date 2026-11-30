@@ -50,25 +50,25 @@ function DimensionGuide({
 }) {
   return (
     <group>
-      <Line points={[start, end]} color="#0284c7" lineWidth={1.5} />
+      <Line points={[start, end]} color="#0284c7" lineWidth={1.05} />
       <Line
         points={[
-          [start[0] - 0.025, start[1], start[2]],
-          [start[0] + 0.025, start[1], start[2]],
+          [start[0] - 0.015, start[1], start[2]],
+          [start[0] + 0.015, start[1], start[2]],
         ]}
         color="#0284c7"
-        lineWidth={1.5}
+        lineWidth={1.05}
       />
       <Line
         points={[
-          [end[0] - 0.025, end[1], end[2]],
-          [end[0] + 0.025, end[1], end[2]],
+          [end[0] - 0.015, end[1], end[2]],
+          [end[0] + 0.015, end[1], end[2]],
         ]}
         color="#0284c7"
-        lineWidth={1.5}
+        lineWidth={1.05}
       />
-      <Html position={labelPosition} center distanceFactor={8} occlude={false}>
-        <div className="whitespace-nowrap rounded bg-slate-950/90 px-2 py-1 text-[11px] font-semibold text-white shadow">
+      <Html position={labelPosition} center distanceFactor={5} occlude={false}>
+        <div className="whitespace-nowrap rounded bg-slate-950/80 px-1 py-0.5 text-[9px] font-medium text-white shadow-sm">
           {label}
         </div>
       </Html>
@@ -498,14 +498,14 @@ function CounterModel({
         </>
       )}
       {(model.shape === "canto-reto" || model.shape === "canto-redondo") && (
-        <Html position={[-width / 2, thickness / 2 + 0.075, depth / 2 + 0.08]} center distanceFactor={8} occlude={false}>
-          <div className="whitespace-nowrap rounded bg-slate-950/90 px-2 py-1 text-[11px] font-semibold text-white shadow">
+        <Html position={[-width / 2, thickness / 2 + 0.075, depth / 2 + 0.08]} center distanceFactor={5} occlude={false}>
+          <div className="whitespace-nowrap rounded bg-slate-950/80 px-1 py-0.5 text-[9px] font-medium text-white shadow-sm">
             Medidas externas: {Math.round(params.length)} × {Math.round(params.depth)} cm
           </div>
         </Html>
       )}
-      <Html position={[0, thickness / 2 + 0.07, depth / 2 + extension + 0.16]} center distanceFactor={8} occlude={false}>
-        <div className="whitespace-nowrap rounded bg-slate-950/85 px-2 py-1 text-[10px] font-medium text-white shadow">
+      <Html position={[0, thickness / 2 + 0.07, depth / 2 + extension + 0.16]} center distanceFactor={5} occlude={false}>
+        <div className="whitespace-nowrap rounded bg-slate-950/75 px-1 py-0.5 text-[8px] font-medium text-white shadow-sm">
           Espessura: {Math.round(params.thickness)} cm
           {params.backsplash > 0 ? ` · Frontão: ${Math.round(params.backsplash)} cm` : ""}
           {params.skirt > 0 ? ` · Saia: ${Math.round(params.skirt)} cm` : ""}
