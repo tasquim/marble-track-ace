@@ -141,6 +141,13 @@
       "when": 1796072402000,
       "tag": "0019_security_hardening_and_work_order_bucket",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796072403000,
+      "tag": "0020_security_and_rls_performance",
+      "breakpoints": true
     }
   ]
 }
