@@ -64,6 +64,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   const skirtHeight = params.skirt / 100;
   const backsplashHeight = params.backsplash / 100;
   const extension = Math.max(0, returnDepth - depth);
+  const returnArmWidth = isL ? Math.min(depth, width) : isU ? Math.min(depth, width / 2) : 0;
   const hasSink = params.sink !== "none";
   const sinkNeedsCutout = params.sink === "sobrepor" || params.sink === "esculpida";
   const hasCooktop = params.cooktop !== "none";
@@ -123,8 +124,10 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
     return shape;
   }, [footprint, accessories, sinkNeedsCutout, params.sinkShape, hasCooktop]);
 
-  const rearWidth = isL ? Math.max(0.01, width - depth) : isU ? Math.max(0.01, width - 2 * depth) : width;
-  const rearCenterX = isL ? depth / 2 : 0;
+  const rearWidth = Math.max(0.01, width - (isL ? returnArmWidth : isU ? 2 * returnArmWidth : 0));
+  const rearCenterX = isL ? returnArmWidth / 2 : 0;
+  const mainFrontWidth = Math.max(0.01, width - (isL ? returnArmWidth : isU ? 2 * returnArmWidth : 0));
+  const mainFrontCenterX = isL ? returnArmWidth / 2 : 0;
   const faucetCount = Math.min(3, Math.max(0, Math.floor(params.faucetHoles)));
   const basinHeight = 0.11;
   const basinWall = 0.012;
@@ -134,7 +137,7 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   const cooktopRadius = Math.min(accessories.cooktop.width, accessories.cooktop.depth) * 0.13;
 
   return (
-    <group position={[0, 0, extension / 2]}>
+    <group position={[0, 0, -extension / 2]}>
       <mesh position={[0, thickness / 2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
         <meshStandardMaterial color={color} roughness={0.34} metalness={0.04} />
@@ -150,13 +153,13 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
           {(isL || isU) && extension > 0.01 && (
             <>
               <StonePiece
-                position={[-width / 2 + depth, thickness / 2 + backsplashHeight / 2, -depth / 2 - extension / 2]}
+                position={[-width / 2 + returnArmWidth, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
                 size={[0.03, backsplashHeight, extension]}
                 color={color}
               />
               {isU && (
                 <StonePiece
-                  position={[width / 2 - depth, thickness / 2 + backsplashHeight / 2, -depth / 2 - extension / 2]}
+                  position={[width / 2 - returnArmWidth, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
                   size={[0.03, backsplashHeight, extension]}
                   color={color}
                 />
@@ -167,11 +170,29 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
       )}
 
       {skirtHeight > 0 && (
-        <StonePiece
-          position={[0, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
-          size={[width, skirtHeight, 0.03]}
-          color={color}
-        />
+        <>
+          <StonePiece
+            position={[mainFrontCenterX, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
+            size={[mainFrontWidth, skirtHeight, 0.03]}
+            color={color}
+          />
+          {(isL || isU) && extension > 0.01 && (
+            <>
+              <StonePiece
+                position={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight / 2, depth / 2 + extension - 0.015]}
+                size={[returnArmWidth, skirtHeight, 0.03]}
+                color={color}
+              />
+              {isU && (
+                <StonePiece
+                  position={[width / 2 - returnArmWidth / 2, -thickness / 2 - skirtHeight / 2, depth / 2 + extension - 0.015]}
+                  size={[returnArmWidth, skirtHeight, 0.03]}
+                  color={color}
+                />
+              )}
+            </>
+          )}
+        </>
       )}
 
       {hasSink && accessories.isValid && params.sink !== "apoio" && (
