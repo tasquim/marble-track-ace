@@ -232,3 +232,32 @@ describe("accessory placement follows the countertop footprint", () => {
     expect(layout.isValid).toBe(false);
   });
 });
+
+
+describe("quote project library catalog", () => {
+  it("has unique model ids and at least one model in every visible category", () => {
+    const ids = QUOTE_MODELS.map((model) => model.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const category of QUOTE_CATEGORIES) {
+      expect(QUOTE_MODELS.some((model) => model.category === category.id), category.id).toBe(true);
+    }
+  });
+
+  it("includes the new countertop families without presenting cabinet structure as finished 3D geometry", () => {
+    const categories = new Set(QUOTE_CATEGORIES.map((category) => category.id));
+    expect(categories.has("cozinhas")).toBe(true);
+    expect(categories.has("balcoes")).toBe(true);
+    expect(categories.has("passa-pratos")).toBe(true);
+    expect(categories.has("peninsulas")).toBe(true);
+
+    const peninsula = QUOTE_MODELS.find((model) => model.id === "peninsula-reta");
+    expect(peninsula?.summary).toContain("sem marcenaria de apoio");
+  });
+
+  it("provides a descriptive summary for every selectable model", () => {
+    for (const model of QUOTE_MODELS) {
+      expect(model.summary.trim().length, model.id).toBeGreaterThan(12);
+    }
+  });
+});
