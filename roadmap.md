@@ -41,6 +41,7 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 
 - [x] Criar visualizador Three.js/React Three Fiber com órbita, zoom e fundo transparente.
 - [x] Criar geometrias iniciais de tampo reto, L, U, ilha e cantos.
+- [x] Corrigir a orientação das bancadas em L/U: retornos voltados para a frente/área de atendimento, com cuba e torneira no lado de fundo; reposicionar frontões laterais e saias para acompanhar a geometria.
 - [x] Permitir editar dimensões básicas, espessura, frontão e saia.
 - [x] Criar abertura geométrica inicial para cuba de embutir/esculpida.
 - [x] Adicionar cuba retangular/oval e cuba de apoio configuráveis.
