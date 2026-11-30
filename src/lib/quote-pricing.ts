@@ -51,7 +51,7 @@ export const QUOTE_MODELS: QuoteModel[] = [
   { id: "lavatorio-apoio", category: "lavatorios", name: "Lavatório com cuba de apoio", shape: "reta", defaults: { ...base, length: 90, depth: 50, sink: "apoio", sinkOffsetX: -20, sinkOffsetZ: 0 } },
   { id: "lavatorio-esculpido", category: "lavatorios", name: "Lavatório com cuba esculpida", shape: "reta", defaults: { ...base, length: 100, depth: 50, sink: "esculpida", sinkOffsetX: -25, sinkOffsetZ: 0, skirt: 15, miter45: true } },
   { id: "lavatorio-suspenso", category: "lavatorios", name: "Lavatório suspenso com saia", shape: "reta", defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", sinkOffsetX: -15, sinkOffsetZ: 0, skirt: 20, miter45: true } },
-  { id: "canto-reto", category: "lavatorios-canto", name: "Lavatório de canto reto", shape: "canto-reto", defaults: { ...base, length: 60, depth: 60, sink: "apoio", sinkShape: "oval", sinkWidth: 28, sinkDepth: 22, sinkOffsetX: -20, sinkOffsetZ: -20, backsplash: 10, skirt: 4 } },
+  { id: "canto-reto", category: "lavatorios-canto", name: "Lavatório de canto reto", shape: "canto-reto", defaults: { ...base, length: 60, depth: 60, sink: "apoio", sinkShape: "oval", sinkWidth: 24, sinkDepth: 20, sinkOffsetX: -14.5, sinkOffsetZ: -16.5, backsplash: 10, skirt: 4 } },
   { id: "canto-redondo", category: "lavatorios-canto", name: "Lavatório de canto arredondado", shape: "canto-redondo", defaults: { ...base, length: 60, depth: 60, sink: "apoio", sinkShape: "oval", sinkWidth: 32, sinkDepth: 28, sinkOffsetX: -10, sinkOffsetZ: -10, backsplash: 10, skirt: 4 } },
 ];
 
