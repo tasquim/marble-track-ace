@@ -1,4 +1,6 @@
 export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
+export type SinkShape = "retangular" | "oval";
+export type CooktopType = "none" | "gas" | "inducao";
 export type ModelShape = "reta" | "L" | "U" | "ilha" | "canto-reto" | "canto-redondo";
 
 export type QuoteParams = {
@@ -9,6 +11,16 @@ export type QuoteParams = {
   backsplash: number; // cm height, 0 = sem frontão
   skirt: number; // cm height, 0 = sem saia
   sink: SinkType;
+  sinkShape: SinkShape;
+  sinkWidth: number; // cm
+  sinkDepth: number; // cm
+  sinkOffsetX: number; // cm from countertop center
+  sinkOffsetZ: number; // cm from countertop center
+  cooktop: CooktopType;
+  cooktopWidth: number; // cm
+  cooktopDepth: number; // cm
+  cooktopOffsetX: number; // cm from countertop center
+  cooktopOffsetZ: number; // cm from countertop center
   faucetHoles: number;
   miter45: boolean;
 };
@@ -21,7 +33,7 @@ export type QuoteModel = {
   defaults: QuoteParams;
 };
 
-const base: QuoteParams = { length: 180, depth: 60, thickness: 2, returnLength: 0, backsplash: 10, skirt: 4, sink: "sobrepor", faucetHoles: 1, miter45: false };
+const base: QuoteParams = { length: 180, depth: 60, thickness: 2, returnLength: 0, backsplash: 10, skirt: 4, sink: "sobrepor", sinkShape: "retangular", sinkWidth: 40, sinkDepth: 32, sinkOffsetX: -40, sinkOffsetZ: 0, cooktop: "none", cooktopWidth: 60, cooktopDepth: 52, cooktopOffsetX: 40, cooktopOffsetZ: 0, faucetHoles: 1, miter45: false };
 
 export const QUOTE_CATEGORIES = [
   { id: "bancadas", name: "Bancadas e pias" },
@@ -39,7 +51,7 @@ export const QUOTE_MODELS: QuoteModel[] = [
   { id: "lavatorio-apoio", category: "lavatorios", name: "Lavatório com cuba de apoio", shape: "reta", defaults: { ...base, length: 90, depth: 50, sink: "apoio" } },
   { id: "lavatorio-esculpido", category: "lavatorios", name: "Lavatório com cuba esculpida", shape: "reta", defaults: { ...base, length: 100, depth: 50, sink: "esculpida", skirt: 15, miter45: true } },
   { id: "lavatorio-suspenso", category: "lavatorios", name: "Lavatório suspenso com saia", shape: "reta", defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", skirt: 20, miter45: true } },
-  { id: "canto-reto", category: "lavatorios-canto", name: "Lavatório de canto reto", shape: "canto-reto", defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 } },
+  { id: "canto-reto", category: "lavatorios-canto", name: "Lavatório de canto reto", shape: "canto-reto", defaults: { ...base, length: 60, depth: 60, sink: "apoio", sinkOffsetX: -12, sinkOffsetZ: -12, backsplash: 10, skirt: 4 } },
   { id: "canto-redondo", category: "lavatorios-canto", name: "Lavatório de canto arredondado", shape: "canto-redondo", defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 } },
 ];
 
@@ -86,6 +98,7 @@ export function priceQuote(model: QuoteModel, p: QuoteParams, pricePerM2: number
   };
   if (p.sink === "esculpida") add("cuba_esculpida", 1);
   if (p.sink === "sobrepor") add("recorte_cuba", 1);
+  if (p.cooktop !== "none") add("recorte_cooktop", 1);
   add("furo_torneira", p.faucetHoles);
   if (p.miter45 && p.skirt > 0) add("acabamento_45", frontLength(model.shape, p) / 100);
   const total = r2(lines.reduce((s, l) => s + l.total, 0));
