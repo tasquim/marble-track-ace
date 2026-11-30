@@ -13,6 +13,7 @@ import { QUOTE_CATEGORIES, QUOTE_MODELS, priceQuote, type QuoteModel, type Quote
 import { Button } from "@/components/ui/button";
 import { getAccessoryLayout, getCountertopOutline } from "@/lib/quote-geometry";
 import { normalizeStoneType, stoneTypeLabel, STONE_TYPE_OPTIONS, type QuoteStoneMaterial, type StoneType } from "@/lib/stone-catalog";
+import { getStoneTextureDataUrl } from "@/lib/stone-texture.functions";
 
 type Extra = { code: string; name: string; unit: string; price: number };
 type CameraPreset = "frontal" | "superior" | "isometrica";
@@ -441,34 +442,49 @@ function CounterModel({
   const [stoneMap, setStoneMap] = useState<Texture | null>(null);
   useEffect(() => {
     let active = true;
+    let loadedTexture: Texture | null = null;
     setStoneMap(null);
     if (!photoUrl) return () => { active = false; };
 
-    const loader = new TextureLoader();
-    loader.setCrossOrigin("anonymous");
-    const loadedTexture = loader.load(
-      photoUrl,
-      (texture) => {
-        if (!active) {
-          texture.dispose();
-          return;
-        }
-        texture.colorSpace = SRGBColorSpace;
-        texture.wrapS = RepeatWrapping;
-        texture.wrapT = RepeatWrapping;
-        texture.anisotropy = 8;
-        texture.needsUpdate = true;
-        setStoneMap(texture);
-      },
-      undefined,
-      () => {
-        if (active) setStoneMap(null);
-      },
-    );
+    // WebGL cannot reliably use images hosted on arbitrary third-party domains:
+    // TextureLoader needs CORS permission even when a normal <img> can display them.
+    // Fetch the source on the server and pass a same-origin-safe data URL to Three.js.
+    void getStoneTextureDataUrl({ data: { photoUrl } })
+      .then(({ dataUrl }) => {
+        if (!active) return;
+        const loader = new TextureLoader();
+        loadedTexture = loader.load(
+          dataUrl,
+          (texture) => {
+            if (!active) {
+              texture.dispose();
+              return;
+            }
+            texture.colorSpace = SRGBColorSpace;
+            texture.wrapS = RepeatWrapping;
+            texture.wrapT = RepeatWrapping;
+            texture.anisotropy = 8;
+            texture.needsUpdate = true;
+            setStoneMap(texture);
+          },
+          undefined,
+          () => {
+            if (active) {
+              setStoneMap(null);
+              toast.error("Não foi possível aplicar a foto desta pedra no modelo 3D.");
+            }
+          },
+        );
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        console.error("Falha ao preparar textura da pedra:", error);
+        toast.error("Não foi possível carregar a foto da pedra para o modelo 3D.");
+      });
 
     return () => {
       active = false;
-      loadedTexture.dispose();
+      loadedTexture?.dispose();
     };
   }, [photoUrl]);
 
