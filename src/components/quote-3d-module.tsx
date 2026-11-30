@@ -475,10 +475,10 @@ function CounterModel({
           />
           {isU && (
             <DimensionGuide
-              start={[width / 2 + 0.14, thickness / 2 + 0.045, -depth / 2]}
-              end={[width / 2 + 0.14, thickness / 2 + 0.045, depth / 2 + extension]}
+              start={[width / 2 + 0.28, thickness / 2 + 0.045, -depth / 2]}
+              end={[width / 2 + 0.28, thickness / 2 + 0.045, depth / 2 + extension]}
               label={`Retorno: ${Math.round(params.returnLength)} cm`}
-              labelPosition={[width / 2 + 0.14, thickness / 2 + 0.075, extension / 2]}
+              labelPosition={[width / 2 + 0.28, thickness / 2 + 0.075, extension / 2]}
             />
           )}
         </>
@@ -876,8 +876,8 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
         </div>
         <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
-          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Mova e redimensione a cuba e o cooktop no 3D</div>
-          <div className="text-xs text-muted-foreground">Arraste o acessório para mudar sua posição. Puxe uma das quatro alças azuis nos cantos para ajustar largura e profundidade. Os campos X/Z e as medidas acompanham o movimento; a câmera fica bloqueada durante o ajuste.</div>
+          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Cotas da peça e dos acessórios</div>
+          <div className="text-xs text-muted-foreground">As linhas azuis mostram comprimento, profundidade e retornos da pedra, além das medidas individuais da cuba e do cooktop. Espessura, frontão e saia também aparecem identificados. As cotas acompanham as alterações do projeto.</div>
           <div className="mt-2 border-t pt-2"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Modelo 3D ajustável · medidas em centímetros · prévia visual, não desenho de fabricação</div></div>
         </div>
       </section>
