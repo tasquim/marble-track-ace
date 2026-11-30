@@ -56,7 +56,7 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [x] Adicionar vistas rápidas frontal, superior e isométrica no editor 3D, com enquadramento proporcional às dimensões do projeto.
 - [x] Exibir etiquetas compactas diretamente sobre as peças de pedra: tampo (comprimento × profundidade × espessura), retornos L/U, frontões e saias (largura × altura), sem cotas para cuba ou cooktop.
 - [x] Permitir arrastar cada etiqueta de medida para reposicioná-la e ajustar individualmente seu tamanho com controles discretos de menos/mais.
-- [x] Ampliar o catálogo com 24 pedras nomeadas: granitos (Preto São Gabriel, Itaúnas, Dallas, Ubatuba, Siena e Eclipse), mármores (Branco Paraná, Verde Guatemala, Travertino Romano, Mármore Branco, Marrom Imperador, Calacatta, Carrara e Nero Marquina) e quartzos (Branco Stellar, Cinza Grey e referências Silestone).
+- [x] Ampliar o catálogo inicial com 31 pedras nomeadas e fotografias: 10 granitos, 8 mármores e 13 quartzos (incluindo referências Silestone e outras linhas industrializadas).
 - [x] Cadastrar foto de referência e fonte da imagem por material e aplicar a fotografia como textura na superfície 3D, sem tingimento por cor genérica.
 - [x] Permitir que a marmoraria envie sua própria foto para o Supabase Storage e substitua a referência do catálogo.
 - [x] Manter os preços iniciais dos novos materiais em zero, para que o gestor informe os valores reais da tabela da marmoraria.
