@@ -97,6 +97,7 @@ export function priceQuote(model: QuoteModel, p: QuoteParams, pricePerM2: number
     lines.push({ label: e.name, qty: r2(qty), unit: e.unit, unitPrice: e.price, total: r2(qty * e.price) });
   };
   if (p.sink === "esculpida") add("cuba_esculpida", 1);
+  if (p.sink === "apoio") add("cuba_apoio", 1);
   if (p.sink === "sobrepor") add("recorte_cuba", 1);
   if (p.cooktop !== "none") add("recorte_cooktop", 1);
   add("furo_torneira", p.faucetHoles);
