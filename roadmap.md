@@ -56,6 +56,8 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [x] Adicionar vistas rápidas frontal, superior e isométrica no editor 3D, com enquadramento proporcional às dimensões do projeto.
 - [x] Exibir etiquetas compactas diretamente sobre as peças de pedra: tampo (comprimento × profundidade × espessura), retornos L/U, frontões e saias (largura × altura), sem cotas para cuba ou cooktop.
 - [x] Permitir arrastar cada etiqueta de medida para reposicioná-la e ajustar individualmente seu tamanho com controles discretos de menos/mais.
+- [x] Cadastrar cor base e padrão visual por material (granito, mármore, quartzo e superfície lisa) e aplicar textura procedural ao tampo, frontões, saias e cuba esculpida no preview.
+- [ ] Validar escala, orientação e aparência dos padrões em modelos retos, L, U e lavatórios; ajustar UVs conforme o teste visual.
 - [ ] Aplicar materiais e texturas de pedra com escala/orientação coerentes e aparência configurável.
 - [ ] Validar limites, folgas, interferências e geometria em diferentes dimensões.
 
