@@ -78,6 +78,7 @@ export function polygonArea(points: Point2[]): number {
   for (let index = 0; index < points.length; index += 1) {
     const current = points[index];
     const next = points[(index + 1) % points.length];
+    if (!current || !next) continue;
     twiceArea += current[0] * next[1] - next[0] * current[1];
   }
   return Math.abs(twiceArea) / 2;
