@@ -54,7 +54,7 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [ ] Adicionar frontão independente por lado, saia por borda, laterais cascata/península, testeiras, espelhos, rodabanca e acabamentos 45° visíveis.
 - [ ] Refinar cubas esculpidas, válvulas, torneiras, escorredores, tomadas, recortes e acessórios.
 - [x] Adicionar vistas rápidas frontal, superior e isométrica no editor 3D, com enquadramento proporcional às dimensões do projeto.
-- [x] Adicionar cotas dimensionais no preview 3D para o tampo principal e peças de pedra (comprimento, profundidade, retornos e largura de cada braço), frontões e saias principais e laterais dos retornos L/U (largura/comprimento e altura), espessura e acessórios individuais (cubas de pia/lavatório, cuba esculpida/de apoio e cooktop).
+- [x] Exibir etiquetas compactas diretamente sobre as peças de pedra: tampo (comprimento × profundidade × espessura), retornos L/U, frontões e saias (largura × altura), sem cotas para cuba ou cooktop.\n- [x] Permitir arrastar cada etiqueta de medida para reposicioná-la e ajustar individualmente seu tamanho com controles discretos de menos/mais.
 - [ ] Aplicar materiais e texturas de pedra com escala/orientação coerentes e aparência configurável.
 - [ ] Validar limites, folgas, interferências e geometria em diferentes dimensões.
 
