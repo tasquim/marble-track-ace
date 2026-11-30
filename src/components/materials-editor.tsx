@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Pencil, Plus, Check, X } from "lucide-react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { Pencil, Plus, Check, X, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,33 +7,69 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { Material } from "@/lib/production";
-import { normalizeStoneTexture, STONE_TEXTURE_OPTIONS, stoneTextureLabel, type StoneTextureKind } from "@/lib/stone-texture";
-
-const DEFAULT_STONE_COLOR = "#8a8580";
+import { normalizeStoneType, STONE_TYPE_OPTIONS, stonePhotoCredit, stoneTypeLabel, type StoneType } from "@/lib/stone-catalog";
 
 export function MaterialsEditor({ materials, onSaved, inline = false }: { materials: Material[]; onSaved: () => Promise<void>; inline?: boolean }) {
   const [open, setOpen] = useState(false);
   const [id, setId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [pricePerM2, setPricePerM2] = useState("0");
-  const [color, setColor] = useState(DEFAULT_STONE_COLOR);
-  const [texture, setTexture] = useState<StoneTextureKind>("granito");
+  const [stoneType, setStoneType] = useState<StoneType>("granito");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoSource, setPhotoSource] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   function resetForm() {
     setId(null);
     setName("");
     setPricePerM2("0");
-    setColor(DEFAULT_STONE_COLOR);
-    setTexture("granito");
+    setStoneType("granito");
+    setPhotoUrl("");
+    setPhotoSource("");
   }
 
   function editMaterial(material: Material) {
     setId(material.id);
     setName(material.name);
     setPricePerM2(String(material.price_per_m2 ?? 0));
-    setColor(/^#[0-9a-f]{6}$/i.test(material.color ?? "") ? material.color : DEFAULT_STONE_COLOR);
-    setTexture(normalizeStoneTexture(material.texture));
+    setStoneType(normalizeStoneType(material.stone_type));
+    setPhotoUrl(material.photo_url ?? "");
+    setPhotoSource(material.photo_source ?? "");
+  }
+
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Selecione um arquivo de imagem.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("A foto deve ter no máximo 10 MB.");
+      return;
+    }
+
+    setUploading(true);
+    const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const path = `${crypto.randomUUID()}.${extension}`;
+    const result = await supabase.storage.from("stone-material-photos").upload(path, file, {
+      cacheControl: "31536000",
+      contentType: file.type,
+      upsert: false,
+    });
+    setUploading(false);
+
+    if (result.error) {
+      toast.error("Não foi possível enviar a foto. Confira se a migration 0018 foi aplicada e se você está logado como gestor.");
+      return;
+    }
+
+    const publicUrl = supabase.storage.from("stone-material-photos").getPublicUrl(path).data.publicUrl;
+    setPhotoUrl(publicUrl);
+    setPhotoSource("Foto enviada pela marmoraria");
+    toast.success("Foto enviada. Salve o material para aplicar ao catálogo.");
   }
 
   async function save(event: FormEvent) {
@@ -45,8 +81,8 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
       toast.error("Informe um preço por m² válido e não negativo.");
       return;
     }
-    if (!/^#[0-9a-f]{6}$/i.test(color)) {
-      toast.error("Selecione uma cor válida para a pedra.");
+    if (photoUrl.trim() && !/^https?:\/\//i.test(photoUrl.trim())) {
+      toast.error("Informe um endereço de foto válido.");
       return;
     }
 
@@ -54,8 +90,9 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
     const values = {
       name: cleanName,
       price_per_m2: numericPrice,
-      color,
-      texture,
+      stone_type: stoneType,
+      photo_url: photoUrl.trim() || null,
+      photo_source: photoSource.trim() || null,
     };
     const result = id
       ? await supabase.from("materials").update(values).eq("id", id).select("id").single()
@@ -63,11 +100,11 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
     setSaving(false);
 
     if (result.error) {
-      toast.error(result.error.code === "23505" ? "Esse material já está cadastrado." : "Não foi possível salvar o material.");
+      toast.error(result.error.code === "23505" ? "Esse material já está cadastrado." : "Não foi possível salvar o material. Verifique se a migration 0018 foi aplicada.");
       return;
     }
 
-    toast.success(id ? "Material atualizado." : "Material cadastrado.");
+    toast.success(id ? "Pedra atualizada." : "Pedra cadastrada.");
     resetForm();
     await onSaved();
   }
@@ -76,14 +113,14 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
     <>
       <form onSubmit={save} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="material-name">{id ? "Editar material" : "Novo material"}</Label>
+          <Label htmlFor="material-name">{id ? "Editar pedra" : "Nova pedra"}</Label>
           <Input
             id="material-name"
             required
             maxLength={120}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Ex.: Granito Preto São Gabriel"
+            placeholder="Ex.: Preto São Gabriel"
           />
         </div>
 
@@ -102,96 +139,134 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="material-color">Cor base</Label>
-            <div className="flex h-10 items-center gap-2 rounded-md border border-input px-2">
-              <input
-                id="material-color"
-                type="color"
-                aria-label="Selecionar cor base da pedra"
-                className="size-7 cursor-pointer rounded border-0 bg-transparent p-0"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-              />
-              <span className="font-mono text-xs text-muted-foreground">{color.toUpperCase()}</span>
-            </div>
-          </div>
-          <div className="col-span-2 space-y-2">
-            <Label htmlFor="material-texture">Textura visual</Label>
+            <Label htmlFor="material-stone-type">Tipo de pedra</Label>
             <select
-              id="material-texture"
+              id="material-stone-type"
               className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              value={texture}
-              onChange={(event) => setTexture(normalizeStoneTexture(event.target.value))}
+              value={stoneType}
+              onChange={(event) => setStoneType(normalizeStoneType(event.target.value))}
             >
-              {STONE_TEXTURE_OPTIONS.map((option) => (
+              {STONE_TYPE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
-            <p className="text-xs text-muted-foreground">
-              A cor e o padrão serão aplicados ao tampo, frontões e saias na prévia 3D.
-            </p>
           </div>
         </div>
 
+        <div className="space-y-2 rounded-lg border p-3">
+          <Label htmlFor="material-photo-url">Foto real / foto de referência da chapa</Label>
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={`Foto da pedra ${name || "selecionada"}`}
+              className="h-36 w-full rounded-md border object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-28 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
+              Nenhuma foto cadastrada
+            </div>
+          )}
+          <Input
+            id="material-photo-url"
+            type="url"
+            value={photoUrl}
+            onChange={(event) => {
+              setPhotoUrl(event.target.value);
+              setPhotoSource("Imagem externa cadastrada pela marmoraria");
+            }}
+            placeholder="https://..."
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Label htmlFor="material-photo-upload" className="sr-only">Enviar foto do computador</Label>
+            <Input
+              id="material-photo-upload"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="max-w-full text-xs"
+              disabled={uploading}
+              onChange={(event) => void uploadPhoto(event)}
+            />
+            <Button type="button" variant="outline" size="sm" disabled={uploading}>
+              <Upload className="mr-2 size-4" /> {uploading ? "Enviando..." : "Enviar foto"}
+            </Button>
+          </div>
+          {photoSource && (
+            <p className="text-xs text-muted-foreground">Origem: {stonePhotoCredit(photoSource)}</p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            A foto é aplicada diretamente à superfície 3D. Para maior fidelidade, prefira uma foto nítida da chapa inteira, sem objetos ou reflexos.
+          </p>
+        </div>
+
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={saving || !name.trim()}>
-            {saving ? "Salvando..." : id ? <><Check className="mr-2 size-4" /> Salvar material</> : <><Plus className="mr-2 size-4" /> Adicionar material</>}
+          <Button type="submit" disabled={saving || uploading || !name.trim()}>
+            {saving ? "Salvando..." : id ? <><Check className="mr-2 size-4" /> Salvar pedra</> : <><Plus className="mr-2 size-4" /> Adicionar pedra</>}
           </Button>
           {id && (
-            <Button type="button" variant="ghost" onClick={resetForm} disabled={saving}>
+            <Button type="button" variant="ghost" onClick={resetForm} disabled={saving || uploading}>
               <X className="mr-2 size-4" /> Cancelar
             </Button>
           )}
         </div>
       </form>
 
-      <div className={`${inline ? "" : "max-h-72 overflow-y-auto"} divide-y divide-border border-t border-border`}>
-        {materials.map((material) => (
-          <div key={material.id} className="flex items-center justify-between gap-3 py-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div
-                className="size-10 shrink-0 rounded-md border border-black/10 shadow-inner"
-                style={{ backgroundColor: material.color || DEFAULT_STONE_COLOR }}
-                aria-label={`Cor ${material.color || DEFAULT_STONE_COLOR}`}
-              />
-              <div className="min-w-0">
-                <p className="break-words text-sm font-medium">{material.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {stoneTextureLabel(material.texture)} · R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²
-                </p>
+      <div className={`${inline ? "" : "max-h-96 overflow-y-auto"} divide-y divide-border border-t border-border`}>
+        {STONE_TYPE_OPTIONS.map((type) => {
+          const items = materials.filter((material) => normalizeStoneType(material.stone_type) === type.value);
+          if (!items.length) return null;
+          return (
+            <div key={type.value} className="py-3">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{type.label}s</h3>
+              <div className="space-y-2">
+                {items.map((material) => (
+                  <div key={material.id} className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {material.photo_url ? (
+                        <img src={material.photo_url} alt="" className="size-12 shrink-0 rounded-md border object-cover" loading="lazy" />
+                      ) : (
+                        <div className="size-12 shrink-0 rounded-md border border-dashed" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-medium">{material.name}</p>
+                        <p className="text-xs text-muted-foreground">R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Editar pedra"
+                      aria-label={`Editar pedra ${material.name}`}
+                      onClick={() => editMaterial(material)}
+                    >
+                      <Pencil />
+                    </Button>
+                  </div>
+                ))}
               </div>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Editar material"
-              aria-label={`Editar material ${material.name}`}
-              onClick={() => editMaterial(material)}
-            >
-              <Pencil />
-            </Button>
-          </div>
-        ))}
-        {materials.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhum material cadastrado.</p>}
+          );
+        })}
+        {materials.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma pedra cadastrada.</p>}
       </div>
     </>
   );
 
   if (inline) return (
     <section className="max-w-2xl space-y-5 py-4">
-      <h2 className="font-display text-xl font-extrabold">Catálogo de materiais</h2>
+      <h2 className="font-display text-xl font-extrabold">Catálogo de pedras</h2>
       {editor}
     </section>
   );
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}><Pencil /> Materiais</Button>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}><Pencil /> Pedras</Button>
       <Dialog open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) resetForm(); }}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Materiais</DialogTitle>
-            <DialogDescription>Cadastre a aparência e o preço de cada pedra usada nos orçamentos.</DialogDescription>
+            <DialogTitle>Catálogo de pedras</DialogTitle>
+            <DialogDescription>Cadastre o nome comercial, preço e foto de cada material.</DialogDescription>
           </DialogHeader>
           {editor}
         </DialogContent>
