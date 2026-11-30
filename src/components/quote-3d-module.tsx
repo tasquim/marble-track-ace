@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Box, Rotate3D, Search } from "lucide-react";
+import { ArrowLeft, Box, Rotate3D, Search } from "lucide-react";
+import { QuoteProjectLibrary } from "@/components/quote-project-library";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,6 +53,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   const [client, setClient] = useState("");
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
 
   useEffect(() => {
     void supabase.from("quote_extras").select("code,name,unit,price").then(({ data, error }) => {
@@ -100,9 +102,9 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
     }
   }
 
-  return <div className="space-y-5">
+  if (!editingProject) return <QuoteProjectLibrary onSelect={(selected) => { setModel(selected); setParams(selected.defaults); setCategory(selected.category); setEditingProject(true); }} />;\n\n  return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-bold">Orçamento 3D</h2><p className="text-sm text-muted-foreground">Escolha um modelo, ajuste medidas e material.</p></div>
+      <div><Button type="button" variant="outline" size="sm" className="mb-3" onClick={() => setEditingProject(false)}><ArrowLeft className="mr-2 size-4" /> Biblioteca de projetos</Button><h2 className="text-2xl font-bold">Configurar projeto</h2><p className="text-sm text-muted-foreground">{model.name} · ajuste medidas, material e componentes.</p></div>
       <div className="flex items-center gap-2 text-sm text-muted-foreground"><Rotate3D className="size-4"/> Arraste para girar · scroll para zoom</div>
     </div>
     <div className="flex flex-wrap gap-2">{QUOTE_CATEGORIES.map((item) => <Button key={item.id} variant={category === item.id ? "default" : "outline"} onClick={() => {
