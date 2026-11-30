@@ -20,6 +20,10 @@ export function getCountertopOutline(
   const back = -depth / 2;
   const front = depth / 2;
 
+  if ((shape === "L" || shape === "U") && extension <= 0.001) {
+    return [[left, back], [right, back], [right, front], [left, front]];
+  }
+
   if (shape === "L") {
     const arm = Math.min(depth, width);
     return [
