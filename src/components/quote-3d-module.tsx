@@ -424,7 +424,6 @@ function AccessoryResizeHandles({
 function CounterModel({
   model,
   params,
-  color,
   photoUrl,
   stoneType,
   onAccessoryPositionChange,
@@ -433,7 +432,6 @@ function CounterModel({
 }: {
   model: QuoteModel;
   params: QuoteParams;
-  color: string;
   photoUrl: string | null;
   stoneType: StoneType;
   onAccessoryPositionChange: (kind: AccessoryKind, x: number, z: number) => void;
@@ -995,7 +993,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
             <Button type="button" size="sm" variant={cameraPreset === "isometrica" ? "default" : "outline"} onClick={() => setCameraPreset("isometrica")}>Isométrica</Button>
           </div>
         </div>
-        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color="#ffffff" photoUrl={selectedMaterial?.photo_url ?? null} stoneType={normalizeStoneType(selectedMaterial?.stone_type)} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} photoUrl={selectedMaterial?.photo_url ?? null} stoneType={normalizeStoneType(selectedMaterial?.stone_type)} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
           <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Medidas das peças</div>
           <div className="text-xs text-muted-foreground">As medidas ficam discretas sobre cada peça de pedra. Arraste uma etiqueta para reposicioná-la; passe o mouse sobre ela e use − / + para ajustar o tamanho do texto. As medidas dos acessórios não são exibidas.</div>
