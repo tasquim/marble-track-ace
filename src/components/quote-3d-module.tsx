@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import { Path, Shape } from "three";
 import { ArrowLeft, Box, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
 import { Input } from "@/components/ui/input";
@@ -9,12 +10,35 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { QUOTE_CATEGORIES, QUOTE_MODELS, priceQuote, type QuoteModel, type QuoteParams } from "@/lib/quote-pricing";
 import { Button } from "@/components/ui/button";
+import { getCountertopOutline } from "@/lib/quote-geometry";
 
 type MaterialChoice = { id: string; name: string; price_per_m2?: number; color?: string; texture?: string };
 type Extra = { code: string; name: string; unit: string; price: number };
 
-function StonePiece({ position, size, color }: { position: [number, number, number]; size: [number, number, number]; color: string }) {
-  return <mesh position={position} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={0.38}/></mesh>;
+function StonePiece({ position, size, color, metalness = 0 }: { position: [number, number, number]; size: [number, number, number]; color: string; metalness?: number }) {
+  return (
+    <mesh position={position} castShadow receiveShadow>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color={color} roughness={0.34} metalness={metalness} />
+    </mesh>
+  );
+}
+
+function roundedHole(width: number, depth: number) {
+  const hole = new Path();
+  const x = width / 2;
+  const z = depth / 2;
+  const radius = Math.min(0.025, width / 5, depth / 5);
+  hole.moveTo(-x + radius, -z);
+  hole.lineTo(-x, -z + radius);
+  hole.lineTo(-x, z - radius);
+  hole.quadraticCurveTo(-x, z, -x + radius, z);
+  hole.lineTo(x - radius, z);
+  hole.quadraticCurveTo(x, z, x, z - radius);
+  hole.lineTo(x, -z + radius);
+  hole.quadraticCurveTo(x, -z, x - radius, -z);
+  hole.lineTo(-x + radius, -z);
+  return hole;
 }
 
 function CounterModel({ model, params, color }: { model: QuoteModel; params: QuoteParams; color: string }) {
@@ -27,20 +51,131 @@ function CounterModel({ model, params, color }: { model: QuoteModel; params: Quo
   const skirtHeight = params.skirt / 100;
   const backsplashHeight = params.backsplash / 100;
   const extension = Math.max(0, returnDepth - depth);
-  const sideOffset = width / 2 - depth / 2;
-  const sinkSize: [number, number] = [Math.min(width * 0.35, 0.48), Math.min(depth * 0.52, 0.36)];
+  const hasCutout = params.sink === "sobrepor" || params.sink === "esculpida";
+  const sinkWidth = Math.min(width * 0.34, 0.44);
+  const sinkDepth = Math.min(depth * 0.52, 0.34);
+  const footprint = useMemo(
+    () => getCountertopOutline(model.shape, params.length, params.depth, params.returnLength),
+    [model.shape, params.length, params.depth, params.returnLength],
+  );
+  const topShape = useMemo(() => {
+    const shape = new Shape();
+    footprint.forEach(([x, z], index) => {
+      if (index === 0) shape.moveTo(x, z);
+      else shape.lineTo(x, z);
+    });
+    shape.closePath();
+    if (hasCutout) shape.holes.push(roundedHole(sinkWidth, sinkDepth));
+    return shape;
+  }, [footprint, hasCutout, sinkWidth, sinkDepth]);
 
-  return <group>
-    <StonePiece position={[0, 0, 0]} size={[width, thickness, depth]} color={color}/>
-    {(isL || isU) && returnDepth > depth && <StonePiece position={[-sideOffset, 0, -extension / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
-    {isU && returnDepth > depth && <StonePiece position={[sideOffset, 0, -extension / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
-    {backsplashHeight > 0 && <StonePiece position={[0, thickness / 2 + backsplashHeight / 2, -depth / 2 + 0.015]} size={[width, backsplashHeight, 0.03]} color={color}/>}
-    {skirtHeight > 0 && <StonePiece position={[0, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.02]} size={[width, skirtHeight, 0.04]} color={color}/>}
-    {params.sink !== "none" && <group position={[0, thickness / 2 + 0.012, 0]}>
-      <mesh position={[0, -0.035, 0]}><boxGeometry args={[sinkSize[0], 0.07, sinkSize[1]]} /><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
-      <mesh position={[0, 0.01, 0]}><boxGeometry args={[sinkSize[0] + 0.04, 0.02, sinkSize[1] + 0.04]}/><meshStandardMaterial color="#c5cbd1" metalness={0.65} roughness={0.25}/></mesh>
-    </group>}
-  </group>;
+  const rearWidth = isL ? Math.max(0.01, width - depth) : isU ? Math.max(0.01, width - 2 * depth) : width;
+  const rearCenterX = isL ? depth / 2 : 0;
+  const faucetCount = Math.min(3, Math.max(0, Math.floor(params.faucetHoles)));
+  const basinHeight = 0.11;
+  const basinWall = 0.012;
+  const basinColor = params.sink === "esculpida" ? color : "#aeb8c2";
+
+  return (
+    <group position={[0, 0, extension / 2]}>
+      <mesh position={[0, thickness / 2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
+        <meshStandardMaterial color={color} roughness={0.34} metalness={0.04} />
+      </mesh>
+
+      {backsplashHeight > 0 && (
+        <>
+          <StonePiece
+            position={[rearCenterX, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.015]}
+            size={[rearWidth, backsplashHeight, 0.03]}
+            color={color}
+          />
+          {(isL || isU) && extension > 0.01 && (
+            <>
+              <StonePiece
+                position={[-width / 2 + depth, thickness / 2 + backsplashHeight / 2, -depth / 2 - extension / 2]}
+                size={[0.03, backsplashHeight, extension]}
+                color={color}
+              />
+              {isU && (
+                <StonePiece
+                  position={[width / 2 - depth, thickness / 2 + backsplashHeight / 2, -depth / 2 - extension / 2]}
+                  size={[0.03, backsplashHeight, extension]}
+                  color={color}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {skirtHeight > 0 && (
+        <StonePiece
+          position={[0, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
+          size={[width, skirtHeight, 0.03]}
+          color={color}
+        />
+      )}
+
+      {hasCutout && (
+        <group>
+          <StonePiece
+            position={[0, -thickness / 2 - basinHeight, 0]}
+            size={[sinkWidth - basinWall * 2, 0.012, sinkDepth - basinWall * 2]}
+            color={basinColor}
+            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+          />
+          <StonePiece
+            position={[-sinkWidth / 2 + basinWall / 2, -thickness / 2 - basinHeight / 2, 0]}
+            size={[basinWall, basinHeight, sinkDepth]}
+            color={basinColor}
+            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+          />
+          <StonePiece
+            position={[sinkWidth / 2 - basinWall / 2, -thickness / 2 - basinHeight / 2, 0]}
+            size={[basinWall, basinHeight, sinkDepth]}
+            color={basinColor}
+            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+          />
+          <StonePiece
+            position={[0, -thickness / 2 - basinHeight / 2, -sinkDepth / 2 + basinWall / 2]}
+            size={[sinkWidth, basinHeight, basinWall]}
+            color={basinColor}
+            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+          />
+          <StonePiece
+            position={[0, -thickness / 2 - basinHeight / 2, sinkDepth / 2 - basinWall / 2]}
+            size={[sinkWidth, basinHeight, basinWall]}
+            color={basinColor}
+            metalness={params.sink === "sobrepor" ? 0.45 : 0.02}
+          />
+        </group>
+      )}
+
+      {params.sink === "apoio" && (
+        <group position={[0, thickness / 2 + 0.065, 0]}>
+          <mesh scale={[sinkWidth, 0.13, sinkDepth]}>
+            <cylinderGeometry args={[0.5, 0.34, 1, 40, 1, true]} />
+            <meshStandardMaterial color="#d8dde2" metalness={0.42} roughness={0.24} side={2} />
+          </mesh>
+          <mesh position={[0, -0.055, 0]} scale={[sinkWidth, 0.008, sinkDepth]}>
+            <cylinderGeometry args={[0.34, 0.34, 1, 32]} />
+            <meshStandardMaterial color="#66717d" roughness={0.32} />
+          </mesh>
+        </group>
+      )}
+
+      {Array.from({ length: faucetCount }, (_, index) => (
+        <mesh
+          key={index}
+          position={[(index - (faucetCount - 1) / 2) * 0.055, thickness / 2 + 0.002, -depth / 2 + 0.09]}
+        >
+          <cylinderGeometry args={[0.012, 0.012, 0.004, 24]} />
+          <meshStandardMaterial color="#252b32" roughness={0.4} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
