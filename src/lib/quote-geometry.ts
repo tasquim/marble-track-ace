@@ -87,3 +87,77 @@ export function polygonArea(points: Point2[]): number {
   }
   return Math.abs(twiceArea) / 2;
 }
+
+export type AccessoryBounds = {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+};
+
+export type AccessoryLayout = {
+  sink: AccessoryBounds;
+  cooktop: AccessoryBounds;
+  hasSink: boolean;
+  hasCooktop: boolean;
+  overlaps: boolean;
+};
+
+function clampCenter(offset: number, span: number, accessorySize: number): number {
+  const limit = Math.max(0, span / 2 - accessorySize / 2 - 0.035);
+  return Math.min(limit, Math.max(-limit, offset));
+}
+
+/**
+ * Resolves the sink and cooktop to the usable front deck. Positions are stored
+ * in centimeters in the quote and returned in meters for Three.js.
+ */
+export function getAccessoryLayout(input: {
+  length: number;
+  depth: number;
+  sinkEnabled: boolean;
+  sinkWidth: number;
+  sinkDepth: number;
+  sinkOffsetX: number;
+  sinkOffsetZ: number;
+  cooktopEnabled: boolean;
+  cooktopWidth: number;
+  cooktopDepth: number;
+  cooktopOffsetX: number;
+  cooktopOffsetZ: number;
+}): AccessoryLayout {
+  const length = Math.max(0.12, input.length / 100);
+  const depth = Math.max(0.12, input.depth / 100);
+  const sinkWidth = Math.min(Math.max(0.12, input.sinkWidth / 100), Math.max(0.12, length - 0.08));
+  const sinkDepth = Math.min(Math.max(0.12, input.sinkDepth / 100), Math.max(0.12, depth - 0.08));
+  const cooktopWidth = Math.min(Math.max(0.12, input.cooktopWidth / 100), Math.max(0.12, length - 0.08));
+  const cooktopDepth = Math.min(Math.max(0.12, input.cooktopDepth / 100), Math.max(0.12, depth - 0.08));
+
+  const sink = {
+    x: clampCenter(input.sinkOffsetX / 100, length, sinkWidth),
+    z: clampCenter(input.sinkOffsetZ / 100, depth, sinkDepth),
+    width: sinkWidth,
+    depth: sinkDepth,
+  };
+  const cooktop = {
+    x: clampCenter(input.cooktopOffsetX / 100, length, cooktopWidth),
+    z: clampCenter(input.cooktopOffsetZ / 100, depth, cooktopDepth),
+    width: cooktopWidth,
+    depth: cooktopDepth,
+  };
+
+  const gap = 0.06;
+  const overlaps =
+    input.sinkEnabled &&
+    input.cooktopEnabled &&
+    Math.abs(sink.x - cooktop.x) < (sink.width + cooktop.width) / 2 + gap &&
+    Math.abs(sink.z - cooktop.z) < (sink.depth + cooktop.depth) / 2 + gap;
+
+  return {
+    sink,
+    cooktop,
+    hasSink: input.sinkEnabled,
+    hasCooktop: input.cooktopEnabled,
+    overlaps,
+  };
+}
