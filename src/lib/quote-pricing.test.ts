@@ -15,6 +15,7 @@ describe("quote 3D shapes", () => {
     expect(topArea("U", params)).toBeCloseTo((params.length * params.depth + 2 * (params.returnLength - params.depth) * params.depth) / 10000);
     expect(frontLength("U", params)).toBeCloseTo(params.length + 2 * (params.returnLength - params.depth));
     expect(backLength("U", params)).toBeCloseTo(params.length + 2 * (params.returnLength - params.depth));
+    expect(backLength("U", params)).toBeCloseTo(params.length + 2 * (params.returnLength - params.depth));
   });
 
   it("keeps island models rectangular and independent of return length", () => {
