@@ -556,12 +556,6 @@ function CounterModel({
 
       {(isL || isU) && extension > 0.01 && backsplashHeight > 0 && (
         <>
-          {isU && (
-          )}
-        </>
-      )}
-      {(isL || isU) && extension > 0.01 && backsplashHeight > 0 && (
-        <>
           <DimensionTag
             position={[-width / 2 + 0.015, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
             label={`Frontão lateral ${Math.round(extension * 100)} × ${Math.round(params.backsplash)} cm`}
@@ -605,12 +599,6 @@ function CounterModel({
         </>
       )}
 
-      {(isL || isU) && extension > 0.01 && skirtHeight > 0 && (
-        <>
-          {isU && (
-          )}
-        </>
-      )}
       {(isL || isU) && extension > 0.01 && skirtHeight > 0 && (
         <>
           <DimensionTag
