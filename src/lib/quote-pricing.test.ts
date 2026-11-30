@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUOTE_MODELS, backLength, frontLength, priceQuote, topArea } from "./quote-pricing";
+import { QUOTE_CATEGORIES, QUOTE_MODELS, backLength, frontLength, priceQuote, topArea } from "./quote-pricing";
 import { getAccessoryLayout, getCountertopOutline, polygonArea } from "./quote-geometry";
 
 describe("quote 3D shapes", () => {
