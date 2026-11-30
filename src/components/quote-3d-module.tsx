@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
-import { Html, Line, OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls } from "@react-three/drei";
 import { DoubleSide, Path, Plane, Shape, Vector3 } from "three";
 import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
@@ -37,42 +37,94 @@ function CameraPresetController({ preset, distance }: { preset: CameraPreset; di
 }
 
 
-function DimensionGuide({
-  start,
-  end,
+function DimensionTag({
+  position,
   label,
-  labelPosition,
 }: {
-  start: [number, number, number];
-  end: [number, number, number];
+  position: [number, number, number];
   label: string;
-  labelPosition: [number, number, number];
 }) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [fontSize, setFontSize] = useState(7);
+  const drag = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest("button")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: offset.x,
+      offsetY: offset.y,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setOffset({
+      x: activeDrag.offsetX + event.clientX - activeDrag.startX,
+      y: activeDrag.offsetY + event.clientY - activeDrag.startY,
+    });
+  }
+
+  function finishDragging(event: ReactPointerEvent<HTMLDivElement>) {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
   return (
-    <group>
-      <Line points={[start, end]} color="#0284c7" lineWidth={1.05} />
-      <Line
-        points={[
-          [start[0] - 0.015, start[1], start[2]],
-          [start[0] + 0.015, start[1], start[2]],
-        ]}
-        color="#0284c7"
-        lineWidth={1.05}
-      />
-      <Line
-        points={[
-          [end[0] - 0.015, end[1], end[2]],
-          [end[0] + 0.015, end[1], end[2]],
-        ]}
-        color="#0284c7"
-        lineWidth={1.05}
-      />
-      <Html position={labelPosition} center distanceFactor={5} occlude={false}>
-        <div className="whitespace-nowrap rounded bg-slate-950/80 px-1 py-0.5 text-[9px] font-medium text-white shadow-sm">
+    <Html position={position} center occlude={false}>
+      <div
+        className="group relative select-none"
+        style={{ transform: `translate(${offset.x}px, ${offset.y}px)`, touchAction: "none" }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDragging}
+        onPointerCancel={finishDragging}
+      >
+        <div
+          className="cursor-grab whitespace-nowrap rounded-[2px] bg-slate-950/65 px-1 py-[2px] font-medium leading-tight text-white shadow-sm ring-1 ring-white/25 active:cursor-grabbing"
+          style={{ fontSize: `${fontSize}px`, letterSpacing: "-0.02em" }}
+        >
           {label}
         </div>
-      </Html>
-    </group>
+        <div className="absolute -right-1 -top-3 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+          <button
+            type="button"
+            aria-label="Diminuir tamanho da medida"
+            className="flex size-3 items-center justify-center rounded-sm bg-slate-900 text-[9px] font-bold leading-none text-white shadow"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => { event.stopPropagation(); setFontSize((size) => Math.max(6, size - 1)); }}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            aria-label="Aumentar tamanho da medida"
+            className="flex size-3 items-center justify-center rounded-sm bg-slate-900 text-[9px] font-bold leading-none text-white shadow"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => { event.stopPropagation(); setFontSize((size) => Math.min(12, size + 1)); }}
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </Html>
   );
 }
 
@@ -452,84 +504,36 @@ function CounterModel({
         <meshStandardMaterial color={color} roughness={0.34} metalness={0.04} />
       </mesh>
 
-      {/* Cotas da peça de pedra: medidas gerais e retornos, independentes dos acessórios. */}
-      <DimensionGuide
-        start={[-width / 2, thickness / 2 + 0.045, -depth / 2 - 0.14]}
-        end={[width / 2, thickness / 2 + 0.045, -depth / 2 - 0.14]}
-        label={`Comprimento: ${Math.round(params.length)} cm`}
-        labelPosition={[0, thickness / 2 + 0.075, -depth / 2 - 0.14]}
-      />
-      <DimensionGuide
-        start={[width / 2 + 0.14, thickness / 2 + 0.045, -depth / 2]}
-        end={[width / 2 + 0.14, thickness / 2 + 0.045, depth / 2]}
-        label={`Profundidade: ${Math.round(params.depth)} cm`}
-        labelPosition={[width / 2 + 0.14, thickness / 2 + 0.075, 0]}
+      {/* Etiquetas compactas diretamente sobre as peças de pedra. */}
+      <DimensionTag
+        position={[0, thickness / 2 + 0.014, -depth / 2 + 0.06]}
+        label={`Tampo ${Math.round(params.length)} × ${Math.round(params.depth)} × ${Math.round(params.thickness)} cm`}
       />
       {(isL || isU) && (
         <>
-          <DimensionGuide
-            start={[-width / 2 + returnArmWidth / 2, thickness / 2 + 0.06, depth / 2 + extension]}
-            end={[-width / 2 + returnArmWidth / 2 + returnArmWidth, thickness / 2 + 0.06, depth / 2 + extension]}
-            label={`Largura do retorno: ${Math.round(returnArmWidth * 100)} cm`}
-            labelPosition={[-width / 2 + returnArmWidth / 2, thickness / 2 + 0.09, depth / 2 + extension + 0.04]}
+          <DimensionTag
+            position={[-width / 2 + returnArmWidth / 2, thickness / 2 + 0.014, depth / 2 + extension / 2]}
+            label={`Retorno ${Math.round(params.returnLength)} × ${Math.round(params.depth)} cm`}
           />
           {isU && (
-            <DimensionGuide
-              start={[width / 2 - returnArmWidth, thickness / 2 + 0.06, depth / 2 + extension]}
-              end={[width / 2, thickness / 2 + 0.06, depth / 2 + extension]}
-              label={`Largura: ${Math.round(returnArmWidth * 100)} cm`}
-              labelPosition={[width / 2 - returnArmWidth / 2, thickness / 2 + 0.09, depth / 2 + extension + 0.04]}
-            />
-          )}
-          <DimensionGuide
-            start={[-width / 2 - 0.14, thickness / 2 + 0.045, -depth / 2]}
-            end={[-width / 2 - 0.14, thickness / 2 + 0.045, depth / 2 + extension]}
-            label={`Retorno: ${Math.round(params.returnLength)} cm`}
-            labelPosition={[-width / 2 - 0.14, thickness / 2 + 0.075, (extension / 2)]}
-          />
-          {isU && (
-            <DimensionGuide
-              start={[width / 2 + 0.28, thickness / 2 + 0.045, -depth / 2]}
-              end={[width / 2 + 0.28, thickness / 2 + 0.045, depth / 2 + extension]}
-              label={`Retorno: ${Math.round(params.returnLength)} cm`}
-              labelPosition={[width / 2 + 0.28, thickness / 2 + 0.075, extension / 2]}
+            <DimensionTag
+              position={[width / 2 - returnArmWidth / 2, thickness / 2 + 0.014, depth / 2 + extension / 2]}
+              label={`Retorno ${Math.round(params.returnLength)} × ${Math.round(params.depth)} cm`}
             />
           )}
         </>
       )}
-      {(model.shape === "canto-reto" || model.shape === "canto-redondo") && (
-        <Html position={[-width / 2, thickness / 2 + 0.075, depth / 2 + 0.08]} center distanceFactor={5} occlude={false}>
-          <div className="whitespace-nowrap rounded bg-slate-950/80 px-1 py-0.5 text-[9px] font-medium text-white shadow-sm">
-            Medidas externas: {Math.round(params.length)} × {Math.round(params.depth)} cm
-          </div>
-        </Html>
-      )}
-      <Html position={[0, thickness / 2 + 0.07, depth / 2 + extension + 0.16]} center distanceFactor={5} occlude={false}>
-        <div className="whitespace-nowrap rounded bg-slate-950/75 px-1 py-0.5 text-[8px] font-medium text-white shadow-sm">
-          Espessura: {Math.round(params.thickness)} cm
-          {params.backsplash > 0 ? ` · Frontão: ${Math.round(params.backsplash)} cm` : ""}
-          {params.skirt > 0 ? ` · Saia: ${Math.round(params.skirt)} cm` : ""}
-        </div>
-      </Html>
 
       {backsplashHeight > 0 && (
         <>
-          <DimensionGuide
-            start={[-rearWidth / 2 + rearCenterX, thickness / 2 + backsplashHeight + 0.055, -depth / 2 - 0.015]}
-            end={[rearWidth / 2 + rearCenterX, thickness / 2 + backsplashHeight + 0.055, -depth / 2 - 0.015]}
-            label={`Frontão · largura: ${Math.round(rearWidth * 100)} cm`}
-            labelPosition={[rearCenterX, thickness / 2 + backsplashHeight + 0.085, -depth / 2 - 0.015]}
-          />
-          <DimensionGuide
-            start={[rearCenterX + rearWidth / 2 + 0.055, thickness / 2, -depth / 2 - 0.015]}
-            end={[rearCenterX + rearWidth / 2 + 0.055, thickness / 2 + backsplashHeight, -depth / 2 - 0.015]}
-            label={`Altura: ${Math.round(params.backsplash)} cm`}
-            labelPosition={[rearCenterX + rearWidth / 2 + 0.08, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.015]}
-          />
           <StonePiece
             position={[rearCenterX, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.015]}
             size={[rearWidth, backsplashHeight, 0.03]}
             color={color}
+          />
+          <DimensionTag
+            position={[rearCenterX, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.045]}
+            label={`Frontão ${Math.round(rearWidth * 100)} × ${Math.round(params.backsplash)} cm`}
           />
           {(isL || isU) && extension > 0.01 && (
             <>
@@ -552,18 +556,20 @@ function CounterModel({
 
       {(isL || isU) && extension > 0.01 && backsplashHeight > 0 && (
         <>
-          <DimensionGuide
-            start={[-width / 2 + 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2]}
-            end={[-width / 2 + 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2 + extension]}
-            label={`Frontão lateral: ${Math.round(extension * 100)} cm`}
-            labelPosition={[-width / 2 + 0.015, thickness / 2 + backsplashHeight + 0.085, depth / 2 + extension / 2]}
+          {isU && (
+          )}
+        </>
+      )}
+      {(isL || isU) && extension > 0.01 && backsplashHeight > 0 && (
+        <>
+          <DimensionTag
+            position={[-width / 2 + 0.015, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
+            label={`Frontão lateral ${Math.round(extension * 100)} × ${Math.round(params.backsplash)} cm`}
           />
           {isU && (
-            <DimensionGuide
-              start={[width / 2 - 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2]}
-              end={[width / 2 - 0.015, thickness / 2 + backsplashHeight + 0.055, depth / 2 + extension]}
-              label={`Frontão lateral: ${Math.round(extension * 100)} cm`}
-              labelPosition={[width / 2 - 0.015, thickness / 2 + backsplashHeight + 0.085, depth / 2 + extension / 2]}
+            <DimensionTag
+              position={[width / 2 - 0.015, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
+              label={`Frontão lateral ${Math.round(extension * 100)} × ${Math.round(params.backsplash)} cm`}
             />
           )}
         </>
@@ -571,22 +577,14 @@ function CounterModel({
 
       {skirtHeight > 0 && (
         <>
-          <DimensionGuide
-            start={[-mainFrontWidth / 2 + mainFrontCenterX, -thickness / 2 - skirtHeight - 0.055, depth / 2 - 0.015]}
-            end={[mainFrontWidth / 2 + mainFrontCenterX, -thickness / 2 - skirtHeight - 0.055, depth / 2 - 0.015]}
-            label={`Saia · largura: ${Math.round(mainFrontWidth * 100)} cm`}
-            labelPosition={[mainFrontCenterX, -thickness / 2 - skirtHeight - 0.085, depth / 2 - 0.015]}
-          />
-          <DimensionGuide
-            start={[mainFrontCenterX + mainFrontWidth / 2 + 0.055, -thickness / 2, depth / 2 - 0.015]}
-            end={[mainFrontCenterX + mainFrontWidth / 2 + 0.055, -thickness / 2 - skirtHeight, depth / 2 - 0.015]}
-            label={`Altura: ${Math.round(params.skirt)} cm`}
-            labelPosition={[mainFrontCenterX + mainFrontWidth / 2 + 0.08, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
-          />
           <StonePiece
             position={[mainFrontCenterX, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
             size={[mainFrontWidth, skirtHeight, 0.03]}
             color={color}
+          />
+          <DimensionTag
+            position={[mainFrontCenterX, -thickness / 2 - skirtHeight / 2, depth / 2 + 0.025]}
+            label={`Saia ${Math.round(mainFrontWidth * 100)} × ${Math.round(params.skirt)} cm`}
           />
           {(isL || isU) && extension > 0.01 && (
             <>
@@ -609,18 +607,20 @@ function CounterModel({
 
       {(isL || isU) && extension > 0.01 && skirtHeight > 0 && (
         <>
-          <DimensionGuide
-            start={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
-            end={[-width / 2 + returnArmWidth / 2 + returnArmWidth, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
-            label={`Saia do retorno: ${Math.round(returnArmWidth * 100)} × ${Math.round(params.skirt)} cm`}
-            labelPosition={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight - 0.085, depth / 2 + extension + 0.035]}
+          {isU && (
+          )}
+        </>
+      )}
+      {(isL || isU) && extension > 0.01 && skirtHeight > 0 && (
+        <>
+          <DimensionTag
+            position={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight / 2, depth / 2 + extension + 0.025]}
+            label={`Saia retorno ${Math.round(returnArmWidth * 100)} × ${Math.round(params.skirt)} cm`}
           />
           {isU && (
-            <DimensionGuide
-              start={[width / 2 - returnArmWidth, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
-              end={[width / 2, -thickness / 2 - skirtHeight - 0.055, depth / 2 + extension - 0.015]}
-              label={`Saia do retorno: ${Math.round(returnArmWidth)} × ${Math.round(params.skirt)} cm`}
-              labelPosition={[width / 2 - returnArmWidth / 2, -thickness / 2 - skirtHeight - 0.085, depth / 2 + extension + 0.035]}
+            <DimensionTag
+              position={[width / 2 - returnArmWidth / 2, -thickness / 2 - skirtHeight / 2, depth / 2 + extension + 0.025]}
+              label={`Saia retorno ${Math.round(returnArmWidth * 100)} × ${Math.round(params.skirt)} cm`}
             />
           )}
         </>
@@ -722,18 +722,6 @@ function CounterModel({
           onResize={(width, depth) => onAccessorySizeChange("sink", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
         />
-        <DimensionGuide
-          start={[sinkX - accessories.sink.width / 2, thickness / 2 + 0.065, sinkZ - accessories.sink.depth / 2 - 0.075]}
-          end={[sinkX + accessories.sink.width / 2, thickness / 2 + 0.065, sinkZ - accessories.sink.depth / 2 - 0.075]}
-          label={`Cuba: ${Math.round(accessories.sink.width * 100)} cm`}
-          labelPosition={[sinkX, thickness / 2 + 0.095, sinkZ - accessories.sink.depth / 2 - 0.075]}
-        />
-        <DimensionGuide
-          start={[sinkX + accessories.sink.width / 2 + 0.075, thickness / 2 + 0.065, sinkZ - accessories.sink.depth / 2]}
-          end={[sinkX + accessories.sink.width / 2 + 0.075, thickness / 2 + 0.065, sinkZ + accessories.sink.depth / 2]}
-          label={` ${Math.round(accessories.sink.depth * 100)} cm`}
-          labelPosition={[sinkX + accessories.sink.width / 2 + 0.075, thickness / 2 + 0.095, sinkZ]}
-        />
         </>
       )}
 
@@ -758,18 +746,6 @@ function CounterModel({
           groupOffsetZ={-extension / 2}
           onResize={(width, depth) => onAccessorySizeChange("cooktop", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
-        />
-        <DimensionGuide
-          start={[accessories.cooktop.x - accessories.cooktop.width / 2, thickness / 2 + 0.075, accessories.cooktop.z - accessories.cooktop.depth / 2 - 0.085]}
-          end={[accessories.cooktop.x + accessories.cooktop.width / 2, thickness / 2 + 0.075, accessories.cooktop.z - accessories.cooktop.depth / 2 - 0.085]}
-          label={`Cooktop: ${Math.round(accessories.cooktop.width * 100)} cm`}
-          labelPosition={[accessories.cooktop.x, thickness / 2 + 0.105, accessories.cooktop.z - accessories.cooktop.depth / 2 - 0.085]}
-        />
-        <DimensionGuide
-          start={[accessories.cooktop.x + accessories.cooktop.width / 2 + 0.085, thickness / 2 + 0.075, accessories.cooktop.z - accessories.cooktop.depth / 2]}
-          end={[accessories.cooktop.x + accessories.cooktop.width / 2 + 0.085, thickness / 2 + 0.075, accessories.cooktop.z + accessories.cooktop.depth / 2]}
-          label={`${Math.round(accessories.cooktop.depth * 100)} cm`}
-          labelPosition={[accessories.cooktop.x + accessories.cooktop.width / 2 + 0.085, thickness / 2 + 0.105, accessories.cooktop.z]}
         />
         </>
       )}
@@ -952,8 +928,8 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
         </div>
         <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
-          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Cotas da peça e dos acessórios</div>
-          <div className="text-xs text-muted-foreground">As linhas azuis mostram comprimento, profundidade e retornos da pedra, além das medidas individuais da cuba e do cooktop. Espessura, frontão e saia também aparecem identificados. As cotas acompanham as alterações do projeto.</div>
+          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Medidas das peças</div>
+          <div className="text-xs text-muted-foreground">As medidas ficam discretas sobre cada peça de pedra. Arraste uma etiqueta para reposicioná-la; passe o mouse sobre ela e use − / + para ajustar o tamanho do texto. As medidas dos acessórios não são exibidas.</div>
           <div className="mt-2 border-t pt-2"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Modelo 3D ajustável · medidas em centímetros · prévia visual, não desenho de fabricação</div></div>
         </div>
       </section>
