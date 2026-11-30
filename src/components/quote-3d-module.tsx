@@ -167,6 +167,127 @@ function AccessoryDragSurface({
   );
 }
 
+
+function AccessoryResizeHandle({
+  centerX,
+  centerZ,
+  width,
+  depth,
+  cornerX,
+  cornerZ,
+  planeY,
+  groupOffsetZ,
+  onResize,
+  onDraggingChange,
+}: {
+  centerX: number;
+  centerZ: number;
+  width: number;
+  depth: number;
+  cornerX: -1 | 1;
+  cornerZ: -1 | 1;
+  planeY: number;
+  groupOffsetZ: number;
+  onResize: (width: number, depth: number) => void;
+  onDraggingChange: (dragging: boolean) => void;
+}) {
+  const dragging = useRef(false);
+  const [hovered, setHovered] = useState(false);
+  const dragPlane = useMemo(() => new Plane(new Vector3(0, 1, 0), -planeY), [planeY]);
+
+  function handlePointerDown(event: ThreeEvent<PointerEvent>) {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.target.setPointerCapture(event.pointerId);
+    dragging.current = true;
+    onDraggingChange(true);
+  }
+
+  function handlePointerMove(event: ThreeEvent<PointerEvent>) {
+    if (!dragging.current) return;
+    event.stopPropagation();
+    const point = event.ray.intersectPlane(dragPlane, new Vector3());
+    if (!point) return;
+    const localZ = point.z - groupOffsetZ;
+    onResize(
+      Math.max(12, Math.round(Math.abs(point.x - centerX) * 200)),
+      Math.max(12, Math.round(Math.abs(localZ - centerZ) * 200)),
+    );
+  }
+
+  function finishDragging(event: ThreeEvent<PointerEvent>) {
+    if (!dragging.current) return;
+    event.stopPropagation();
+    dragging.current = false;
+    event.target.releasePointerCapture(event.pointerId);
+    onDraggingChange(false);
+    setHovered(false);
+  }
+
+  return (
+    <mesh
+      position={[centerX + cornerX * width / 2, planeY + 0.018, centerZ + cornerZ * depth / 2]}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishDragging}
+      onPointerCancel={finishDragging}
+      onLostPointerCapture={() => {
+        if (!dragging.current) return;
+        dragging.current = false;
+        onDraggingChange(false);
+        setHovered(false);
+      }}
+      onPointerOver={(event) => { event.stopPropagation(); setHovered(true); }}
+      onPointerOut={() => { if (!dragging.current) setHovered(false); }}
+    >
+      <sphereGeometry args={[hovered || dragging.current ? 0.032 : 0.025, 16, 16]} />
+      <meshBasicMaterial color="#0284c7" />
+    </mesh>
+  );
+}
+
+function AccessoryResizeHandles({
+  centerX,
+  centerZ,
+  width,
+  depth,
+  planeY,
+  groupOffsetZ,
+  onResize,
+  onDraggingChange,
+}: {
+  centerX: number;
+  centerZ: number;
+  width: number;
+  depth: number;
+  planeY: number;
+  groupOffsetZ: number;
+  onResize: (width: number, depth: number) => void;
+  onDraggingChange: (dragging: boolean) => void;
+}) {
+  return (
+    <>
+      {([-1, 1] as const).flatMap((cornerX) =>
+        ([-1, 1] as const).map((cornerZ) => (
+          <AccessoryResizeHandle
+            key={`${cornerX}:${cornerZ}`}
+            centerX={centerX}
+            centerZ={centerZ}
+            width={width}
+            depth={depth}
+            cornerX={cornerX}
+            cornerZ={cornerZ}
+            planeY={planeY}
+            groupOffsetZ={groupOffsetZ}
+            onResize={onResize}
+            onDraggingChange={onDraggingChange}
+          />
+        )),
+      )}
+    </>
+  );
+}
+
 function CounterModel({
   model,
   params,
@@ -405,6 +526,16 @@ function CounterModel({
           onMove={(x, z) => onAccessoryPositionChange("sink", x, z)}
           onDraggingChange={onAccessoryDragStateChange}
         />
+        <AccessoryResizeHandles
+          centerX={sinkX}
+          centerZ={sinkZ}
+          width={accessories.sink.width}
+          depth={accessories.sink.depth}
+          planeY={thickness / 2 + 0.035}
+          groupOffsetZ={-extension / 2}
+          onResize={(width, depth) => onAccessorySizeChange("sink", width, depth)}
+          onDraggingChange={onAccessoryDragStateChange}
+        />
       )}
 
       {hasCooktop && (
@@ -416,6 +547,16 @@ function CounterModel({
           planeY={thickness / 2 + 0.035}
           groupOffsetZ={-extension / 2}
           onMove={(x, z) => onAccessoryPositionChange("cooktop", x, z)}
+          onDraggingChange={onAccessoryDragStateChange}
+        />
+        <AccessoryResizeHandles
+          centerX={accessories.cooktop.x}
+          centerZ={accessories.cooktop.z}
+          width={accessories.cooktop.width}
+          depth={accessories.cooktop.depth}
+          planeY={thickness / 2 + 0.035}
+          groupOffsetZ={-extension / 2}
+          onResize={(width, depth) => onAccessorySizeChange("cooktop", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
         />
       )}
@@ -528,6 +669,16 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
     updateParam(key, Math.max(12, Math.min(Math.max(12, max), value)));
   }
 
+  function updateAccessoryDimensions(kind: AccessoryKind, width: number, depth: number) {
+    if (kind === "sink") {
+      updateAccessorySize("sinkWidth", width);
+      updateAccessorySize("sinkDepth", depth);
+    } else {
+      updateAccessorySize("cooktopWidth", width);
+      updateAccessorySize("cooktopDepth", depth);
+    }
+  }
+
   async function saveDraft() {
     if (!client.trim() || !materialId) { toast.error("Informe o cliente e selecione uma pedra."); return; }
     if (accessoryLayout.overlaps) { toast.error("A cuba e o cooktop estão muito próximos ou sobrepostos. Ajuste as posições antes de salvar."); return; }
@@ -577,10 +728,10 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
         </button>)}</div>
       </section>
       <section className="overflow-hidden rounded-xl border bg-transparent">
-        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
-          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Arraste a cuba e o cooktop para posicionar</div>
-          <div className="text-xs text-muted-foreground">Clique e segure sobre o acessório para movê-lo. Arraste uma área livre da bancada para girar a câmera. Os campos X/Z também acompanham o movimento.</div>
+          <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Mova e redimensione a cuba e o cooktop no 3D</div>
+          <div className="text-xs text-muted-foreground">Arraste o acessório para mudar sua posição. Puxe uma das quatro alças azuis nos cantos para ajustar largura e profundidade. Os campos X/Z e as medidas acompanham o movimento; a câmera fica bloqueada durante o ajuste.</div>
           <div className="mt-2 border-t pt-2"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Modelo 3D ajustável · medidas em centímetros · prévia visual, não desenho de fabricação</div></div>
         </div>
       </section>
