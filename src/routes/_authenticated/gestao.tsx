@@ -17,6 +17,7 @@ import {
   LayoutGrid,
   Wallet,
   Layers,
+  Box,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,6 +28,7 @@ import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
 import { FinancialEditor } from "@/components/financial-editor";
 import { WorkshopBoard } from "@/components/workshop-board";
 import { MaterialsEditor } from "@/components/materials-editor";
+import { Quote3DModule } from "@/components/quote-3d-module";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -563,8 +565,10 @@ function ManagementPage() {
               <TabsTrigger value="servicos" className="h-10 gap-2"><Users className="size-4" />Serviços</TabsTrigger>
               <TabsTrigger value="financeiro" className="h-10 gap-2"><Wallet className="size-4" />Financeiro</TabsTrigger>
               <TabsTrigger value="materiais" className="h-10 gap-2"><Layers className="size-4" />Materiais</TabsTrigger>
+              <TabsTrigger value="orcamentos" className="h-10 gap-2"><Box className="size-4" />Orçamentos 3D</TabsTrigger>
             </TabsList>
           </div>
+          <TabsContent value="orcamentos"><Quote3DModule materials={materials} /></TabsContent>
           <TabsContent value="oficina">
         <WorkshopBoard
           jobs={jobs}
