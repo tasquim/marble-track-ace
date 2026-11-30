@@ -100,21 +100,96 @@ export type AccessoryLayout = {
   cooktop: AccessoryBounds;
   hasSink: boolean;
   hasCooktop: boolean;
+  sinkFits: boolean;
+  cooktopFits: boolean;
+  fitsFootprint: boolean;
   overlaps: boolean;
+  isValid: boolean;
 };
 
-function clampCenter(offset: number, span: number, accessorySize: number): number {
-  const limit = Math.max(0, span / 2 - accessorySize / 2 - 0.035);
-  return Math.min(limit, Math.max(-limit, offset));
+function getFootprintBounds(points: Point2[]) {
+  const xs = points.map(([x]) => x);
+  const zs = points.map(([, z]) => z);
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minZ: Math.min(...zs),
+    maxZ: Math.max(...zs),
+  };
+}
+
+function clampCenter(offset: number, min: number, max: number, accessorySize: number): number {
+  const minCenter = min + accessorySize / 2 + 0.035;
+  const maxCenter = max - accessorySize / 2 - 0.035;
+  if (minCenter > maxCenter) return (min + max) / 2;
+  return Math.min(maxCenter, Math.max(minCenter, offset));
+}
+
+function isPointInPolygon(point: Point2, polygon: Point2[]): boolean {
+  const [x, z] = point;
+  let inside = false;
+
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
+    const current = polygon[index];
+    const prior = polygon[previous];
+    if (!current || !prior) continue;
+
+    const [x1, z1] = prior;
+    const [x2, z2] = current;
+    const cross = (x - x1) * (z2 - z1) - (z - z1) * (x2 - x1);
+    const withinSegment =
+      Math.abs(cross) < 1e-9 &&
+      x >= Math.min(x1, x2) - 1e-9 &&
+      x <= Math.max(x1, x2) + 1e-9 &&
+      z >= Math.min(z1, z2) - 1e-9 &&
+      z <= Math.max(z1, z2) + 1e-9;
+    if (withinSegment) return true;
+
+    const crossesRay = (z1 > z) !== (z2 > z) && x < ((x2 - x1) * (z - z1)) / (z2 - z1) + x1;
+    if (crossesRay) inside = !inside;
+  }
+
+  return inside;
 }
 
 /**
- * Resolves the sink and cooktop to the usable front deck. Positions are stored
- * in centimeters in the quote and returned in meters for Three.js.
+ * Checks the full accessory rectangle, expanded by a safety margin, against
+ * the real polygon footprint. Sampling at a small fixed interval also catches
+ * concave notches such as the open center of a U-shaped countertop.
+ */
+function isAccessoryInsideFootprint(
+  accessory: AccessoryBounds,
+  footprint: Point2[],
+  clearance = 0.035,
+): boolean {
+  const left = accessory.x - accessory.width / 2 - clearance;
+  const right = accessory.x + accessory.width / 2 + clearance;
+  const back = accessory.z - accessory.depth / 2 - clearance;
+  const front = accessory.z + accessory.depth / 2 + clearance;
+  const step = 0.025;
+  const xSteps = Math.max(1, Math.ceil((right - left) / step));
+  const zSteps = Math.max(1, Math.ceil((front - back) / step));
+
+  for (let xIndex = 0; xIndex <= xSteps; xIndex += 1) {
+    const x = left + ((right - left) * xIndex) / xSteps;
+    for (let zIndex = 0; zIndex <= zSteps; zIndex += 1) {
+      const z = back + ((front - back) * zIndex) / zSteps;
+      if (!isPointInPolygon([x, z], footprint)) return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Resolves the sink and cooktop against the complete countertop footprint.
+ * Positions are stored in centimeters in the quote and returned in meters for Three.js.
  */
 export function getAccessoryLayout(input: {
+  shape: ModelShape;
   length: number;
   depth: number;
+  returnLength: number;
   sinkEnabled: boolean;
   sinkWidth: number;
   sinkDepth: number;
@@ -128,36 +203,45 @@ export function getAccessoryLayout(input: {
 }): AccessoryLayout {
   const length = Math.max(0.12, input.length / 100);
   const depth = Math.max(0.12, input.depth / 100);
+  const footprint = getCountertopOutline(input.shape, input.length, input.depth, input.returnLength);
+  const bounds = getFootprintBounds(footprint);
   const sinkWidth = Math.min(Math.max(0.12, input.sinkWidth / 100), Math.max(0.12, length - 0.08));
   const sinkDepth = Math.min(Math.max(0.12, input.sinkDepth / 100), Math.max(0.12, depth - 0.08));
   const cooktopWidth = Math.min(Math.max(0.12, input.cooktopWidth / 100), Math.max(0.12, length - 0.08));
   const cooktopDepth = Math.min(Math.max(0.12, input.cooktopDepth / 100), Math.max(0.12, depth - 0.08));
 
   const sink = {
-    x: clampCenter(input.sinkOffsetX / 100, length, sinkWidth),
-    z: clampCenter(input.sinkOffsetZ / 100, depth, sinkDepth),
+    x: clampCenter(input.sinkOffsetX / 100, bounds.minX, bounds.maxX, sinkWidth),
+    z: clampCenter(input.sinkOffsetZ / 100, bounds.minZ, bounds.maxZ, sinkDepth),
     width: sinkWidth,
     depth: sinkDepth,
   };
   const cooktop = {
-    x: clampCenter(input.cooktopOffsetX / 100, length, cooktopWidth),
-    z: clampCenter(input.cooktopOffsetZ / 100, depth, cooktopDepth),
+    x: clampCenter(input.cooktopOffsetX / 100, bounds.minX, bounds.maxX, cooktopWidth),
+    z: clampCenter(input.cooktopOffsetZ / 100, bounds.minZ, bounds.maxZ, cooktopDepth),
     width: cooktopWidth,
     depth: cooktopDepth,
   };
 
+  const sinkFits = !input.sinkEnabled || isAccessoryInsideFootprint(sink, footprint);
+  const cooktopFits = !input.cooktopEnabled || isAccessoryInsideFootprint(cooktop, footprint);
   const gap = 0.06;
   const overlaps =
     input.sinkEnabled &&
     input.cooktopEnabled &&
     Math.abs(sink.x - cooktop.x) < (sink.width + cooktop.width) / 2 + gap &&
     Math.abs(sink.z - cooktop.z) < (sink.depth + cooktop.depth) / 2 + gap;
+  const fitsFootprint = sinkFits && cooktopFits;
 
   return {
     sink,
     cooktop,
     hasSink: input.sinkEnabled,
     hasCooktop: input.cooktopEnabled,
+    sinkFits,
+    cooktopFits,
+    fitsFootprint,
     overlaps,
+    isValid: fitsFootprint && !overlaps,
   };
 }
