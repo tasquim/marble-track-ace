@@ -1,5 +1,5 @@
 export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
-export type ModelShape = "reta" | "L" | "canto-reto" | "canto-redondo";
+export type ModelShape = "reta" | "L" | "U" | "ilha" | "canto-reto" | "canto-redondo";
 
 export type QuoteParams = {
   length: number; // cm
@@ -32,6 +32,8 @@ export const QUOTE_CATEGORIES = [
 export const QUOTE_MODELS: QuoteModel[] = [
   { id: "bancada-reta", category: "bancadas", name: "Bancada reta com cuba", shape: "reta", defaults: { ...base } },
   { id: "bancada-l", category: "bancadas", name: "Bancada em L", shape: "L", defaults: { ...base, length: 220, returnLength: 160 } },
+  { id: "bancada-u", category: "bancadas", name: "Bancada em U", shape: "U", defaults: { ...base, length: 240, returnLength: 160, depth: 60 } },
+  { id: "ilha", category: "bancadas", name: "Ilha retangular", shape: "ilha", defaults: { ...base, length: 180, depth: 90, backsplash: 0, skirt: 0, sink: "none", faucetHoles: 0 } },
   { id: "bancada-esculpida", category: "bancadas", name: "Bancada com cuba esculpida", shape: "reta", defaults: { ...base, sink: "esculpida", miter45: true, skirt: 10 } },
   { id: "bancada-lisa", category: "bancadas", name: "Bancada lisa (sem cuba)", shape: "reta", defaults: { ...base, sink: "none", faucetHoles: 0 } },
   { id: "lavatorio-apoio", category: "lavatorios", name: "Lavatório com cuba de apoio", shape: "reta", defaults: { ...base, length: 90, depth: 50, sink: "apoio" } },
@@ -48,7 +50,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Front edge length (cm) where skirt / 45° run. */
 export function frontLength(shape: ModelShape, p: QuoteParams): number {
-  if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
+  if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);\n  if (shape === "U") return p.length + 2 * Math.max(0, p.returnLength - p.depth);\n  if (shape === "U") return p.length + 2 * Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto") return Math.hypot(p.length, p.depth);
   if (shape === "canto-redondo") return (Math.PI / 2) * ((p.length + p.depth) / 2);
   return p.length;
@@ -60,7 +62,7 @@ export function backLength(shape: ModelShape, p: QuoteParams): number {
   return p.length;
 }
 export function topArea(shape: ModelShape, p: QuoteParams): number {
-  if (shape === "L") return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
+  if (shape === "L") return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;\n  if (shape === "U") return (p.length * p.depth + 2 * Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
   if (shape === "canto-redondo") return (Math.PI / 4) * p.length * p.depth / 10000;
   return (p.length * p.depth) / 10000;
