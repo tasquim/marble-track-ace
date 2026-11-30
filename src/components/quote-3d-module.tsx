@@ -861,6 +861,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   const [model, setModel] = useState<QuoteModel>(QUOTE_MODELS[0]);
   const [params, setParams] = useState<QuoteParams>(model.defaults);
   const [materialId, setMaterialId] = useState(materials.find((material) => material.photo_url)?.id ?? materials[0]?.id ?? "");
+  const [materialSearch, setMaterialSearch] = useState("");
   const [extras, setExtras] = useState<Extra[]>([]);
   const [search, setSearch] = useState("");
   const [client, setClient] = useState("");
@@ -1061,18 +1062,61 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
           </div>
           <div className="space-y-1"><Label>Furos para torneira</Label><Input type="number" min="0" max="3" value={params.faucetHoles} onChange={(event) => updateParam("faucetHoles", Math.min(3, Math.max(0, Number(event.target.value) || 0)))}/></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={params.miter45} onChange={(event) => updateParam("miter45", event.target.checked)}/> Acabamento 45°</label>
-          <div className="col-span-2 space-y-2">
-            <Label>Material</Label>
-            <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={materialId} onChange={(event) => setMaterialId(event.target.value)} disabled={!materials.length}>
-              <option value="" disabled>{materials.length ? "Selecione uma pedra" : "Nenhum material cadastrado"}</option>
-              {STONE_TYPE_OPTIONS.map((type) => (
-                <optgroup key={type.value} label={type.label}>
-                  {materials.filter((material) => normalizeStoneType(material.stone_type) === type.value).map((material) => (
-                    <option key={material.id} value={material.id}>{material.name} — {Number(material.price_per_m2 ?? 0) > 0 ? `R$ ${Number(material.price_per_m2).toFixed(2)}/m²` : "preço a cadastrar"}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+          <div className="col-span-2 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label>Escolha a pedra pela foto</Label>
+              <span className="text-[10px] text-muted-foreground">{materials.length} materiais</span>
+            </div>
+            <Input
+              value={materialSearch}
+              onChange={(event) => setMaterialSearch(event.target.value)}
+              placeholder="Buscar pelo nome da pedra..."
+              aria-label="Buscar pedra pelo nome"
+            />
+            <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border p-2">
+              {STONE_TYPE_OPTIONS.map((type) => {
+                const options = materials.filter((material) =>
+                  normalizeStoneType(material.stone_type) === type.value
+                  && material.name.toLocaleLowerCase("pt-BR").includes(materialSearch.trim().toLocaleLowerCase("pt-BR")),
+                );
+                if (!options.length) return null;
+                return (
+                  <div key={type.value} className="space-y-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{type.label}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {options.map((material) => {
+                        const selected = material.id === materialId;
+                        return (
+                          <button
+                            key={material.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setMaterialId(material.id)}
+                            className={`min-w-0 overflow-hidden rounded-md border text-left transition-colors ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary/50 hover:bg-muted"}`}
+                          >
+                            {material.photo_url ? (
+                              <img src={material.photo_url} alt={material.name} className="h-16 w-full object-cover" loading="lazy" />
+                            ) : (
+                              <div className="flex h-16 items-center justify-center bg-muted text-[10px] text-muted-foreground">Sem foto</div>
+                            )}
+                            <div className="space-y-0.5 p-1.5">
+                              <p className="truncate text-[11px] font-medium" title={material.name}>{material.name}</p>
+                              <p className="text-[10px] text-muted-foreground">
+                                {Number(material.price_per_m2 ?? 0) > 0 ? `R$ ${Number(material.price_per_m2).toFixed(2)}/m²` : "Preço a cadastrar"}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+              {!materials.length && <p className="py-6 text-center text-xs text-destructive">Aplique a migration 0018 e carregue o catálogo de pedras.</p>}
+              {materials.length > 0 && !materials.some((material) => material.name.toLocaleLowerCase("pt-BR").includes(materialSearch.trim().toLocaleLowerCase("pt-BR"))) && (
+                <p className="py-6 text-center text-xs text-muted-foreground">Nenhuma pedra encontrada.</p>
+              )}
+            </div>
             {selectedMaterial && (
               <div className="flex items-center gap-3 rounded-md border p-2">
                 {selectedMaterial.photo_url ? (
@@ -1090,7 +1134,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
                 </div>
               </div>
             )}
-            {!materials.length && <p className="text-xs text-destructive">Cadastre materiais na aba Materiais para gerar orçamentos.</p>}
+            {!materials.length && <p className="text-xs text-destructive">Cadastre as pedras na aba Materiais para gerar orçamentos.</p>}
           </div>
         </div>
         {!accessoryLayout.isValid && <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">{accessoryLayout.overlaps ? "A cuba e o cooktop estão sobrepostos ou sem espaço de segurança. Mova os acessórios ou ajuste as dimensões." : "A cuba ou o cooktop ultrapassa o contorno útil da bancada. Mova o acessório ou ajuste suas dimensões."} O orçamento não poderá ser salvo enquanto houver conflito.</div>}
