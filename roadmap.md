@@ -26,9 +26,13 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [x] Criar cards visuais com busca, contagem e seleção de modelos.
 - [x] Conectar a biblioteca ao editor e permitir voltar à seleção.
 - [x] Cadastrar modelos parametrizados iniciais: bancada reta, L, U, ilha, bancadas lisas/esculpidas, lavatórios e modelos de canto.
-- [ ] Expandir e organizar o catálogo de projetos por famílias e subcategorias (incluindo balcões, passa-pratos, penínsulas, torres/caixas e variações de cozinhas e banheiros).
-- [ ] Criar prévias próprias para cada projeto e ampliar a biblioteca para um catálogo realmente útil à rotina comercial.
+- [x] Ampliar o catálogo inicial por famílias: cozinhas retas/em L/em U, balcões retos/em L/tipo ilha, passa-pratos retos/com retorno e penínsulas com opções de cuba/cooktop; manter também as famílias de bancadas e banheiros.
+- [x] Criar cards com prévias esquemáticas sensíveis à geometria e aos acessórios, além de descrição e medidas de cada modelo.
+- [ ] Criar geometrias próprias para estruturas de torres/caixas, laterais, apoios e marcenaria antes de cadastrá-las como projetos 3D completos.
+- [ ] Ampliar a biblioteca com variações de projetos reais da marmoraria e prévias dedicadas para famílias que exigem geometrias ainda não disponíveis.
 - [ ] Permitir duplicar, favoritar e iniciar projeto personalizado do zero.
+
+**Limite desta entrega:** os modelos de passa-pratos e penínsulas representam o tampo de pedra como prévia paramétrica. Não incluem alvenaria, marcenaria, pés, painéis verticais, apoios ou balanços construtivos.
 
 **Critério para concluir:** a pessoa consegue localizar, comparar e selecionar um modelo parametrizado adequado ao serviço que precisa orçar.
 
