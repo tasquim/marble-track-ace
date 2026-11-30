@@ -71,6 +71,31 @@ describe("3D countertop footprints", () => {
       3,
     );
   });
+ 
+  it("extends the L return toward the front, leaving the faucet edge at the back", () => {
+    const model = QUOTE_MODELS.find((entry) => entry.shape === "L");
+    expect(model).toBeDefined();
+    const { length, depth, returnLength } = model!.defaults;
+    const outline = getCountertopOutline("L", length, depth, returnLength);
+    const zValues = outline.map(([, z]) => z);
+
+    expect(Math.min(...zValues)).toBeCloseTo(-depth / 200);
+    expect(Math.max(...zValues)).toBeCloseTo(returnLength / 100 - depth / 200);
+    expect(outline.some(([x, z]) => x < 0 && z > depth / 200)).toBe(true);
+  });
+
+  it("extends both U returns toward the front and preserves the rear sink edge", () => {
+    const model = QUOTE_MODELS.find((entry) => entry.shape === "U");
+    expect(model).toBeDefined();
+    const { length, depth, returnLength } = model!.defaults;
+    const outline = getCountertopOutline("U", length, depth, returnLength);
+    const zValues = outline.map(([, z]) => z);
+
+    expect(Math.min(...zValues)).toBeCloseTo(-depth / 200);
+    expect(Math.max(...zValues)).toBeCloseTo(returnLength / 100 - depth / 200);
+    expect(outline.some(([x, z]) => x < 0 && z > depth / 200)).toBe(true);
+    expect(outline.some(([x, z]) => x > 0 && z > depth / 200)).toBe(true);
+  });
 });
 
 describe("3D sink and cooktop configuration", () => {
@@ -199,7 +224,7 @@ describe("accessory placement follows the countertop footprint", () => {
         sinkWidth: 40,
         sinkDepth: 32,
         sinkOffsetX: -90,
-        sinkOffsetZ: -80,
+        sinkOffsetZ: 80,
         cooktopEnabled: false,
         cooktopWidth: 60,
         cooktopDepth: 52,
@@ -221,7 +246,7 @@ describe("accessory placement follows the countertop footprint", () => {
       sinkWidth: 40,
       sinkDepth: 32,
       sinkOffsetX: 0,
-      sinkOffsetZ: -80,
+      sinkOffsetZ: 80,
       cooktopEnabled: false,
       cooktopWidth: 60,
       cooktopDepth: 52,
