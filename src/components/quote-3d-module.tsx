@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Html, Line, OrbitControls } from "@react-three/drei";
 import { DoubleSide, Path, Plane, Shape, Vector3 } from "three";
 import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
@@ -34,6 +34,46 @@ function CameraPresetController({ preset, distance }: { preset: CameraPreset; di
   }, [camera, distance, preset]);
 
   return null;
+}
+
+
+function DimensionGuide({
+  start,
+  end,
+  label,
+  labelPosition,
+}: {
+  start: [number, number, number];
+  end: [number, number, number];
+  label: string;
+  labelPosition: [number, number, number];
+}) {
+  return (
+    <group>
+      <Line points={[start, end]} color="#0284c7" lineWidth={1.5} />
+      <Line
+        points={[
+          [start[0] - 0.025, start[1], start[2]],
+          [start[0] + 0.025, start[1], start[2]],
+        ]}
+        color="#0284c7"
+        lineWidth={1.5}
+      />
+      <Line
+        points={[
+          [end[0] - 0.025, end[1], end[2]],
+          [end[0] + 0.025, end[1], end[2]],
+        ]}
+        color="#0284c7"
+        lineWidth={1.5}
+      />
+      <Html position={labelPosition} center distanceFactor={8} occlude={false}>
+        <div className="whitespace-nowrap rounded bg-slate-950/90 px-2 py-1 text-[11px] font-semibold text-white shadow">
+          {label}
+        </div>
+      </Html>
+    </group>
+  );
 }
 
 function StonePiece({ position, size, color, metalness = 0 }: { position: [number, number, number]; size: [number, number, number]; color: string; metalness?: number }) {
@@ -411,6 +451,45 @@ function CounterModel({
         <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
         <meshStandardMaterial color={color} roughness={0.34} metalness={0.04} />
       </mesh>
+
+      {/* Cotas da peça de pedra: medidas gerais e retornos, independentes dos acessórios. */}
+      <DimensionGuide
+        start={[-width / 2, thickness / 2 + 0.045, -depth / 2 - 0.14]}
+        end={[width / 2, thickness / 2 + 0.045, -depth / 2 - 0.14]}
+        label={`Comprimento: ${Math.round(params.length)} cm`}
+        labelPosition={[0, thickness / 2 + 0.075, -depth / 2 - 0.14]}
+      />
+      <DimensionGuide
+        start={[width / 2 + 0.14, thickness / 2 + 0.045, -depth / 2]}
+        end={[width / 2 + 0.14, thickness / 2 + 0.045, depth / 2]}
+        label={`Profundidade: ${Math.round(params.depth)} cm`}
+        labelPosition={[width / 2 + 0.14, thickness / 2 + 0.075, 0]}
+      />
+      {(isL || isU) && (
+        <>
+          <DimensionGuide
+            start={[-width / 2 - 0.14, thickness / 2 + 0.045, -depth / 2]}
+            end={[-width / 2 - 0.14, thickness / 2 + 0.045, depth / 2 + extension]}
+            label={`Retorno: ${Math.round(params.returnLength)} cm`}
+            labelPosition={[-width / 2 - 0.14, thickness / 2 + 0.075, (extension / 2)]}
+          />
+          {isU && (
+            <DimensionGuide
+              start={[width / 2 + 0.14, thickness / 2 + 0.045, -depth / 2]}
+              end={[width / 2 + 0.14, thickness / 2 + 0.045, depth / 2 + extension]}
+              label={`Retorno: ${Math.round(params.returnLength)} cm`}
+              labelPosition={[width / 2 + 0.14, thickness / 2 + 0.075, extension / 2]}
+            />
+          )}
+        </>
+      )}
+      {(model.shape === "canto-reto" || model.shape === "canto-redondo") && (
+        <Html position={[-width / 2, thickness / 2 + 0.075, depth / 2 + 0.08]} center distanceFactor={8} occlude={false}>
+          <div className="whitespace-nowrap rounded bg-slate-950/90 px-2 py-1 text-[11px] font-semibold text-white shadow">
+            Medidas externas: {Math.round(params.length)} × {Math.round(params.depth)} cm
+          </div>
+        </Html>
+      )}
 
       {backsplashHeight > 0 && (
         <>
