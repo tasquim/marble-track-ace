@@ -178,18 +178,20 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
             placeholder="https://..."
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="material-photo-upload" className="sr-only">Enviar foto do computador</Label>
-            <Input
+            <input
               id="material-photo-upload"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              className="max-w-full text-xs"
+              className="sr-only"
               disabled={uploading}
               onChange={(event) => void uploadPhoto(event)}
             />
-            <Button type="button" variant="outline" size="sm" disabled={uploading}>
-              <Upload className="mr-2 size-4" /> {uploading ? "Enviando..." : "Enviar foto"}
-            </Button>
+            <label
+              htmlFor="material-photo-upload"
+              className={`inline-flex h-9 cursor-pointer items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-muted ${uploading ? "pointer-events-none opacity-50" : ""}`}
+            >
+              <Upload className="mr-2 size-4" /> {uploading ? "Enviando..." : "Escolher foto do computador"}
+            </label>
           </div>
           {photoSource && (
             <p className="text-xs text-muted-foreground">Origem: {stonePhotoCredit(photoSource)}</p>
