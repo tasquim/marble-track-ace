@@ -194,7 +194,10 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
             </label>
           </div>
           {photoSource && (
-            <p className="text-xs text-muted-foreground">Origem: {stonePhotoCredit(photoSource)}</p>
+            <p className="text-xs text-muted-foreground">
+              Origem: {stonePhotoCredit(photoSource)}
+              {photoSource.startsWith("http") && <> · <a href={photoSource} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">ver catálogo de origem</a></>}
+            </p>
           )}
           <p className="text-xs text-muted-foreground">
             A foto é aplicada diretamente à superfície 3D. Para maior fidelidade, prefira uma foto nítida da chapa inteira, sem objetos ou reflexos.
