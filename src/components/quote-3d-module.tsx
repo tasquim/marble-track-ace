@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, ContactShadows, Environment } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Box, Rotate3D, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,27 +18,25 @@ function StonePiece({ position, size, color }: { position: [number, number, numb
 
 function CounterModel({ model, params, color }: { model: QuoteModel; params: QuoteParams; color: string }) {
   const isL = model.shape === "L";
+  const isU = model.shape === "U";
   const width = params.length / 100;
   const depth = params.depth / 100;
   const returnDepth = params.returnLength / 100;
   const thickness = Math.max(params.thickness / 100, 0.018);
   const skirtHeight = params.skirt / 100;
   const backsplashHeight = params.backsplash / 100;
-  const isU = model.shape === "U";
-  const returnSize = Math.max(0, returnDepth - depth);
+  const extension = Math.max(0, returnDepth - depth);
   const sideOffset = width / 2 - depth / 2;
-  const sinkSize = [Math.min(width * 0.35, 0.48), Math.min(depth * 0.52, 0.36)] as [number, number];
+  const sinkSize: [number, number] = [Math.min(width * 0.35, 0.48), Math.min(depth * 0.52, 0.36)];
+
   return <group>
     <StonePiece position={[0, 0, 0]} size={[width, thickness, depth]} color={color}/>
-    {isL && returnDepth > 0 && <StonePiece position={[-sideOffset, 0, -returnSize / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
-    {isU && returnDepth > 0 && <>
-      <StonePiece position={[-sideOffset, 0, -returnSize / 2]} size={[depth, thickness, returnDepth]} color={color}/>
-      <StonePiece position={[sideOffset, 0, -returnSize / 2]} size={[depth, thickness, returnDepth]} color={color}/>
-    </>}
+    {(isL || isU) && returnDepth > depth && <StonePiece position={[-sideOffset, 0, -extension / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
+    {isU && returnDepth > depth && <StonePiece position={[sideOffset, 0, -extension / 2]} size={[depth, thickness, returnDepth]} color={color}/>}
     {backsplashHeight > 0 && <StonePiece position={[0, thickness / 2 + backsplashHeight / 2, -depth / 2 + 0.015]} size={[width, backsplashHeight, 0.03]} color={color}/>}
     {skirtHeight > 0 && <StonePiece position={[0, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.02]} size={[width, skirtHeight, 0.04]} color={color}/>}
     {params.sink !== "none" && <group position={[0, thickness / 2 + 0.012, 0]}>
-      <mesh position={[0, -0.035, 0]}><boxGeometry args={[sinkSize[0], 0.07, sinkSize[1]]}/><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
+      <mesh position={[0, -0.035, 0]}><boxGeometry args={[sinkSize[0], 0.07, sinkSize[1]}/><meshStandardMaterial color="#374151" roughness={0.28}/></mesh>
       <mesh position={[0, 0.01, 0]}><boxGeometry args={[sinkSize[0] + 0.04, 0.02, sinkSize[1] + 0.04]}/><meshStandardMaterial color="#c5cbd1" metalness={0.65} roughness={0.25}/></mesh>
     </group>}
   </group>;
@@ -105,7 +103,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
         </button>)}</div>
       </section>
       <section className="overflow-hidden rounded-xl border bg-muted/20">
-        <div className="h-[360px] min-h-[300px]"><Canvas camera={{ position: [2.8, 2.3, 3.5], fov: 40 }} shadows><ambientLight intensity={0.7}/><directionalLight position={[4, 6, 4]} intensity={1.3} castShadow/><Environment preset="city"/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"}/><ContactShadows position={[0, -0.55, 0]} opacity={0.35} scale={6}/><OrbitControls makeDefault/></Canvas></div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"}/><OrbitControls makeDefault/></Canvas></div>
         <div className="border-t p-3"><div className="font-semibold">{model.name}</div><div className="text-xs text-muted-foreground">Visualização geométrica de protótipo · medidas em centímetros</div></div>
       </section>
       <section className="space-y-4 rounded-xl border p-4">
