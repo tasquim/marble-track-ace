@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { QUOTE_MODELS, backLength, frontLength, topArea } from "./quote-pricing";
-import { getCountertopOutline, polygonArea } from "./quote-geometry";
+import { QUOTE_MODELS, backLength, frontLength, priceQuote, topArea } from "./quote-pricing";
+import { getAccessoryLayout, getCountertopOutline, polygonArea } from "./quote-geometry";
 
 describe("quote 3D shapes", () => {
   it("calculates an L countertop top area with its return", () => {
@@ -70,5 +70,77 @@ describe("3D countertop footprints", () => {
       topArea("U", model!.defaults),
       3,
     );
+  });
+});
+
+describe("3D sink and cooktop configuration", () => {
+  it("keeps the standard sink and cooktop positions separated on a wide counter", () => {
+    const layout = getAccessoryLayout({
+      length: 180,
+      depth: 60,
+      sinkEnabled: true,
+      sinkWidth: 40,
+      sinkDepth: 32,
+      sinkOffsetX: -40,
+      sinkOffsetZ: 0,
+      cooktopEnabled: true,
+      cooktopWidth: 60,
+      cooktopDepth: 52,
+      cooktopOffsetX: 40,
+      cooktopOffsetZ: 0,
+    });
+    expect(layout.overlaps).toBe(false);
+    expect(layout.sink.x).toBeLessThan(layout.cooktop.x);
+  });
+
+  it("detects when the sink and cooktop overlap", () => {
+    const layout = getAccessoryLayout({
+      length: 180,
+      depth: 60,
+      sinkEnabled: true,
+      sinkWidth: 40,
+      sinkDepth: 32,
+      sinkOffsetX: 0,
+      sinkOffsetZ: 0,
+      cooktopEnabled: true,
+      cooktopWidth: 60,
+      cooktopDepth: 52,
+      cooktopOffsetX: 0,
+      cooktopOffsetZ: 0,
+    });
+    expect(layout.overlaps).toBe(true);
+  });
+
+  it("clamps an accessory to the available front deck", () => {
+    const layout = getAccessoryLayout({
+      length: 90,
+      depth: 50,
+      sinkEnabled: true,
+      sinkWidth: 40,
+      sinkDepth: 32,
+      sinkOffsetX: -200,
+      sinkOffsetZ: -200,
+      cooktopEnabled: false,
+      cooktopWidth: 60,
+      cooktopDepth: 52,
+      cooktopOffsetX: 0,
+      cooktopOffsetZ: 0,
+    });
+    expect(layout.sink.x).toBeGreaterThanOrEqual(-0.45);
+    expect(layout.sink.z).toBeGreaterThanOrEqual(-0.25);
+    expect(layout.sink.x - layout.sink.width / 2).toBeGreaterThanOrEqual(-0.45);
+    expect(layout.sink.z - layout.sink.depth / 2).toBeGreaterThanOrEqual(-0.25);
+  });
+
+  it("adds a priced cooktop cutout when the accessory is enabled", () => {
+    const model = QUOTE_MODELS[0];
+    expect(model).toBeDefined();
+    const result = priceQuote(
+      model!,
+      { ...model!.defaults, cooktop: "gas" },
+      100,
+      [{ code: "recorte_cooktop", name: "Recorte para cooktop", unit: "un", price: 250 }],
+    );
+    expect(result.lines.some((line) => line.label === "Recorte para cooktop" && line.total === 250)).toBe(true);
   });
 });
