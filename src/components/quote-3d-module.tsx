@@ -516,6 +516,7 @@ function CounterModel({
       ))}
 
       {hasSink && (
+        <>
         <AccessoryDragSurface
           centerX={sinkX}
           centerZ={sinkZ}
@@ -536,9 +537,11 @@ function CounterModel({
           onResize={(width, depth) => onAccessorySizeChange("sink", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
         />
+        </>
       )}
 
       {hasCooktop && (
+        <>
         <AccessoryDragSurface
           centerX={accessories.cooktop.x}
           centerZ={accessories.cooktop.z}
@@ -559,6 +562,7 @@ function CounterModel({
           onResize={(width, depth) => onAccessorySizeChange("cooktop", width, depth)}
           onDraggingChange={onAccessoryDragStateChange}
         />
+        </>
       )}
 
       {hasCooktop && (
