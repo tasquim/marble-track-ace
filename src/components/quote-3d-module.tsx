@@ -468,6 +468,20 @@ function CounterModel({
       {(isL || isU) && (
         <>
           <DimensionGuide
+            start={[-width / 2 + returnArmWidth / 2, thickness / 2 + 0.06, depth / 2 + extension]}
+            end={[-width / 2 + returnArmWidth / 2 + returnArmWidth, thickness / 2 + 0.06, depth / 2 + extension]}
+            label={`Largura do retorno: ${Math.round(returnArmWidth * 100)} cm`}
+            labelPosition={[-width / 2 + returnArmWidth / 2, thickness / 2 + 0.09, depth / 2 + extension + 0.04]}
+          />
+          {isU && (
+            <DimensionGuide
+              start={[width / 2 - returnArmWidth, thickness / 2 + 0.06, depth / 2 + extension]}
+              end={[width / 2, thickness / 2 + 0.06, depth / 2 + extension]}
+              label={`Largura: ${Math.round(returnArmWidth * 100)} cm`}
+              labelPosition={[width / 2 - returnArmWidth / 2, thickness / 2 + 0.09, depth / 2 + extension + 0.04]}
+            />
+          )}
+          <DimensionGuide
             start={[-width / 2 - 0.14, thickness / 2 + 0.045, -depth / 2]}
             end={[-width / 2 - 0.14, thickness / 2 + 0.045, depth / 2 + extension]}
             label={`Retorno: ${Math.round(params.returnLength)} cm`}
@@ -500,6 +514,18 @@ function CounterModel({
 
       {backsplashHeight > 0 && (
         <>
+          <DimensionGuide
+            start={[-rearWidth / 2 + rearCenterX, thickness / 2 + backsplashHeight + 0.055, -depth / 2 - 0.015]}
+            end={[rearWidth / 2 + rearCenterX, thickness / 2 + backsplashHeight + 0.055, -depth / 2 - 0.015]}
+            label={`Frontão · largura: ${Math.round(rearWidth * 100)} cm`}
+            labelPosition={[rearCenterX, thickness / 2 + backsplashHeight + 0.085, -depth / 2 - 0.015]}
+          />
+          <DimensionGuide
+            start={[rearCenterX + rearWidth / 2 + 0.055, thickness / 2, -depth / 2 - 0.015]}
+            end={[rearCenterX + rearWidth / 2 + 0.055, thickness / 2 + backsplashHeight, -depth / 2 - 0.015]}
+            label={`Altura: ${Math.round(params.backsplash)} cm`}
+            labelPosition={[rearCenterX + rearWidth / 2 + 0.08, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.015]}
+          />
           <StonePiece
             position={[rearCenterX, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.015]}
             size={[rearWidth, backsplashHeight, 0.03]}
@@ -526,6 +552,18 @@ function CounterModel({
 
       {skirtHeight > 0 && (
         <>
+          <DimensionGuide
+            start={[-mainFrontWidth / 2 + mainFrontCenterX, -thickness / 2 - skirtHeight - 0.055, depth / 2 - 0.015]}
+            end={[mainFrontWidth / 2 + mainFrontCenterX, -thickness / 2 - skirtHeight - 0.055, depth / 2 - 0.015]}
+            label={`Saia · largura: ${Math.round(mainFrontWidth * 100)} cm`}
+            labelPosition={[mainFrontCenterX, -thickness / 2 - skirtHeight - 0.085, depth / 2 - 0.015]}
+          />
+          <DimensionGuide
+            start={[mainFrontCenterX + mainFrontWidth / 2 + 0.055, -thickness / 2, depth / 2 - 0.015]}
+            end={[mainFrontCenterX + mainFrontWidth / 2 + 0.055, -thickness / 2 - skirtHeight, depth / 2 - 0.015]}
+            label={`Altura: ${Math.round(params.skirt)} cm`}
+            labelPosition={[mainFrontCenterX + mainFrontWidth / 2 + 0.08, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
+          />
           <StonePiece
             position={[mainFrontCenterX, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
             size={[mainFrontWidth, skirtHeight, 0.03]}
