@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
-import { DoubleSide, Path, Plane, Shape, Vector3, type Texture } from "three";
+import { DoubleSide, Path, Plane, RepeatWrapping, Shape, SRGBColorSpace, TextureLoader, Vector3, type Texture } from "three";
 import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,9 @@ import { toast } from "sonner";
 import { QUOTE_CATEGORIES, QUOTE_MODELS, priceQuote, type QuoteModel, type QuoteParams } from "@/lib/quote-pricing";
 import { Button } from "@/components/ui/button";
 import { getAccessoryLayout, getCountertopOutline } from "@/lib/quote-geometry";
-import { createStoneTexture, normalizeStoneTexture, stoneTextureLabel, type StoneTextureKind } from "@/lib/stone-texture";
+import { normalizeStoneType, stoneTypeLabel, STONE_TYPE_OPTIONS, type StoneType } from "@/lib/stone-catalog";
 
-type MaterialChoice = { id: string; name: string; price_per_m2?: number; color?: string; texture?: string };
+type MaterialChoice = { id: string; name: string; price_per_m2?: number; stone_type?: string; photo_url?: string | null; photo_source?: string | null };
 type Extra = { code: string; name: string; unit: string; price: number };
 type CameraPreset = "frontal" | "superior" | "isometrica";
 
@@ -425,8 +425,8 @@ function CounterModel({
   model,
   params,
   color,
-  textureType,
-  textureSeed,
+  photoUrl,
+  stoneType,
   onAccessoryPositionChange,
   onAccessorySizeChange,
   onAccessoryDragStateChange,
@@ -434,20 +434,47 @@ function CounterModel({
   model: QuoteModel;
   params: QuoteParams;
   color: string;
-  textureType: StoneTextureKind;
-  textureSeed: string;
+  photoUrl: string | null;
+  stoneType: StoneType;
   onAccessoryPositionChange: (kind: AccessoryKind, x: number, z: number) => void;
   onAccessorySizeChange: (kind: AccessoryKind, width: number, depth: number) => void;
   onAccessoryDragStateChange: (dragging: boolean) => void;
 }) {
   const [stoneMap, setStoneMap] = useState<Texture | null>(null);
   useEffect(() => {
-    const generated = createStoneTexture(textureType, textureSeed);
-    setStoneMap(generated);
-    return () => generated?.dispose();
-  }, [textureType, textureSeed]);
+    let active = true;
+    setStoneMap(null);
+    if (!photoUrl) return () => { active = false; };
 
-  const stoneRoughness = textureType === "marmore" ? 0.25 : textureType === "quartzo" ? 0.28 : textureType === "liso" ? 0.3 : 0.42;
+    const loader = new TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    const loadedTexture = loader.load(
+      photoUrl,
+      (texture) => {
+        if (!active) {
+          texture.dispose();
+          return;
+        }
+        texture.colorSpace = SRGBColorSpace;
+        texture.wrapS = RepeatWrapping;
+        texture.wrapT = RepeatWrapping;
+        texture.anisotropy = 8;
+        texture.needsUpdate = true;
+        setStoneMap(texture);
+      },
+      undefined,
+      () => {
+        if (active) setStoneMap(null);
+      },
+    );
+
+    return () => {
+      active = false;
+      loadedTexture.dispose();
+    };
+  }, [photoUrl]);
+
+  const stoneRoughness = stoneType === "marmore" ? 0.22 : stoneType === "quartzo" ? 0.26 : 0.34;
   const isL = model.shape === "L";
   const isU = model.shape === "U";
   const width = params.length / 100;
@@ -524,7 +551,7 @@ function CounterModel({
   const faucetCount = Math.min(3, Math.max(0, Math.floor(params.faucetHoles)));
   const basinHeight = 0.11;
   const basinWall = 0.012;
-  const basinColor = params.sink === "esculpida" ? color : "#aeb8c2";
+  const basinColor = params.sink === "esculpida" ? "#ffffff" : "#aeb8c2";
   const sinkX = accessories.sink.x;
   const sinkZ = accessories.sink.z;
   const cooktopRadius = Math.min(accessories.cooktop.width, accessories.cooktop.depth) * 0.13;
@@ -533,7 +560,7 @@ function CounterModel({
     <group position={[0, 0, -extension / 2]}>
       <mesh position={[0, thickness / 2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
-        <meshStandardMaterial color={color} map={stoneMap} roughness={stoneRoughness} metalness={0.02} />
+        <meshStandardMaterial color="#ffffff" map={stoneMap} roughness={stoneRoughness} metalness={0.02} />
       </mesh>
 
       {/* Etiquetas compactas diretamente sobre as peças de pedra. */}
@@ -561,7 +588,7 @@ function CounterModel({
           <StonePiece
             position={[rearCenterX, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.015]}
             size={[rearWidth, backsplashHeight, 0.03]}
-            color={color}
+            color="#ffffff"
             map={stoneMap}
             roughness={stoneRoughness}
           />
@@ -574,7 +601,7 @@ function CounterModel({
               <StonePiece
                 position={[-width / 2 + returnArmWidth, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
                 size={[0.03, backsplashHeight, extension]}
-                color={color}
+                color="#ffffff"
             map={stoneMap}
             roughness={stoneRoughness}
               />
@@ -582,7 +609,7 @@ function CounterModel({
                 <StonePiece
                   position={[width / 2 - returnArmWidth, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
                   size={[0.03, backsplashHeight, extension]}
-                  color={color}
+                  color="#ffffff"
             map={stoneMap}
             roughness={stoneRoughness}
                 />
@@ -612,7 +639,7 @@ function CounterModel({
           <StonePiece
             position={[mainFrontCenterX, -thickness / 2 - skirtHeight / 2, depth / 2 - 0.015]}
             size={[mainFrontWidth, skirtHeight, 0.03]}
-            color={color}
+            color="#ffffff"
             map={stoneMap}
             roughness={stoneRoughness}
           />
@@ -625,7 +652,7 @@ function CounterModel({
               <StonePiece
                 position={[-width / 2 + returnArmWidth / 2, -thickness / 2 - skirtHeight / 2, depth / 2 + extension - 0.015]}
                 size={[returnArmWidth, skirtHeight, 0.03]}
-                color={color}
+                color="#ffffff"
             map={stoneMap}
             roughness={stoneRoughness}
               />
@@ -633,7 +660,7 @@ function CounterModel({
                 <StonePiece
                   position={[width / 2 - returnArmWidth / 2, -thickness / 2 - skirtHeight / 2, depth / 2 + extension - 0.015]}
                   size={[returnArmWidth, skirtHeight, 0.03]}
-                  color={color}
+                  color="#ffffff"
             map={stoneMap}
             roughness={stoneRoughness}
                 />
@@ -835,7 +862,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   const [category, setCategory] = useState<string>(QUOTE_CATEGORIES[0].id);
   const [model, setModel] = useState<QuoteModel>(QUOTE_MODELS[0]);
   const [params, setParams] = useState<QuoteParams>(model.defaults);
-  const [materialId, setMaterialId] = useState(materials[0]?.id ?? "");
+  const [materialId, setMaterialId] = useState(materials.find((material) => material.photo_url)?.id ?? materials[0]?.id ?? "");
   const [extras, setExtras] = useState<Extra[]>([]);
   const [search, setSearch] = useState("");
   const [client, setClient] = useState("");
@@ -853,7 +880,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   }, []);
 
   useEffect(() => {
-    if (!materialId && materials[0]) setMaterialId(materials[0].id);
+    if (!materialId && materials[0]) setMaterialId((materials.find((material) => material.photo_url)?.id ?? materials[0].id));
   }, [materialId, materials]);
 
   const selectedMaterial = materials.find((material) => material.id === materialId);
@@ -968,7 +995,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
             <Button type="button" size="sm" variant={cameraPreset === "isometrica" ? "default" : "outline"} onClick={() => setCameraPreset("isometrica")}>Isométrica</Button>
           </div>
         </div>
-        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} textureType={normalizeStoneTexture(selectedMaterial?.texture)} textureSeed={selectedMaterial?.id ?? "stone-preview"} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color="#ffffff" photoUrl={selectedMaterial?.photo_url ?? null} stoneType={normalizeStoneType(selectedMaterial?.stone_type)} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
           <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Medidas das peças</div>
           <div className="text-xs text-muted-foreground">As medidas ficam discretas sobre cada peça de pedra. Arraste uma etiqueta para reposicioná-la; passe o mouse sobre ela e use − / + para ajustar o tamanho do texto. As medidas dos acessórios não são exibidas.</div>
@@ -1040,14 +1067,24 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
             <Label>Material</Label>
             <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={materialId} onChange={(event) => setMaterialId(event.target.value)} disabled={!materials.length}>
               <option value="" disabled>{materials.length ? "Selecione uma pedra" : "Nenhum material cadastrado"}</option>
-              {materials.map((material) => <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>)}
+              {STONE_TYPE_OPTIONS.map((type) => (
+                <optgroup key={type.value} label={type.label}>
+                  {materials.filter((material) => normalizeStoneType(material.stone_type) === type.value).map((material) => (
+                    <option key={material.id} value={material.id}>{material.name} — R$ {Number(material.price_per_m2 ?? 0).toFixed(2)}/m²</option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
             {selectedMaterial && (
               <div className="flex items-center gap-3 rounded-md border p-2">
-                <div className="size-10 shrink-0 rounded border border-black/10" style={{ backgroundColor: selectedMaterial.color || "#8a8580" }} />
+                {selectedMaterial.photo_url ? (
+                  <img src={selectedMaterial.photo_url} alt={selectedMaterial.name} className="h-14 w-20 shrink-0 rounded border object-cover" loading="lazy" />
+                ) : (
+                  <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded border border-dashed text-[10px] text-muted-foreground">Sem foto</div>
+                )}
                 <div className="min-w-0">
-                  <p className="text-xs font-medium">{stoneTextureLabel(selectedMaterial.texture)}</p>
-                  <p className="text-xs text-muted-foreground">Cor base {selectedMaterial.color || "#8a8580"} · aplicada à prévia 3D</p>
+                  <p className="text-xs font-medium">{stoneTypeLabel(selectedMaterial.stone_type)} · {selectedMaterial.name}</p>
+                  <p className="text-xs text-muted-foreground">{selectedMaterial.photo_url ? "Foto aplicada à superfície 3D" : "Cadastre uma foto para visualizar a pedra real no 3D"}</p>
                 </div>
               </div>
             )}
