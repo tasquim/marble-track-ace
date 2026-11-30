@@ -21,6 +21,7 @@ export function stonePhotoCredit(source?: string | null): string {
   if (!source) return "Foto cadastrada pela marmoraria";
   if (source.includes("ingamarmarmores.com.br")) return "Imagem de referência · Ingamar Mármores";
   if (source.includes("dprrevestimentos.com.br")) return "Imagem de referência · DPR Revestimentos / fornecedores";
+  if (source.includes("marmorariasaojose.com.br")) return "Imagem de referência · Marmoraria São José";
   if (/^https?:\/\//i.test(source)) return "Imagem de referência externa";
   return source;
 }
