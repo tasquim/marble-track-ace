@@ -46,6 +46,7 @@ Este é o roteiro de produto acordado para o configurador da marmoraria. As cinc
 - [x] Criar abertura geométrica inicial para cuba de embutir/esculpida.
 - [x] Adicionar cuba retangular/oval e cuba de apoio configuráveis.
 - [x] Adicionar cooktop a gás/indução, abertura e posicionamento configuráveis.
+- [x] Permitir arrastar cuba e cooktop diretamente no preview 3D, mantendo os campos X/Z sincronizados e desativando a órbita da câmera enquanto o acessório está sendo movido.
 - [x] Detectar sobreposição entre cuba e cooktop e impedir salvar uma configuração inválida.
 - [x] Validar o encaixe de cuba/cooktop pelo contorno real do tampo — incluindo retornos L/U, vão central do U e cantos — com margem de segurança no preview.
 - [ ] Aperfeiçoar geometria e posicionamento para todos os formatos e retornos, inclusive modelos em L/U e cantos.
