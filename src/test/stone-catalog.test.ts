@@ -22,6 +22,7 @@ describe("stone catalog", () => {
   it("identifies photo references and shop-uploaded photos", () => {
     expect(stonePhotoCredit("https://ingamarmarmores.com.br/pedras/")).toContain("Ingamar");
     expect(stonePhotoCredit("https://www.dprrevestimentos.com.br/materiais/quartzo")).toContain("DPR");
+    expect(stonePhotoCredit("https://www.marmorariasaojose.com.br/preferidos")).toContain("São José");
     expect(stonePhotoCredit("Foto enviada pela marmoraria")).toBe("Foto enviada pela marmoraria");
   });
 });
