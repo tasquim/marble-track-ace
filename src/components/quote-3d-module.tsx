@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { DoubleSide, Path, Plane, Shape, Vector3 } from "three";
 import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
@@ -14,6 +14,27 @@ import { getAccessoryLayout, getCountertopOutline } from "@/lib/quote-geometry";
 
 type MaterialChoice = { id: string; name: string; price_per_m2?: number; color?: string; texture?: string };
 type Extra = { code: string; name: string; unit: string; price: number };
+type CameraPreset = "frontal" | "superior" | "isometrica";
+
+function CameraPresetController({ preset, distance }: { preset: CameraPreset; distance: number }) {
+  const { camera } = useThree();
+
+  useEffect(() => {
+    camera.up.set(0, 1, 0);
+    if (preset === "frontal") {
+      camera.position.set(0, distance * 0.55, distance * 1.9);
+    } else if (preset === "superior") {
+      camera.up.set(0, 0, -1);
+      camera.position.set(0, distance * 2.1, 0.001);
+    } else {
+      camera.position.set(distance * 1.35, distance * 1.1, distance * 1.65);
+    }
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, distance, preset]);
+
+  return null;
+}
 
 function StonePiece({ position, size, color, metalness = 0 }: { position: [number, number, number]; size: [number, number, number]; color: string; metalness?: number }) {
   return (
@@ -618,6 +639,7 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
   const [saving, setSaving] = useState(false);
   const [editingProject, setEditingProject] = useState(false);
   const [isDraggingAccessory, setIsDraggingAccessory] = useState(false);
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("isometrica");
 
   useEffect(() => {
     void supabase.from("quote_extras").select("code,name,unit,price").then(({ data, error }) => {
@@ -734,7 +756,15 @@ export function Quote3DModule({ materials }: { materials: MaterialChoice[] }) {
         </button>)}</div>
       </section>
       <section className="overflow-hidden rounded-xl border bg-transparent">
-        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b p-2">
+          <span className="text-xs font-medium text-muted-foreground">Vistas do projeto</span>
+          <div className="flex flex-wrap gap-1">
+            <Button type="button" size="sm" variant={cameraPreset === "frontal" ? "default" : "outline"} onClick={() => setCameraPreset("frontal")}>Frontal</Button>
+            <Button type="button" size="sm" variant={cameraPreset === "superior" ? "default" : "outline"} onClick={() => setCameraPreset("superior")}>Superior</Button>
+            <Button type="button" size="sm" variant={cameraPreset === "isometrica" ? "default" : "outline"} onClick={() => setCameraPreset("isometrica")}>Isométrica</Button>
+          </div>
+        </div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} color={selectedMaterial?.color ?? "#777777"} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
           <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Mova e redimensione a cuba e o cooktop no 3D</div>
           <div className="text-xs text-muted-foreground">Arraste o acessório para mudar sua posição. Puxe uma das quatro alças azuis nos cantos para ajustar largura e profundidade. Os campos X/Z e as medidas acompanham o movimento; a câmera fica bloqueada durante o ajuste.</div>
