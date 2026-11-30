@@ -52,7 +52,7 @@ export const QUOTE_MODELS: QuoteModel[] = [
   { id: "lavatorio-esculpido", category: "lavatorios", name: "Lavatório com cuba esculpida", shape: "reta", defaults: { ...base, length: 100, depth: 50, sink: "esculpida", skirt: 15, miter45: true } },
   { id: "lavatorio-suspenso", category: "lavatorios", name: "Lavatório suspenso com saia", shape: "reta", defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", skirt: 20, miter45: true } },
   { id: "canto-reto", category: "lavatorios-canto", name: "Lavatório de canto reto", shape: "canto-reto", defaults: { ...base, length: 60, depth: 60, sink: "apoio", sinkOffsetX: -12, sinkOffsetZ: -12, backsplash: 10, skirt: 4 } },
-  { id: "canto-redondo", category: "lavatorios-canto", name: "Lavatório de canto arredondado", shape: "canto-redondo", defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 } },
+  { id: "canto-redondo", category: "lavatorios-canto", name: "Lavatório de canto arredondado", shape: "canto-redondo", defaults: { ...base, length: 60, depth: 60, sink: "apoio", sinkOffsetX: -12, sinkOffsetZ: -12, backsplash: 10, skirt: 4 } },
 ];
 
 export type ExtraPrice = { code: string; name: string; unit: string; price: number };
