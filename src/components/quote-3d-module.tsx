@@ -637,12 +637,13 @@ function CounterModel({
         renderOrder={2}
         receiveShadow
       >
-        <meshStandardMaterial
+        {/* A chapa é uma imagem de referência: material sem iluminação evita
+            que a luz direta da cena lave os veios e deixe o tampo branco. */}
+        <meshBasicMaterial
           color="#ffffff"
           map={stoneMap}
-          roughness={stoneRoughness}
-          metalness={0.02}
           side={DoubleSide}
+          toneMapped={false}
           polygonOffset
           polygonOffsetFactor={-2}
           polygonOffsetUnits={-2}
