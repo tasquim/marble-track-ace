@@ -448,12 +448,16 @@ function CounterModel({
     let active = true;
     let loadedTexture: Texture | null = null;
     setStoneMap(null);
-    if (!photoUrl) return () => { active = false; };
+    if (!photoUrl) {
+      onTextureStatusChange("idle");
+      return () => { active = false; };
+    }
+    onTextureStatusChange("loading");
 
     // WebGL cannot reliably use images hosted on arbitrary third-party domains:
     // TextureLoader needs CORS permission even when a normal <img> can display them.
-    // Fetch the source on the server and pass a same-origin-safe data URL to Three.js.
-    void getStoneTextureDataUrl({ data: { photoUrl } })
+    // Fetch the source on the server, using its catalogue page as Referer.
+    void getStoneTextureDataUrl({ data: { photoUrl, photoSource } })
       .then(({ dataUrl }) => {
         if (!active) return;
         const loader = new TextureLoader();
