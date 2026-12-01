@@ -25,19 +25,24 @@ function validateImageUrl(value: string, supabaseHost: string | null): URL {
   return url;
 }
 
-async function fetchStoneImage(sourceUrl: URL, supabaseHost: string | null) {
+async function fetchStoneImage(sourceUrl: URL, supabaseHost: string | null, refererUrl: URL | null) {
   let currentUrl = sourceUrl;
 
   // Validate every redirect destination as well, rather than allowing an
   // approved image host to redirect the server to an arbitrary address.
   for (let redirectCount = 0; redirectCount <= 3; redirectCount += 1) {
+    const headers = new Headers({
+      Accept: "image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
+    });
+    // Some suppliers block image hotlinking unless the request includes the
+    // catalogue page that originally displays the photo.
+    if (refererUrl) headers.set("Referer", refererUrl.toString());
+
     const response = await fetch(currentUrl, {
       redirect: "manual",
       signal: AbortSignal.timeout(12_000),
-      headers: {
-        Accept: "image/avif,image/webp,image/png,image/jpeg",
-        "User-Agent": "MarbleTrackStoneTexture/1.0",
-      },
+      headers,
     });
 
     if (response.status >= 300 && response.status < 400) {
@@ -74,7 +79,7 @@ async function fetchStoneImage(sourceUrl: URL, supabaseHost: string | null) {
 // This runs on the server because WebGL texture loading is subject to CORS.
 export const getStoneTextureDataUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { photoUrl: string }) => {
+  .inputValidator((input: { photoUrl: string; photoSource?: string | null }) => {
     if (
       typeof input?.photoUrl !== "string" ||
       input.photoUrl.length > 2048 ||
@@ -82,7 +87,8 @@ export const getStoneTextureDataUrl = createServerFn({ method: "POST" })
     ) {
       throw new Error("Endereço de foto inválido.");
     }
-    return { photoUrl: input.photoUrl.trim() };
+    const photoSource = typeof input.photoSource === "string" ? input.photoSource.trim() : "";
+    return { photoUrl: input.photoUrl.trim(), photoSource: photoSource.slice(0, 2048) };
   })
   .handler(async ({ data, context }) => {
     const { data: isManager, error: roleError } = await context.supabase.rpc("has_role", {
@@ -93,11 +99,22 @@ export const getStoneTextureDataUrl = createServerFn({ method: "POST" })
 
     const supabaseHost = getSupabaseHost();
     const sourceUrl = validateImageUrl(data.photoUrl, supabaseHost);
+    // photo_source is only ever used as a Referer header, never fetched. Keep
+    // it restricted to known catalogue providers to avoid reflecting arbitrary values.
+    let refererUrl: URL | null = null;
+    if (data.photoSource) {
+      try {
+        const parsedReferer = validateImageUrl(data.photoSource, supabaseHost);
+        refererUrl = new URL(parsedReferer.origin + parsedReferer.pathname + parsedReferer.search);
+      } catch {
+        refererUrl = null;
+      }
+    }
     const cached = textureCache.get(sourceUrl.toString());
     if (cached && cached.expiresAt > Date.now()) return { dataUrl: cached.dataUrl };
     if (cached) textureCache.delete(sourceUrl.toString());
 
-    const result = await fetchStoneImage(sourceUrl, supabaseHost);
+    const result = await fetchStoneImage(sourceUrl, supabaseHost, refererUrl);
     if (textureCache.size >= CACHE_MAX_ENTRIES) {
       const oldestKey = textureCache.keys().next().value;
       if (oldestKey) textureCache.delete(oldestKey);
