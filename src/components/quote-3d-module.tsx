@@ -426,7 +426,9 @@ function CounterModel({
   model,
   params,
   photoUrl,
+  photoSource,
   stoneType,
+  onTextureStatusChange,
   onAccessoryPositionChange,
   onAccessorySizeChange,
   onAccessoryDragStateChange,
@@ -434,7 +436,9 @@ function CounterModel({
   model: QuoteModel;
   params: QuoteParams;
   photoUrl: string | null;
+  photoSource: string | null;
   stoneType: StoneType;
+  onTextureStatusChange: (status: "idle" | "loading" | "loaded" | "error", message?: string) => void;
   onAccessoryPositionChange: (kind: AccessoryKind, x: number, z: number) => void;
   onAccessorySizeChange: (kind: AccessoryKind, width: number, depth: number) => void;
   onAccessoryDragStateChange: (dragging: boolean) => void;
@@ -466,27 +470,31 @@ function CounterModel({
             texture.anisotropy = 8;
             texture.needsUpdate = true;
             setStoneMap(texture);
+            onTextureStatusChange("loaded");
           },
           undefined,
           () => {
             if (active) {
               setStoneMap(null);
-              toast.error("Não foi possível aplicar a foto desta pedra no modelo 3D.");
+              onTextureStatusChange("error", "O navegador não conseguiu decodificar a imagem retornada.");
+              toast.error("A imagem da pedra chegou ao navegador, mas não pôde ser decodificada.");
             }
           },
         );
       })
       .catch((error: unknown) => {
         if (!active) return;
+        const message = error instanceof Error ? error.message : String(error);
         console.error("Falha ao preparar textura da pedra:", error);
-        toast.error("Não foi possível carregar a foto da pedra para o modelo 3D.");
+        onTextureStatusChange("error", message);
+        toast.error(`Falha na textura 3D: ${message}`);
       });
 
     return () => {
       active = false;
       loadedTexture?.dispose();
     };
-  }, [photoUrl]);
+  }, [photoUrl, photoSource, onTextureStatusChange]);
 
   const stoneRoughness = stoneType === "marmore" ? 0.22 : stoneType === "quartzo" ? 0.26 : 0.34;
   const isL = model.shape === "L";
@@ -888,6 +896,8 @@ export function Quote3DModule() {
   const [editingProject, setEditingProject] = useState(false);
   const [isDraggingAccessory, setIsDraggingAccessory] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("isometrica");
+  const [textureStatus, setTextureStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
+  const [textureError, setTextureError] = useState("");
 
   useEffect(() => {
     void supabase.from("quote_extras").select("code,name,unit,price").then(({ data, error }) => {
@@ -921,6 +931,13 @@ export function Quote3DModule() {
   }, [materialId, materials]);
 
   const selectedMaterial = materials.find((material) => material.id === materialId);
+  const handleTextureStatusChange = useCallback((
+    status: "idle" | "loading" | "loaded" | "error",
+    message = "",
+  ) => {
+    setTextureStatus(status);
+    setTextureError(message);
+  }, []);
   const pricing = priceQuote(model, params, Number(selectedMaterial?.price_per_m2 ?? 0), extras);
   const accessoryLayout = getAccessoryLayout({
     shape: model.shape,
@@ -1032,7 +1049,7 @@ export function Quote3DModule() {
             <Button type="button" size="sm" variant={cameraPreset === "isometrica" ? "default" : "outline"} onClick={() => setCameraPreset("isometrica")}>Isométrica</Button>
           </div>
         </div>
-        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} photoUrl={selectedMaterial?.photo_url ?? null} stoneType={normalizeStoneType(selectedMaterial?.stone_type)} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
+        <div className="h-[360px] min-h-[300px]"><Canvas gl={{ alpha: true, preserveDrawingBuffer: true }} camera={{ position: [2.8, 2.3, 3.5], fov: 40 }}><CameraPresetController preset={cameraPreset} distance={Math.max(params.length, params.returnLength, params.depth) / 100 * 1.15}/><ambientLight intensity={0.8}/><directionalLight position={[4, 6, 4]} intensity={1.4}/><CounterModel model={model} params={params} photoUrl={selectedMaterial?.photo_url ?? null} photoSource={selectedMaterial?.photo_source ?? null} stoneType={normalizeStoneType(selectedMaterial?.stone_type)} onTextureStatusChange={handleTextureStatusChange} onAccessoryPositionChange={updateAccessoryPosition} onAccessorySizeChange={updateAccessoryDimensions} onAccessoryDragStateChange={setIsDraggingAccessory}/><OrbitControls makeDefault enabled={!isDraggingAccessory}/></Canvas></div>
         <div className="border-t p-3">
           <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><Move className="size-4" /> Medidas das peças</div>
           <div className="text-xs text-muted-foreground">As medidas ficam discretas sobre cada peça de pedra. Arraste uma etiqueta para reposicioná-la; passe o mouse sobre ela e use − / + para ajustar o tamanho do texto. As medidas dos acessórios não são exibidas.</div>
@@ -1164,7 +1181,10 @@ export function Quote3DModule() {
                 )}
                 <div className="min-w-0">
                   <p className="text-xs font-medium">{stoneTypeLabel(selectedMaterial.stone_type)} · {selectedMaterial.name}</p>
-                  <p className="text-xs text-muted-foreground">{selectedMaterial.photo_url ? "Foto aplicada à superfície 3D" : "Cadastre uma foto para visualizar a pedra real no 3D"}</p>
+                  <p className="text-xs text-muted-foreground">{selectedMaterial.photo_url ? "Foto cadastrada para esta pedra" : "Cadastre uma foto para visualizar a pedra real no 3D"}</p>
+                  {textureStatus === "loading" && <p className="text-xs text-sky-700">Carregando textura para o modelo 3D…</p>}
+                  {textureStatus === "loaded" && <p className="text-xs text-emerald-700">Textura aplicada ao modelo 3D.</p>}
+                  {textureStatus === "error" && <p className="break-words text-xs text-destructive">Falha ao aplicar textura: {textureError}</p>}
                   {selectedMaterial.photo_source?.startsWith("http") && (
                     <a href={selectedMaterial.photo_source} target="_blank" rel="noreferrer" className="text-xs text-primary underline underline-offset-2">Fonte da foto</a>
                   )}
