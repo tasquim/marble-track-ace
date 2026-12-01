@@ -27,6 +27,7 @@ import { WORK_ORDER_BUCKET } from "@/components/work-order-photo";
 import { FinancialEditor } from "@/components/financial-editor";
 import { WorkshopBoard } from "@/components/workshop-board";
 import { MaterialsEditor } from "@/components/materials-editor";
+import { QuoteEditor } from "@/components/quote-editor";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -563,6 +564,7 @@ function ManagementPage() {
               <TabsTrigger value="servicos" className="h-10 gap-2"><Users className="size-4" />Serviços</TabsTrigger>
               <TabsTrigger value="financeiro" className="h-10 gap-2"><Wallet className="size-4" />Financeiro</TabsTrigger>
               <TabsTrigger value="materiais" className="h-10 gap-2"><Layers className="size-4" />Materiais</TabsTrigger>
+              <TabsTrigger value="orcamentos" className="h-10 gap-2"><ClipboardList className="size-4" />Orçamentos</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="oficina">
@@ -768,6 +770,12 @@ function ManagementPage() {
           </TabsContent>
           <TabsContent value="financeiro" forceMount className="data-[state=inactive]:hidden">
             <FinancialEditor jobs={jobs} />
+          </TabsContent>
+          <TabsContent value="orcamentos" forceMount className="data-[state=inactive]:hidden">
+            <QuoteEditor materials={materials} onCreateService={(draft) => {
+              openNew();
+              setForm((current) => ({ ...current, ...draft }));
+            }} />
           </TabsContent>
           <TabsContent value="materiais" forceMount className="data-[state=inactive]:hidden">
             <MaterialsEditor materials={materials} onSaved={loadMaterials} inline />

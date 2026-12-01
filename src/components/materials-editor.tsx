@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { Material } from "@/lib/production";
+import { QuotePriceSettings } from "@/components/quote-price-settings";
 
 export function MaterialsEditor({ materials, onSaved, inline = false }: { materials: Material[]; onSaved: () => Promise<void>; inline?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -40,6 +41,7 @@ export function MaterialsEditor({ materials, onSaved, inline = false }: { materi
   if (inline) return <section className="max-w-2xl space-y-5 py-4">
     <h2 className="font-display text-xl font-extrabold">Catálogo de materiais</h2>
     {editor}
+    <QuotePriceSettings materials={materials} onSaved={onSaved} />
   </section>;
   return <>
     <Button type="button" variant="outline" onClick={() => setOpen(true)}><Pencil /> Materiais</Button>

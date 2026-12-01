@@ -1,95 +1,783 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Box, ArrowLeft, Plus, Save, Download, MessageCircle, FileCheck, Pencil, Search, RefreshCw } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Box,
+  ArrowLeft,
+  Plus,
+  Save,
+  Download,
+  MessageCircle,
+  FileCheck,
+  Pencil,
+  Search,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import type { Material } from "@/lib/production";
-import { priceQuote, QUOTE_CATEGORIES, QUOTE_MODELS, type QuoteModel, type QuoteParams, type ExtraPrice } from "@/lib/quote-pricing";
+import {
+  priceQuote,
+  QUOTE_CATEGORIES,
+  QUOTE_MODELS,
+  type QuoteModel,
+  type QuoteParams,
+  type ExtraPrice,
+} from "@/lib/quote-pricing";
 import previews from "@/assets/quote-previews.json";
-const Scene=lazy(()=>import("@/components/quote-scene"));
-type Quote=Database["public"]["Tables"]["quotes"]["Row"];
-type PriceResult=ReturnType<typeof priceQuote>;
-const money=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const statuses=["rascunho","enviado","aprovado","recusado"] as const;
-const statusNames={rascunho:"Rascunho",enviado:"Enviado",aprovado:"Aprovado",recusado:"Recusado"};
-const previewUrls:Record<string,string>=previews;
+const Scene = lazy(() => import("@/components/quote-scene"));
+type Quote = Database["public"]["Tables"]["quotes"]["Row"];
+type PriceResult = ReturnType<typeof priceQuote>;
+const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const statuses = ["rascunho", "enviado", "aprovado", "recusado"] as const;
+const statusNames = {
+  rascunho: "Rascunho",
+  enviado: "Enviado",
+  aprovado: "Aprovado",
+  recusado: "Recusado",
+};
+const previewUrls: Record<string, string> = previews;
 
-function Measure({name,label,value,onChange,min,max}:{name:string;label:string;value:number;onChange:(n:number)=>void;min:number;max:number}) {
-  const [draft,setDraft]=useState(String(value));useEffect(()=>setDraft(String(value)),[value]);
-  return <div className="space-y-1.5"><Label htmlFor={`quote-${name}`} className="text-xs">{label}</Label><div className="relative"><Input id={`quote-${name}`} type="number" min={min} max={max} step="0.1" className="pr-10" value={draft} onChange={e=>setDraft(e.target.value)} onBlur={()=>{const n=Number(draft);const v=Number.isFinite(n)&&draft!==""?Math.max(min,Math.min(max,n)):value;setDraft(String(v));onChange(v);}}/><span className="pointer-events-none absolute right-3 top-2.5 text-xs text-muted-foreground">cm</span></div></div>;
-}
-export type QuoteServiceDraft={client_name:string;phone:string;material_id:string;description:string;total_amount:string;notes:string};
-export function QuoteEditor({materials,onCreateService}:{materials:Material[];onCreateService:(d:QuoteServiceDraft)=>void}) {
-  const [view,setView]=useState<"list"|"gallery"|"editor">("list"),[category,setCategory]=useState("bancadas");
-  const [quotes,setQuotes]=useState<Quote[]>([]),[extras,setExtras]=useState<ExtraPrice[]>([]),[loading,setLoading]=useState(true),[query,setQuery]=useState("");
-  const [model,setModel]=useState<QuoteModel|null>(null),[params,setParams]=useState<QuoteParams|null>(null);
-  const [id,setId]=useState<string|null>(null),[client,setClient]=useState(""),[phone,setPhone]=useState(""),[notes,setNotes]=useState(""),[materialId,setMaterialId]=useState("");
-  const [status,setStatus]=useState("rascunho"),[saving,setSaving]=useState(false),[snapshot,setSnapshot]=useState<PriceResult|null>(null);
-  const canvas=useRef<HTMLCanvasElement|null>(null),dirty=useRef(false);
-  const capture=(c:HTMLCanvasElement)=>{canvas.current=c;};
-  async function load(){setLoading(true);const [q,e]=await Promise.all([supabase.from("quotes").select("*").order("updated_at",{ascending:false}),supabase.from("quote_extras").select("*").order("name")]);setLoading(false);if(q.error||e.error){toast.error("Não foi possível carregar os orçamentos.");return;}setQuotes(q.data??[]);setExtras(e.data??[]);}
-  useEffect(()=>{void load();},[]);
-  function choose(m:QuoteModel){setModel(m);setParams({...m.defaults});setId(null);setClient("");setPhone("");setNotes("");setMaterialId(materials[0]?.id??"");setStatus("rascunho");setSnapshot(null);dirty.current=false;canvas.current=null;setView("editor");}
-  function change<K extends keyof QuoteParams>(key:K,value:QuoteParams[K]){setParams(p=>p?{...p,[key]:value}:p);setSnapshot(null);dirty.current=true;}
-  function leave(next:"list"|"gallery"){if(dirty.current&&!window.confirm("Descartar as alterações não salvas deste orçamento?"))return;setView(next);dirty.current=false;}
-  function open(q:Quote){const m=QUOTE_MODELS.find(v=>v.id===q.model_id);if(!m){toast.error("Modelo indisponível.");return;}
-    const raw=q.params;if(!raw||typeof raw!=="object"||Array.isArray(raw)){toast.error("Medidas indisponíveis.");return;}
-    const parsed={...m.defaults};for(const k of Object.keys(parsed) as (keyof QuoteParams)[]){const v=raw[k];if(typeof v===typeof parsed[k])Object.assign(parsed,{[k]:v});}
-    setModel(m);setParams(parsed);setId(q.id);setClient(q.client_name);setPhone(q.phone??"");setMaterialId(q.material_id??"");setNotes(q.notes??"");setStatus(q.status);dirty.current=false;canvas.current=null;
-    const lines=Array.isArray(q.breakdown)?q.breakdown.filter((x):x is {[key:string]:Json|undefined}=>x!==null&&typeof x==="object"&&!Array.isArray(x)).map(x=>({label:String(x['label']??""),qty:Number(x['qty']??0),unit:String(x['unit']??""),unitPrice:Number(x['unitPrice']??0),total:Number(x['total']??0)})):[];
-    setSnapshot({area:q.area_m2,total:q.total,lines});setView("editor");
-  }
-  const material=materials.find(m=>m.id===materialId);
-  const result=snapshot??(model&&params?priceQuote(model,params,material?.price_per_m2??0,extras):{area:0,lines:[],total:0});
-  const unpriced=!material||result.lines.some(l=>l.unitPrice<=0);
-  const description=model&&params?`${model.name} — ${material?.name??"Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.shape==="L"?` · retorno ${params.returnLength} cm`:""}\n${result.lines.map(l=>`${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}`:"";
-  async function save(){if(!model||!params||!client.trim()||!material){toast.error("Preencha o cliente e selecione o material.");return false;}
-    if(unpriced&&status!=="rascunho"){toast.error("Cadastre os preços do material e dos extras antes de enviar ou aprovar.");return false;}
-    setSaving(true);const {data:auth}=await supabase.auth.getUser();if(!auth.user){setSaving(false);toast.error("Entre novamente para salvar.");return false;}
-    const payload={client_name:client.trim(),phone:phone.trim()||null,model_id:model.id,params:JSON.parse(JSON.stringify(params)) as Json,material_id:material.id,area_m2:result.area,total:result.total,breakdown:JSON.parse(JSON.stringify(result.lines)) as Json,status,notes:notes.trim()||null};
-    const saved=id?await supabase.from("quotes").update(payload).eq("id",id).select("*").single():await supabase.from("quotes").insert({...payload,created_by:auth.user.id}).select("*").single();setSaving(false);
-    if(saved.error||!saved.data){toast.error("Não foi possível salvar o orçamento.");return false;}setId(saved.data.id);setSnapshot(result);dirty.current=false;await load();toast.success("Orçamento salvo.");return true;
-  }
-  async function blob(){const c=canvas.current;if(!c)throw new Error("Aguarde o projeto carregar.");return new Promise<Blob>((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("Não foi possível criar a imagem.")),"image/png"));}
-  async function download(){try{const b=await blob();const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download=`projeto-${client.trim()||"marmoraria-forte"}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){toast.error(e instanceof Error?e.message:"Não foi possível baixar.");}}
-  async function share(){if(unpriced){toast.error("Cadastre os preços na aba Materiais antes de enviar.");return;}if(!client.trim()){toast.error("Preencha o cliente antes de enviar.");return;}
-    const text=`*MARMORARIA FORTE — ORÇAMENTO*\nCliente: ${client.trim()}\n\n${description}\n\n${result.lines.map(l=>`${l.label}: ${money(l.total)}`).join("\n")}\n\n*Total: ${money(result.total)}*${notes.trim()?`\n${notes.trim()}`:""}`;
-    try{const file=new File([await blob()],"projeto-marmoraria-forte.png",{type:"image/png"});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text,title:"Orçamento Marmoraria Forte"});return;}
-      await download();toast.info("Imagem baixada. Anexe-a à mensagem no WhatsApp.");const digits=phone.replace(/\D/g,"");const dest=digits.length===10||digits.length===11?`55${digits}`:digits;window.open(`https://wa.me/${dest}?text=${encodeURIComponent(text)}`,"_blank","noopener,noreferrer");
-    }catch(e){if(e instanceof Error&&e.name!=="AbortError")toast.error("Não foi possível compartilhar a imagem. Use Baixar imagem.");}
-  }
-  if(view==="list")return <section className="space-y-5 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Orçamentos</h2><p className="mt-1 text-sm text-muted-foreground">{quotes.length} {quotes.length===1?"projeto salvo":"projetos salvos"}</p></div><Button onClick={()=>{void load();setView("gallery");}}><Plus/>Novo orçamento</Button></div>
-    <div className="relative max-w-md"><Search className="absolute left-3 top-3 size-4 text-muted-foreground"/><Input aria-label="Buscar orçamentos" className="pl-9" placeholder="Buscar cliente ou modelo" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-    {loading?<p className="py-12 text-center text-muted-foreground">Carregando orçamentos...</p>:quotes.length===0?<div className="flex flex-col items-center gap-4 border-y border-border py-16"><Box className="size-10 text-muted-foreground"/><h3 className="font-display text-lg font-semibold">Nenhum orçamento salvo</h3><Button variant="outline" onClick={()=>setView("gallery")}><Plus/>Escolher um modelo</Button></div>:<div className="divide-y divide-border border-y border-border">{quotes.filter(q=>`${q.client_name} ${QUOTE_MODELS.find(m=>m.id===q.model_id)?.name??""}`.toLowerCase().includes(query.toLowerCase())).map(q=><div key={q.id} className="flex flex-wrap items-center gap-3 py-4"><div className="min-w-0 flex-1"><h3 className="break-words font-semibold">{q.client_name}</h3><p className="text-sm text-muted-foreground">{QUOTE_MODELS.find(m=>m.id===q.model_id)?.name} · {statusNames[q.status as keyof typeof statusNames]??q.status}</p></div><strong className="tabular-nums">{money(q.total)}</strong><Button variant="outline" size="icon" title="Abrir orçamento" aria-label={`Abrir orçamento de ${q.client_name}`} onClick={()=>open(q)}><Pencil/></Button></div>)}</div>}
-  </section>;
-  if(view==="gallery")return <section className="space-y-5 py-4"><div className="flex items-center gap-3"><Button variant="ghost" size="icon" title="Voltar aos orçamentos" aria-label="Voltar aos orçamentos" onClick={()=>setView("list")}><ArrowLeft/></Button><h2 className="font-display text-2xl font-bold">Projetos prontos</h2></div>
-    <div className="overflow-x-auto"><Tabs value={category} onValueChange={setCategory}><TabsList className="h-auto w-max gap-1">{QUOTE_CATEGORIES.map(c=><TabsTrigger key={c.id} value={c.id} className="py-2">{c.name}</TabsTrigger>)}</TabsList></Tabs></div>
-    <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">{QUOTE_MODELS.filter(m=>m.category===category).map(m=><Button key={m.id} variant="outline" className="h-auto flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal" onClick={()=>choose(m)}>
-      <div className="flex aspect-[16/10] w-full items-center justify-center bg-muted">{previewUrls[m.id]?<img src={previewUrls[m.id]} alt={m.name} className="h-full w-full object-cover"/>:<Box className="size-16 text-muted-foreground"/>}</div><div className="p-4"><span className="block font-semibold">{m.name}</span><span className="mt-1 block text-xs text-muted-foreground">{m.defaults.length} × {m.defaults.depth} cm</span></div>
-    </Button>)}</div></section>;
-  if(!model||!params)return null;
-  return <section className="space-y-4 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><Button variant="ghost" size="icon" aria-label="Voltar aos modelos" title="Voltar aos modelos" onClick={()=>leave("gallery")}><ArrowLeft/></Button><div><p className="text-xs text-muted-foreground">Orçamento {id?"salvo":"novo"}</p><h2 className="font-display text-lg font-bold sm:text-xl">{model.name}</h2></div></div><div className="flex gap-2"><Button variant="outline" onClick={()=>leave("list")}>Orçamentos</Button><Button onClick={()=>void save()} disabled={saving}><Save/>{saving?"Salvando...":"Salvar orçamento"}</Button></div></div>
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0 space-y-4"><div className="relative h-[360px] overflow-hidden border-y border-border sm:h-[480px]" data-quote-viewer><Suspense fallback={<div className="flex h-full items-center justify-center text-muted-foreground">Carregando projeto 3D...</div>}><Scene model={model} params={params} color={material?.color??"#8a8580"} texture={material?.texture??"granito"} onCanvas={capture}/></Suspense><div className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums">{params.length} × {params.depth} cm · {params.thickness} cm · {result.area.toLocaleString("pt-BR")} m²</div></div>
-        <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">{material?.name??"Escolha o material"}</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>void download()}><Download/>Baixar imagem</Button><Button variant="outline" size="sm" onClick={()=>void share()}><MessageCircle/>WhatsApp</Button></div></div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="quote-client">Cliente</Label><Input id="quote-client" value={client} onChange={e=>{setClient(e.target.value);dirty.current=true;}}/></div><div className="space-y-2"><Label htmlFor="quote-phone">WhatsApp do cliente</Label><Input id="quote-phone" type="tel" value={phone} onChange={e=>{setPhone(e.target.value);dirty.current=true;}}/></div></div>
-        <div className="space-y-2"><Label htmlFor="quote-notes">Observações do orçamento</Label><Textarea id="quote-notes" value={notes} onChange={e=>{setNotes(e.target.value);dirty.current=true;}}/></div>
-        <div className="flex flex-wrap items-end gap-3"><div className="w-44 space-y-2"><Label>Status</Label><Select value={status} onValueChange={v=>{setStatus(v);dirty.current=true;}}><SelectTrigger aria-label="Status do orçamento"><SelectValue/></SelectTrigger><SelectContent>{statuses.map(s=><SelectItem key={s} value={s}>{statusNames[s]}</SelectItem>)}</SelectContent></Select></div>{status==="aprovado"&&<Button variant="outline" onClick={async()=>{if(!await save())return;onCreateService({client_name:client,phone,material_id:materialId,description,total_amount:String(result.total),notes:`Orçamento ${id??""}${notes?`\n${notes}`:""}`});}}><FileCheck/>Criar serviço</Button>}</div>
+function Measure({
+  name,
+  label,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  name: string;
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  min: number;
+  max: number;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={`quote-${name}`} className="text-xs">
+        {label}
+      </Label>
+      <div className="relative">
+        <Input
+          id={`quote-${name}`}
+          type="number"
+          min={min}
+          max={max}
+          step="0.1"
+          className="pr-10"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            const n = Number(draft);
+            const v = Number.isFinite(n) && draft !== "" ? Math.max(min, Math.min(max, n)) : value;
+            setDraft(String(v));
+            onChange(v);
+          }}
+        />
+        <span className="pointer-events-none absolute right-3 top-2.5 text-xs text-muted-foreground">
+          cm
+        </span>
       </div>
-      <aside className="min-w-0 space-y-5 lg:border-l lg:border-border lg:pl-5"><div className="space-y-2"><Label>Material</Label><Select value={materialId} onValueChange={v=>{setMaterialId(v);setSnapshot(null);dirty.current=true;}}><SelectTrigger aria-label="Material do orçamento"><SelectValue placeholder="Selecione a pedra"/></SelectTrigger><SelectContent>{materials.map(m=><SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">{money(material?.price_per_m2??0)} / m²</p></div>
-        <div><h3 className="mb-3 font-semibold">Medidas</h3><div className="grid grid-cols-2 gap-3"><Measure name="length" label="Comprimento" value={params.length} min={30} max={500} onChange={v=>change("length",v)}/><Measure name="depth" label="Profundidade" value={params.depth} min={25} max={150} onChange={v=>change("depth",v)}/><Measure name="thickness" label="Espessura" value={params.thickness} min={1} max={10} onChange={v=>change("thickness",v)}/>{model.shape==="L"&&<Measure name="return" label="Retorno" value={params.returnLength} min={params.depth} max={500} onChange={v=>change("returnLength",v)}/>}<Measure name="backsplash" label="Frontão (0 = sem)" value={params.backsplash} min={0} max={80} onChange={v=>change("backsplash",v)}/><Measure name="skirt" label="Saia (0 = sem)" value={params.skirt} min={0} max={80} onChange={v=>change("skirt",v)}/></div></div>
-        <div className="space-y-3"><h3 className="font-semibold">Cuba e acabamentos</h3><Select value={params.sink} onValueChange={v=>change("sink",v as QuoteParams["sink"])}><SelectTrigger aria-label="Tipo de cuba"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Sem cuba</SelectItem><SelectItem value="sobrepor">Cuba de sobrepor</SelectItem><SelectItem value="esculpida">Cuba esculpida</SelectItem><SelectItem value="apoio">Cuba de apoio</SelectItem></SelectContent></Select>
-          <div className="space-y-2"><Label htmlFor="quote-holes">Furos de torneira</Label><Input id="quote-holes" type="number" min={0} max={3} value={params.faucetHoles} onChange={e=>change("faucetHoles",Math.max(0,Math.min(3,Math.floor(Number(e.target.value)||0))))}/></div>
-          <Label className="flex items-center gap-2"><input className="size-4 accent-primary" type="checkbox" checked={params.miter45} onChange={e=>change("miter45",e.target.checked)}/>Acabamento 45°</Label></div>
-        <div className="space-y-3 border-t border-border pt-4"><div className="flex items-center justify-between"><h3 className="font-semibold">Composição do valor</h3>{snapshot&&<Button size="icon" variant="ghost" title="Recalcular com os preços atuais" aria-label="Recalcular com os preços atuais" onClick={()=>{setSnapshot(null);dirty.current=true;}}><RefreshCw className="size-4"/></Button>}</div>
-          {result.lines.map((l,i)=><div key={i} className="flex justify-between gap-3 text-sm"><div><p>{l.label}</p><p className="text-xs text-muted-foreground">{l.qty.toLocaleString("pt-BR")} {l.unit} × {money(l.unitPrice)}</p></div><span className="shrink-0 tabular-nums">{money(l.total)}</span></div>)}<div className="flex justify-between border-t border-border pt-3 text-xl font-bold"><span>Total</span><span className="tabular-nums">{money(result.total)}</span></div>{unpriced&&<p className="text-sm text-destructive">Preço pendente. Cadastre os valores na aba Materiais.</p>}{params.sink==="apoio"&&<p className="text-xs text-muted-foreground">Cuba de apoio ilustrativa, não inclusa no valor.</p>}</div>
-      </aside>
     </div>
-  </section>;
+  );
+}
+export type QuoteServiceDraft = {
+  client_name: string;
+  phone: string;
+  material_id: string;
+  description: string;
+  total_amount: string;
+  notes: string;
+};
+export function QuoteEditor({
+  materials,
+  onCreateService,
+}: {
+  materials: Material[];
+  onCreateService: (d: QuoteServiceDraft) => void;
+}) {
+  const [view, setView] = useState<"list" | "gallery" | "editor">("list"),
+    [category, setCategory] = useState("bancadas");
+  const [quotes, setQuotes] = useState<Quote[]>([]),
+    [extras, setExtras] = useState<ExtraPrice[]>([]),
+    [loading, setLoading] = useState(true),
+    [query, setQuery] = useState("");
+  const [model, setModel] = useState<QuoteModel | null>(null),
+    [params, setParams] = useState<QuoteParams | null>(null);
+  const [id, setId] = useState<string | null>(null),
+    [client, setClient] = useState(""),
+    [phone, setPhone] = useState(""),
+    [notes, setNotes] = useState(""),
+    [materialId, setMaterialId] = useState("");
+  const [status, setStatus] = useState("rascunho"),
+    [saving, setSaving] = useState(false),
+    [snapshot, setSnapshot] = useState<PriceResult | null>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null),
+    dirty = useRef(false);
+  const capture = useCallback((c: HTMLCanvasElement) => {
+    canvas.current = c;
+  }, []);
+  async function load() {
+    setLoading(true);
+    const [q, e] = await Promise.all([
+      supabase.from("quotes").select("*").order("updated_at", { ascending: false }),
+      supabase.from("quote_extras").select("*").order("name"),
+    ]);
+    setLoading(false);
+    if (q.error || e.error) {
+      toast.error("Não foi possível carregar os orçamentos.");
+      return;
+    }
+    setQuotes(q.data ?? []);
+    setExtras(e.data ?? []);
+  }
+  useEffect(() => {
+    void load();
+    const refresh = () => {
+      void load();
+    };
+    window.addEventListener("quote-prices-updated", refresh);
+    return () => window.removeEventListener("quote-prices-updated", refresh);
+  }, []);
+  function choose(m: QuoteModel) {
+    setModel(m);
+    setParams({ ...m.defaults });
+    setId(null);
+    setClient("");
+    setPhone("");
+    setNotes("");
+    setMaterialId(materials[0]?.id ?? "");
+    setStatus("rascunho");
+    setSnapshot(null);
+    dirty.current = false;
+    canvas.current = null;
+    setView("editor");
+  }
+  function change<K extends keyof QuoteParams>(key: K, value: QuoteParams[K]) {
+    setParams((p) => (p ? { ...p, [key]: value } : p));
+    setSnapshot(null);
+    dirty.current = true;
+  }
+  function leave(next: "list" | "gallery") {
+    if (dirty.current && !window.confirm("Descartar as alterações não salvas deste orçamento?"))
+      return;
+    setView(next);
+    dirty.current = false;
+  }
+  function open(q: Quote) {
+    const m = QUOTE_MODELS.find((v) => v.id === q.model_id);
+    if (!m) {
+      toast.error("Modelo indisponível.");
+      return;
+    }
+    const raw = q.params;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      toast.error("Medidas indisponíveis.");
+      return;
+    }
+    const parsed = { ...m.defaults };
+    for (const k of Object.keys(parsed) as (keyof QuoteParams)[]) {
+      const v = raw[k];
+      if (typeof v === typeof parsed[k]) Object.assign(parsed, { [k]: v });
+    }
+    setModel(m);
+    setParams(parsed);
+    setId(q.id);
+    setClient(q.client_name);
+    setPhone(q.phone ?? "");
+    setMaterialId(q.material_id ?? "");
+    setNotes(q.notes ?? "");
+    setStatus(q.status);
+    dirty.current = false;
+    canvas.current = null;
+    const lines = Array.isArray(q.breakdown)
+      ? q.breakdown
+          .filter(
+            (x): x is { [key: string]: Json | undefined } =>
+              x !== null && typeof x === "object" && !Array.isArray(x),
+          )
+          .map((x) => ({
+            label: String(x["label"] ?? ""),
+            qty: Number(x["qty"] ?? 0),
+            unit: String(x["unit"] ?? ""),
+            unitPrice: Number(x["unitPrice"] ?? 0),
+            total: Number(x["total"] ?? 0),
+          }))
+      : [];
+    setSnapshot({ area: q.area_m2, total: q.total, lines });
+    setView("editor");
+  }
+  const material = materials.find((m) => m.id === materialId);
+  const result =
+    snapshot ??
+    (model && params
+      ? priceQuote(model, params, material?.price_per_m2 ?? 0, extras)
+      : { area: 0, lines: [], total: 0 });
+  const unpriced = !material || result.lines.some((l) => l.unitPrice <= 0);
+  const description =
+    model && params
+      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.shape === "L" ? ` · retorno ${params.returnLength} cm` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}`
+      : "";
+  async function save() {
+    if (!model || !params || !client.trim() || !material) {
+      toast.error("Preencha o cliente e selecione o material.");
+      return false;
+    }
+    if (unpriced && status !== "rascunho") {
+      toast.error("Cadastre os preços do material e dos extras antes de enviar ou aprovar.");
+      return false;
+    }
+    setSaving(true);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      setSaving(false);
+      toast.error("Entre novamente para salvar.");
+      return false;
+    }
+    const payload = {
+      client_name: client.trim(),
+      phone: phone.trim() || null,
+      model_id: model.id,
+      params: { ...params },
+      material_id: material.id,
+      area_m2: result.area,
+      total: result.total,
+      breakdown: result.lines.map((line) => ({ ...line })),
+      status,
+      notes: notes.trim() || null,
+    };
+    const saved = id
+      ? await supabase.from("quotes").update(payload).eq("id", id).select("*").single()
+      : await supabase
+          .from("quotes")
+          .insert({ ...payload, created_by: auth.user.id })
+          .select("*")
+          .single();
+    setSaving(false);
+    if (saved.error || !saved.data) {
+      toast.error("Não foi possível salvar o orçamento.");
+      return false;
+    }
+    setId(saved.data.id);
+    setSnapshot(result);
+    dirty.current = false;
+    await load();
+    toast.success("Orçamento salvo.");
+    return true;
+  }
+  async function blob() {
+    const c = canvas.current;
+    if (!c) throw new Error("Aguarde o projeto carregar.");
+    return new Promise<Blob>((resolve, reject) =>
+      c.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))),
+        "image/png",
+      ),
+    );
+  }
+  async function download() {
+    try {
+      const b = await blob();
+      const url = URL.createObjectURL(b);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `projeto-${client.trim() || "marmoraria-forte"}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível baixar.");
+    }
+  }
+  async function share() {
+    if (unpriced) {
+      toast.error("Cadastre os preços na aba Materiais antes de enviar.");
+      return;
+    }
+    if (!client.trim()) {
+      toast.error("Preencha o cliente antes de enviar.");
+      return;
+    }
+    const text = `*MARMORARIA FORTE — ORÇAMENTO*\nCliente: ${client.trim()}\n\n${description}\n\n${result.lines.map((l) => `${l.label}: ${money(l.total)}`).join("\n")}\n\n*Total: ${money(result.total)}*${notes.trim() ? `\n${notes.trim()}` : ""}`;
+    try {
+      const file = new File([await blob()], "projeto-marmoraria-forte.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text, title: "Orçamento Marmoraria Forte" });
+        return;
+      }
+      await download();
+      toast.info("Imagem baixada. Anexe-a à mensagem no WhatsApp.");
+      const digits = phone.replace(/\D/g, "");
+      const dest = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
+      window.open(
+        `https://wa.me/${dest}?text=${encodeURIComponent(text)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } catch (e) {
+      if (e instanceof Error && e.name !== "AbortError")
+        toast.error("Não foi possível compartilhar a imagem. Use Baixar imagem.");
+    }
+  }
+  if (view === "list")
+    return (
+      <section className="space-y-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold">Orçamentos</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {quotes.length} {quotes.length === 1 ? "projeto salvo" : "projetos salvos"}
+            </p>
+          </div>
+          <Button
+            onClick={() => {
+              void load();
+              setView("gallery");
+            }}
+          >
+            <Plus />
+            Novo orçamento
+          </Button>
+        </div>
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
+          <Input
+            aria-label="Buscar orçamentos"
+            className="pl-9"
+            placeholder="Buscar cliente ou modelo"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        {loading ? (
+          <p className="py-12 text-center text-muted-foreground">Carregando orçamentos...</p>
+        ) : quotes.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 border-y border-border py-16">
+            <Box className="size-10 text-muted-foreground" />
+            <h3 className="font-display text-lg font-semibold">Nenhum orçamento salvo</h3>
+            <Button variant="outline" onClick={() => setView("gallery")}>
+              <Plus />
+              Escolher um modelo
+            </Button>
+          </div>
+        ) : (
+          <div className="divide-y divide-border border-y border-border">
+            {quotes
+              .filter((q) =>
+                `${q.client_name} ${QUOTE_MODELS.find((m) => m.id === q.model_id)?.name ?? ""}`
+                  .toLowerCase()
+                  .includes(query.toLowerCase()),
+              )
+              .map((q) => (
+                <div key={q.id} className="flex flex-wrap items-center gap-3 py-4">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words font-semibold">{q.client_name}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {QUOTE_MODELS.find((m) => m.id === q.model_id)?.name} ·{" "}
+                      {statusNames[q.status as keyof typeof statusNames] ?? q.status}
+                    </p>
+                  </div>
+                  <strong className="tabular-nums">{money(q.total)}</strong>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    title="Abrir orçamento"
+                    aria-label={`Abrir orçamento de ${q.client_name}`}
+                    onClick={() => open(q)}
+                  >
+                    <Pencil />
+                  </Button>
+                </div>
+              ))}
+          </div>
+        )}
+      </section>
+    );
+  if (view === "gallery")
+    return (
+      <section className="space-y-5 py-4">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Voltar aos orçamentos"
+            aria-label="Voltar aos orçamentos"
+            onClick={() => setView("list")}
+          >
+            <ArrowLeft />
+          </Button>
+          <h2 className="font-display text-2xl font-bold">Projetos prontos</h2>
+        </div>
+        <div className="overflow-x-auto">
+          <Tabs value={category} onValueChange={setCategory}>
+            <TabsList className="h-auto w-max gap-1">
+              {QUOTE_CATEGORIES.map((c) => (
+                <TabsTrigger key={c.id} value={c.id} className="py-2">
+                  {c.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
+        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
+          {QUOTE_MODELS.filter((m) => m.category === category).map((m) => (
+            <Button
+              key={m.id}
+              variant="outline"
+              className="h-auto flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal"
+              onClick={() => choose(m)}
+            >
+              <div className="flex aspect-[16/10] w-full items-center justify-center bg-muted">
+                {previewUrls[m.id] ? (
+                  <img
+                    src={previewUrls[m.id]}
+                    alt={m.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Box className="size-16 text-muted-foreground" />
+                )}
+              </div>
+              <div className="p-4">
+                <span className="block font-semibold">{m.name}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {m.defaults.length} × {m.defaults.depth} cm
+                </span>
+              </div>
+            </Button>
+          ))}
+        </div>
+      </section>
+    );
+  if (!model || !params) return null;
+  return (
+    <section className="space-y-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Voltar aos modelos"
+            title="Voltar aos modelos"
+            onClick={() => leave("gallery")}
+          >
+            <ArrowLeft />
+          </Button>
+          <div>
+            <p className="text-xs text-muted-foreground">Orçamento {id ? "salvo" : "novo"}</p>
+            <h2 className="font-display text-lg font-bold sm:text-xl">{model.name}</h2>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => leave("list")}>
+            Orçamentos
+          </Button>
+          <Button onClick={() => void save()} disabled={saving}>
+            <Save />
+            {saving ? "Salvando..." : "Salvar orçamento"}
+          </Button>
+        </div>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <div
+            className="relative h-[360px] overflow-hidden border-y border-border sm:h-[480px]"
+            data-quote-viewer
+          >
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center text-muted-foreground">
+                  Carregando projeto 3D...
+                </div>
+              }
+            >
+              <Scene
+                model={model}
+                params={params}
+                color={material?.color ?? "#8a8580"}
+                texture={material?.texture ?? "granito"}
+                onCanvas={capture}
+              />
+            </Suspense>
+            <div className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums">
+              {params.length} × {params.depth} cm · {params.thickness} cm ·{" "}
+              {result.area.toLocaleString("pt-BR")} m²
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{material?.name ?? "Escolha o material"}</span>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => void download()}>
+                <Download />
+                Baixar imagem
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => void share()}>
+                <MessageCircle />
+                WhatsApp
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="quote-client">Cliente</Label>
+              <Input
+                id="quote-client"
+                value={client}
+                onChange={(e) => {
+                  setClient(e.target.value);
+                  dirty.current = true;
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="quote-phone">WhatsApp do cliente</Label>
+              <Input
+                id="quote-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  dirty.current = true;
+                }}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="quote-notes">Observações do orçamento</Label>
+            <Textarea
+              id="quote-notes"
+              value={notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                dirty.current = true;
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-44 space-y-2">
+              <Label>Status</Label>
+              <Select
+                value={status}
+                onValueChange={(v) => {
+                  setStatus(v);
+                  dirty.current = true;
+                }}
+              >
+                <SelectTrigger aria-label="Status do orçamento">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {statuses.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {statusNames[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {status === "aprovado" && (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  if (!(await save())) return;
+                  onCreateService({
+                    client_name: client,
+                    phone,
+                    material_id: materialId,
+                    description,
+                    total_amount: String(result.total),
+                    notes: `Orçamento ${id ?? ""}${notes ? `\n${notes}` : ""}`,
+                  });
+                }}
+              >
+                <FileCheck />
+                Criar serviço
+              </Button>
+            )}
+          </div>
+        </div>
+        <aside className="min-w-0 space-y-5 lg:border-l lg:border-border lg:pl-5">
+          <div className="space-y-2">
+            <Label>Material</Label>
+            <Select
+              value={materialId}
+              onValueChange={(v) => {
+                setMaterialId(v);
+                setSnapshot(null);
+                dirty.current = true;
+              }}
+            >
+              <SelectTrigger aria-label="Material do orçamento">
+                <SelectValue placeholder="Selecione a pedra" />
+              </SelectTrigger>
+              <SelectContent>
+                {materials.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {money(material?.price_per_m2 ?? 0)} / m²
+            </p>
+          </div>
+          <div>
+            <h3 className="mb-3 font-semibold">Medidas</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <Measure
+                name="length"
+                label="Comprimento"
+                value={params.length}
+                min={30}
+                max={500}
+                onChange={(v) => change("length", v)}
+              />
+              <Measure
+                name="depth"
+                label="Profundidade"
+                value={params.depth}
+                min={25}
+                max={150}
+                onChange={(v) => change("depth", v)}
+              />
+              <Measure
+                name="thickness"
+                label="Espessura"
+                value={params.thickness}
+                min={1}
+                max={10}
+                onChange={(v) => change("thickness", v)}
+              />
+              {model.shape === "L" && (
+                <Measure
+                  name="return"
+                  label="Retorno"
+                  value={params.returnLength}
+                  min={params.depth}
+                  max={500}
+                  onChange={(v) => change("returnLength", v)}
+                />
+              )}
+              <Measure
+                name="backsplash"
+                label="Frontão (0 = sem)"
+                value={params.backsplash}
+                min={0}
+                max={80}
+                onChange={(v) => change("backsplash", v)}
+              />
+              <Measure
+                name="skirt"
+                label="Saia (0 = sem)"
+                value={params.skirt}
+                min={0}
+                max={80}
+                onChange={(v) => change("skirt", v)}
+              />
+            </div>
+          </div>
+          <div className="space-y-3">
+            <h3 className="font-semibold">Cuba e acabamentos</h3>
+            <Select
+              value={params.sink}
+              onValueChange={(v) => change("sink", v as QuoteParams["sink"])}
+            >
+              <SelectTrigger aria-label="Tipo de cuba">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sem cuba</SelectItem>
+                <SelectItem value="sobrepor">Cuba de sobrepor</SelectItem>
+                <SelectItem value="esculpida">Cuba esculpida</SelectItem>
+                <SelectItem value="apoio">Cuba de apoio</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="space-y-2">
+              <Label htmlFor="quote-holes">Furos de torneira</Label>
+              <Input
+                id="quote-holes"
+                type="number"
+                min={0}
+                max={3}
+                value={params.faucetHoles}
+                onChange={(e) =>
+                  change(
+                    "faucetHoles",
+                    Math.max(0, Math.min(3, Math.floor(Number(e.target.value) || 0))),
+                  )
+                }
+              />
+            </div>
+            <Label className="flex items-center gap-2">
+              <input
+                className="size-4 accent-primary"
+                type="checkbox"
+                checked={params.miter45}
+                onChange={(e) => change("miter45", e.target.checked)}
+              />
+              Acabamento 45°
+            </Label>
+          </div>
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold">Composição do valor</h3>
+              {snapshot && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  title="Recalcular com os preços atuais"
+                  aria-label="Recalcular com os preços atuais"
+                  onClick={() => {
+                    setSnapshot(null);
+                    dirty.current = true;
+                  }}
+                >
+                  <RefreshCw className="size-4" />
+                </Button>
+              )}
+            </div>
+            {result.lines.map((l, i) => (
+              <div key={i} className="flex justify-between gap-3 text-sm">
+                <div>
+                  <p>{l.label}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {l.qty.toLocaleString("pt-BR")} {l.unit} × {money(l.unitPrice)}
+                  </p>
+                </div>
+                <span className="shrink-0 tabular-nums">{money(l.total)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between border-t border-border pt-3 text-xl font-bold">
+              <span>Total</span>
+              <span className="tabular-nums">{money(result.total)}</span>
+            </div>
+            {unpriced && (
+              <p className="text-sm text-destructive">
+                Preço pendente. Cadastre os valores na aba Materiais.
+              </p>
+            )}
+            {params.sink === "apoio" && (
+              <p className="text-xs text-muted-foreground">
+                Cuba de apoio ilustrativa, não inclusa no valor.
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
 }

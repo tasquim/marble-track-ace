@@ -21,7 +21,17 @@ export type QuoteModel = {
   defaults: QuoteParams;
 };
 
-const base: QuoteParams = { length: 180, depth: 60, thickness: 2, returnLength: 0, backsplash: 10, skirt: 4, sink: "sobrepor", faucetHoles: 1, miter45: false };
+const base: QuoteParams = {
+  length: 180,
+  depth: 60,
+  thickness: 2,
+  returnLength: 0,
+  backsplash: 10,
+  skirt: 4,
+  sink: "sobrepor",
+  faucetHoles: 1,
+  miter45: false,
+};
 
 export const QUOTE_CATEGORIES = [
   { id: "bancadas", name: "Bancadas e pias" },
@@ -30,19 +40,79 @@ export const QUOTE_CATEGORIES = [
 ] as const;
 
 export const QUOTE_MODELS: QuoteModel[] = [
-  { id: "bancada-reta", category: "bancadas", name: "Bancada reta com cuba", shape: "reta", defaults: { ...base } },
-  { id: "bancada-l", category: "bancadas", name: "Bancada em L", shape: "L", defaults: { ...base, length: 220, returnLength: 160 } },
-  { id: "bancada-esculpida", category: "bancadas", name: "Bancada com cuba esculpida", shape: "reta", defaults: { ...base, sink: "esculpida", miter45: true, skirt: 10 } },
-  { id: "bancada-lisa", category: "bancadas", name: "Bancada lisa (sem cuba)", shape: "reta", defaults: { ...base, sink: "none", faucetHoles: 0 } },
-  { id: "lavatorio-apoio", category: "lavatorios", name: "Lavatório com cuba de apoio", shape: "reta", defaults: { ...base, length: 90, depth: 50, sink: "apoio" } },
-  { id: "lavatorio-esculpido", category: "lavatorios", name: "Lavatório com cuba esculpida", shape: "reta", defaults: { ...base, length: 100, depth: 50, sink: "esculpida", skirt: 15, miter45: true } },
-  { id: "lavatorio-suspenso", category: "lavatorios", name: "Lavatório suspenso com saia", shape: "reta", defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", skirt: 20, miter45: true } },
-  { id: "canto-reto", category: "lavatorios-canto", name: "Lavatório de canto reto", shape: "canto-reto", defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 } },
-  { id: "canto-redondo", category: "lavatorios-canto", name: "Lavatório de canto arredondado", shape: "canto-redondo", defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 } },
+  {
+    id: "bancada-reta",
+    category: "bancadas",
+    name: "Bancada reta com cuba",
+    shape: "reta",
+    defaults: { ...base },
+  },
+  {
+    id: "bancada-l",
+    category: "bancadas",
+    name: "Bancada em L",
+    shape: "L",
+    defaults: { ...base, length: 220, returnLength: 160 },
+  },
+  {
+    id: "bancada-esculpida",
+    category: "bancadas",
+    name: "Bancada com cuba esculpida",
+    shape: "reta",
+    defaults: { ...base, sink: "esculpida", miter45: true, skirt: 10 },
+  },
+  {
+    id: "bancada-lisa",
+    category: "bancadas",
+    name: "Bancada lisa (sem cuba)",
+    shape: "reta",
+    defaults: { ...base, sink: "none", faucetHoles: 0 },
+  },
+  {
+    id: "lavatorio-apoio",
+    category: "lavatorios",
+    name: "Lavatório com cuba de apoio",
+    shape: "reta",
+    defaults: { ...base, length: 90, depth: 50, sink: "apoio" },
+  },
+  {
+    id: "lavatorio-esculpido",
+    category: "lavatorios",
+    name: "Lavatório com cuba esculpida",
+    shape: "reta",
+    defaults: { ...base, length: 100, depth: 50, sink: "esculpida", skirt: 15, miter45: true },
+  },
+  {
+    id: "lavatorio-suspenso",
+    category: "lavatorios",
+    name: "Lavatório suspenso com saia",
+    shape: "reta",
+    defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", skirt: 20, miter45: true },
+  },
+  {
+    id: "canto-reto",
+    category: "lavatorios-canto",
+    name: "Lavatório de canto reto",
+    shape: "canto-reto",
+    defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 },
+  },
+  {
+    id: "canto-redondo",
+    category: "lavatorios-canto",
+    name: "Lavatório de canto arredondado",
+    shape: "canto-redondo",
+    defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 },
+  },
 ];
 
 export type ExtraPrice = { code: string; name: string; unit: string; price: number };
-export type BreakdownLine = { label: string; qty: number; unit: string; unitPrice: number; total: number };
+export type BreakdownLine = {
+  label: string;
+  qty: number;
+  unit: string;
+  unitPrice: number;
+  total: number;
+};
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -50,34 +120,62 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export function frontLength(shape: ModelShape, p: QuoteParams): number {
   if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto") return Math.hypot(p.length, p.depth);
-  if (shape === "canto-redondo") return (Math.PI / 2) * ((p.length + p.depth) / 2);
+  if (shape === "canto-redondo") {
+    const a = p.length,
+      b = p.depth;
+    const h = ((a - b) / (a + b)) ** 2;
+    return (Math.PI / 4) * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+  }
   return p.length;
 }
 /** Back (wall) length (cm) where the frontão runs. */
 export function backLength(shape: ModelShape, p: QuoteParams): number {
-  if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
+  if (shape === "L") return p.length + Math.max(p.depth, p.returnLength);
   if (shape === "canto-reto" || shape === "canto-redondo") return p.length + p.depth;
   return p.length;
 }
 export function topArea(shape: ModelShape, p: QuoteParams): number {
-  if (shape === "L") return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
+  if (shape === "L")
+    return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
-  if (shape === "canto-redondo") return (Math.PI / 4) * p.length * p.depth / 10000;
+  if (shape === "canto-redondo") return ((Math.PI / 4) * p.length * p.depth) / 10000;
   return (p.length * p.depth) / 10000;
 }
 
-export function priceQuote(model: QuoteModel, p: QuoteParams, pricePerM2: number, extras: ExtraPrice[]) {
+export function priceQuote(
+  model: QuoteModel,
+  p: QuoteParams,
+  pricePerM2: number,
+  extras: ExtraPrice[],
+) {
   const top = topArea(model.shape, p);
   const back = p.backsplash > 0 ? (backLength(model.shape, p) * p.backsplash) / 10000 : 0;
   const skirt = p.skirt > 0 ? (frontLength(model.shape, p) * p.skirt) / 10000 : 0;
   const area = r2(top + back + skirt);
   const lines: BreakdownLine[] = [];
-  const stone = (label: string, m2: number) => m2 > 0 && lines.push({ label, qty: r2(m2), unit: "m²", unitPrice: pricePerM2, total: r2(m2 * pricePerM2) });
-  stone("Tampo", top); stone("Frontão", back); stone("Saia", skirt);
+  const stone = (label: string, m2: number) =>
+    m2 > 0 &&
+    lines.push({
+      label,
+      qty: r2(m2),
+      unit: "m²",
+      unitPrice: pricePerM2,
+      total: r2(m2 * pricePerM2),
+    });
+  stone("Tampo", top);
+  stone("Frontão", back);
+  stone("Saia", skirt);
   const find = (code: string) => extras.find((e) => e.code === code);
   const add = (code: string, qty: number) => {
-    const e = find(code); if (!e || qty <= 0) return;
-    lines.push({ label: e.name, qty: r2(qty), unit: e.unit, unitPrice: e.price, total: r2(qty * e.price) });
+    const e = find(code);
+    if (!e || qty <= 0) return;
+    lines.push({
+      label: e.name,
+      qty: r2(qty),
+      unit: e.unit,
+      unitPrice: e.price,
+      total: r2(qty * e.price),
+    });
   };
   if (p.sink === "esculpida") add("cuba_esculpida", 1);
   if (p.sink === "sobrepor") add("recorte_cuba", 1);

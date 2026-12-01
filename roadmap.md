@@ -14,3 +14,4 @@
 - [x] Exclude Brazilian national holidays from delivery deadlines and verify manual overrides remain available.
 - [x] Unify daily, weekly and monthly WhatsApp summaries with reference-date selection and verify sharing.
 - [x] Add editable WhatsApp previews and verify draft preservation and edited-message sharing.
+- [x] Add editable 3D quote models, pricing, manager-only saves, service conversion and image sharing; verified nine models, desktop/mobile, save/reopen, R$750 calculation, approval-to-service draft, PNG download, WhatsApp popup and anonymous privacy. Real-device touch/performance remain user-device checks.
