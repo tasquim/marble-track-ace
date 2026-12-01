@@ -640,9 +640,9 @@ function CounterModel({
           perdida ou concentrada em uma faixa na bancada irregular. */}
       <mesh
         geometry={topSurfaceGeometry}
-        position={[0, thickness / 2 + 0.002, 0]}
+        position={[0, thickness / 2 + 0.01, 0]}
         rotation={[Math.PI / 2, 0, 0]}
-        renderOrder={2}
+        renderOrder={3}
         receiveShadow
       >
         {/* A chapa é uma imagem de referência: material sem iluminação evita
