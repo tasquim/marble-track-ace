@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { createClient } from "@supabase/supabase-js";
 import { isAllowedStoneTextureUrl } from "@/lib/stone-texture-url";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -7,6 +7,53 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 40;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 const textureCache = new Map<string, { dataUrl: string; expiresAt: number }>();
+
+function createSupabaseFetch(publishableKey: string): typeof fetch {
+  return (input, init) => {
+    const headers = new Headers(
+      typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+    );
+    if (init?.headers) {
+      new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+    }
+    if (
+      (publishableKey.startsWith("sb_publishable_") || publishableKey.startsWith("sb_secret_")) &&
+      headers.get("Authorization") === `Bearer ${publishableKey}`
+    ) {
+      headers.delete("Authorization");
+    }
+    headers.set("apikey", publishableKey);
+    return fetch(input, { ...init, headers });
+  };
+}
+
+async function assertManager(accessToken: string): Promise<void> {
+  const supabaseUrl = process.env["SUPABASE_URL"];
+  const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!supabaseUrl || !publishableKey) {
+    throw new Error("Configuração do Supabase ausente no servidor.");
+  }
+
+  const userClient = createClient(supabaseUrl, publishableKey, {
+    global: {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      fetch: createSupabaseFetch(publishableKey),
+    },
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: authError } = await userClient.auth.getUser(accessToken);
+  if (authError || !userData.user) {
+    throw new Error("Sua sessão expirou. Entre novamente para carregar as fotos das pedras.");
+  }
+
+  const { data: isManager, error: roleError } = await userClient.rpc("has_role", {
+    _user_id: userData.user.id,
+    _role: "manager",
+  });
+  if (roleError || !isManager) {
+    throw new Error("Apenas gestores podem carregar texturas do catálogo.");
+  }
+}
 
 function getSupabaseHost(): string | null {
   try {
@@ -75,11 +122,12 @@ async function fetchStoneImage(sourceUrl: URL, supabaseHost: string | null, refe
   throw new Error("Não foi possível obter a foto da pedra.");
 }
 
-// Manager-only: converts a catalogue photo into a data URL for Three.js.
-// This runs on the server because WebGL texture loading is subject to CORS.
+// Manager-only: validates the browser session explicitly, then converts the
+// catalogue photo to a data URL. The access token is sent as function input
+// because TanStack server-function requests do not inherit Supabase localStorage
+// Authorization headers automatically.
 export const getStoneTextureDataUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: { photoUrl: string; photoSource?: string | null }) => {
+  .inputValidator((input: { photoUrl: string; photoSource?: string | null; accessToken: string }) => {
     if (
       typeof input?.photoUrl !== "string" ||
       input.photoUrl.length > 2048 ||
@@ -87,15 +135,22 @@ export const getStoneTextureDataUrl = createServerFn({ method: "POST" })
     ) {
       throw new Error("Endereço de foto inválido.");
     }
+    if (
+      typeof input?.accessToken !== "string" ||
+      input.accessToken.length > 4096 ||
+      input.accessToken.split(".").length !== 3
+    ) {
+      throw new Error("Sessão inválida. Entre novamente.");
+    }
     const photoSource = typeof input.photoSource === "string" ? input.photoSource.trim() : "";
-    return { photoUrl: input.photoUrl.trim(), photoSource: photoSource.slice(0, 2048) };
+    return {
+      photoUrl: input.photoUrl.trim(),
+      photoSource: photoSource.slice(0, 2048),
+      accessToken: input.accessToken,
+    };
   })
-  .handler(async ({ data, context }) => {
-    const { data: isManager, error: roleError } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "manager",
-    });
-    if (roleError || !isManager) throw new Error("Apenas gestores podem carregar texturas do catálogo.");
+  .handler(async ({ data }) => {
+    await assertManager(data.accessToken);
 
     const supabaseHost = getSupabaseHost();
     const sourceUrl = validateImageUrl(data.photoUrl, supabaseHost);
