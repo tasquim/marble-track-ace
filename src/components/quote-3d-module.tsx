@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
-import { DoubleSide, Path, Plane, RepeatWrapping, Shape, ShapeGeometry, SRGBColorSpace, TextureLoader, Vector3, type Texture } from "three";
+import { DoubleSide, ExtrudeGeometry, Path, Plane, RepeatWrapping, Shape, SRGBColorSpace, TextureLoader, Vector3, type Texture } from "three";
 import { ArrowLeft, Box, Move, Rotate3D, Search } from "lucide-react";
 import { QuoteProjectLibrary } from "@/components/quote-project-library";
 import { QuoteStoneMaterialsEditor } from "@/components/quote-stone-materials-editor";
@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { QUOTE_CATEGORIES, QUOTE_MODELS, priceQuote, type QuoteModel, type QuoteParams } from "@/lib/quote-pricing";
 import { Button } from "@/components/ui/button";
-import { getAccessoryLayout, getCountertopOutline } from "@/lib/quote-geometry";
+import { getAccessoryLayout, getCountertopOutline, normalizeCountertopTextureUvs } from "@/lib/quote-geometry";
 import { normalizeStoneType, stoneTypeLabel, STONE_TYPE_OPTIONS, type QuoteStoneMaterial, type StoneType } from "@/lib/stone-catalog";
 import { getStoneTextureDataUrl } from "@/lib/stone-texture.functions";
 
@@ -578,30 +578,18 @@ function CounterModel({
     return shape;
   }, [footprint, accessories, sinkNeedsCutout, params.sinkShape, hasCooktop]);
 
-  // ShapeGeometry already triangulates the irregular outline and its holes.
-  // Normalize UVs explicitly so the slab photo is mapped across the whole top,
-  // independent of Three.js' default world-coordinate UV generation.
-  const topSurfaceGeometry = useMemo(() => {
-    const geometry = new ShapeGeometry(topShape);
-    geometry.computeBoundingBox();
-    const bounds = geometry.boundingBox;
-    const uv = geometry.getAttribute("uv");
-    if (bounds && uv) {
-      const sizeX = Math.max(0.0001, bounds.max.x - bounds.min.x);
-      const sizeY = Math.max(0.0001, bounds.max.y - bounds.min.y);
-      const position = geometry.getAttribute("position");
-      for (let index = 0; index < position.count; index += 1) {
-        uv.setXY(
-          index,
-          (position.getX(index) - bounds.min.x) / sizeX,
-          (position.getY(index) - bounds.min.y) / sizeY,
-        );
-      }
-      uv.needsUpdate = true;
-    }
-    geometry.computeVertexNormals();
-    return geometry;
-  }, [topShape]);
+  // Apply normalized stone-photo UVs directly to the actual slab extrusion.
+  // This avoids relying on a second coplanar ShapeGeometry overlay to display
+  // the image, which could be hidden by the slab's depth buffer.
+  const slabGeometry = useMemo(() => {
+    const geometry = new ExtrudeGeometry(topShape, {
+      depth: thickness,
+      bevelEnabled: false,
+      curveSegments: 24,
+      steps: 1,
+    });
+    return normalizeCountertopTextureUvs(geometry);
+  }, [topShape, thickness]);
 
   const rearWidth = Math.max(0.01, width - (isL ? returnArmWidth : isU ? 2 * returnArmWidth : 0));
   const rearCenterX = isL ? returnArmWidth / 2 : 0;
@@ -617,9 +605,14 @@ function CounterModel({
 
   return (
     <group position={[0, 0, -extension / 2]}>
-      <mesh position={[0, thickness / 2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
-        {/* A extrusão mantém o volume e recebe a foto também nas bordas. */}
+      <mesh
+        geometry={slabGeometry}
+        position={[0, thickness / 2, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        castShadow
+        receiveShadow
+      >
+        {/* Material 0: paredes laterais da extrusão. */}
         <meshStandardMaterial
           attach="material-0"
           color="#ffffff"
@@ -628,33 +621,14 @@ function CounterModel({
           metalness={0.02}
           side={DoubleSide}
         />
-        <meshStandardMaterial
-          attach="material-1"
-          color="#ffffff"
-          map={stoneMap}
-          roughness={stoneRoughness}
-          metalness={0.02}
-        />
-      </mesh>
-      {/* Malha superior dedicada: UVs normalizados evitam que a textura fique
-          perdida ou concentrada em uma faixa na bancada irregular. */}
-      <mesh
-        geometry={topSurfaceGeometry}
-        position={[0, thickness / 2 + 0.01, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-        renderOrder={3}
-        receiveShadow
-      >
-        {/* A chapa é uma imagem de referência: material sem iluminação evita
-            que a luz direta da cena lave os veios e deixe o tampo branco. */}
+        {/* Material 1: faces planas superior/inferior, com UVs normalizados.
+            MeshBasic preserva a foto sem a iluminação lavar os veios. */}
         <meshBasicMaterial
+          attach="material-1"
           color="#ffffff"
           map={stoneMap}
           side={DoubleSide}
           toneMapped={false}
-          polygonOffset
-          polygonOffsetFactor={-2}
-          polygonOffsetUnits={-2}
         />
       </mesh>
 
