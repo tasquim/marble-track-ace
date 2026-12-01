@@ -28,6 +28,7 @@ export type Database = {
           production_job_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string | null
@@ -73,6 +74,7 @@ export type Database = {
           price_per_m2: number
           texture: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -126,6 +128,7 @@ export type Database = {
           updated_at: string
           work_order: string
         }
+        ComputedFields: never
         Insert: {
           acabamento_finished_at?: string | null
           acabamento_started_at?: string | null
@@ -213,6 +216,7 @@ export type Database = {
           price: number
           unit: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -234,7 +238,7 @@ export type Database = {
       quotes: {
         Row: {
           area_m2: number
-          breakdown: Json
+          breakdown: NonNullable<Json>
           client_name: string
           created_at: string
           created_by: string
@@ -242,15 +246,16 @@ export type Database = {
           material_id: string | null
           model_id: string
           notes: string | null
-          params: Json
+          params: NonNullable<Json>
           phone: string | null
           status: string
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_m2?: number
-          breakdown?: Json
+          breakdown?: NonNullable<Json>
           client_name: string
           created_at?: string
           created_by: string
@@ -258,7 +263,7 @@ export type Database = {
           material_id?: string | null
           model_id: string
           notes?: string | null
-          params?: Json
+          params?: NonNullable<Json>
           phone?: string | null
           status?: string
           total?: number
@@ -266,7 +271,7 @@ export type Database = {
         }
         Update: {
           area_m2?: number
-          breakdown?: Json
+          breakdown?: NonNullable<Json>
           client_name?: string
           created_at?: string
           created_by?: string
@@ -274,7 +279,7 @@ export type Database = {
           material_id?: string | null
           model_id?: string
           notes?: string | null
-          params?: Json
+          params?: NonNullable<Json>
           phone?: string | null
           status?: string
           total?: number
@@ -296,6 +301,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -321,7 +327,7 @@ export type Database = {
         Returns: boolean
       }
       list_public_production_jobs: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           client_name: string
           description: string
@@ -335,7 +341,7 @@ export type Database = {
         }[]
       }
       list_public_production_jobs_with_material: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           acabamento_finished_at: string
           acabamento_started_at: string
