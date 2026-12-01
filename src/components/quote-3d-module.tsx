@@ -457,7 +457,15 @@ function CounterModel({
     // WebGL cannot reliably use images hosted on arbitrary third-party domains:
     // TextureLoader needs CORS permission even when a normal <img> can display them.
     // Fetch the source on the server, using its catalogue page as Referer.
-    void getStoneTextureDataUrl({ data: { photoUrl, photoSource } })
+    void (async () => {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        throw new Error("Sua sessão expirou. Entre novamente para carregar as fotos das pedras.");
+      }
+      return getStoneTextureDataUrl({ data: { photoUrl, photoSource, accessToken } });
+    })()
       .then(({ dataUrl }) => {
         if (!active) return;
         const loader = new TextureLoader();
