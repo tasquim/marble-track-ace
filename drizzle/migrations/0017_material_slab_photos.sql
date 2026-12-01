@@ -1,0 +1,7 @@
+ALTER TABLE public.materials ADD COLUMN slab_photo text, ADD COLUMN stone_reference text, ADD COLUMN slab_width_cm numeric NOT NULL DEFAULT 300, ADD COLUMN slab_height_cm numeric NOT NULL DEFAULT 200, ADD COLUMN surface_finish text NOT NULL DEFAULT 'polido';
+ALTER TABLE public.materials ADD CONSTRAINT material_slab_dimensions CHECK (slab_width_cm > 0 AND slab_height_cm > 0), ADD CONSTRAINT material_surface_finish CHECK (surface_finish IN ('polido','escovado','levigado'));
+CREATE POLICY "Managers read slab photos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'material-slabs' AND public.has_role(auth.uid(), 'manager'));
+CREATE POLICY "Managers upload slab photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'material-slabs' AND public.has_role(auth.uid(), 'manager'));
+CREATE POLICY "Managers delete slab photos" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'material-slabs' AND public.has_role(auth.uid(), 'manager'));
+COMMENT ON COLUMN public.materials.color IS 'DEPRECATED: photo textures replace predefined colors in quote rendering';
+COMMENT ON COLUMN public.materials.texture IS 'DEPRECATED: photographic reference and surface_finish replace generated stone patterns';

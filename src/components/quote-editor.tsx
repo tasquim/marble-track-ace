@@ -36,6 +36,8 @@ import {
   type ExtraPrice,
 } from "@/lib/quote-pricing";
 import previews from "@/assets/quote-previews.json";
+import { useStonePhoto } from "@/hooks/use-stone-photo";
+import { stoneReference } from "@/lib/stone-library";
 const Scene = lazy(() => import("@/components/quote-scene"));
 type Quote = Database["public"]["Tables"]["quotes"]["Row"];
 type PriceResult = ReturnType<typeof priceQuote>;
@@ -222,6 +224,8 @@ export function QuoteEditor({
     setView("editor");
   }
   const material = materials.find((m) => m.id === materialId);
+  const stonePhoto = useStonePhoto(material?.slab_photo, material?.name ?? "", material?.stone_reference);
+  const defaultReference = Boolean(material && !material.slab_photo && !material.stone_reference && stoneReference(material.name));
   const result =
     snapshot ??
     (model && params
@@ -282,6 +286,9 @@ export function QuoteEditor({
   async function blob() {
     const c = canvas.current;
     if (!c) throw new Error("Aguarde o projeto carregar.");
+    if (!stonePhoto.url) throw new Error("Adicione uma foto ao material antes de baixar ou enviar o projeto.");
+    if (c.closest('[data-photo-ready]')?.getAttribute('data-photo-ready') !== 'true')
+      throw new Error("Aguarde a foto da pedra carregar.");
     return new Promise<Blob>((resolve, reject) =>
       c.toBlob(
         (b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))),
@@ -507,11 +514,14 @@ export function QuoteEditor({
               <Scene
                 model={model}
                 params={params}
-                color={material?.color ?? "#8a8580"}
-                texture={material?.texture ?? "granito"}
+                photoUrl={stonePhoto.url}
+                width={defaultReference ? 60 : material?.slab_width_cm ?? 300}
+                height={defaultReference ? 60 : material?.slab_height_cm ?? 200}
+                finish={defaultReference && material?.name.toLowerCase().includes("escovado") ? "escovado" : material?.surface_finish ?? "polido"}
                 onCanvas={capture}
               />
             </Suspense>
+            {!stonePhoto.url && <p role="status" className="absolute left-3 top-3 bg-background/90 px-3 py-2 text-xs text-foreground">{stonePhoto.error ?? (stonePhoto.loading ? "Carregando foto da chapa..." : "Material sem foto")}</p>}
             <div className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums">
               {params.length} × {params.depth} cm · {params.thickness} cm ·{" "}
               {result.area.toLocaleString("pt-BR")} m²
@@ -634,6 +644,8 @@ export function QuoteEditor({
             <p className="text-xs text-muted-foreground">
               {money(material?.price_per_m2 ?? 0)} / m²
             </p>
+            {stonePhoto.url && <img src={stonePhoto.url} alt={`Foto de ${material?.name ?? "pedra"}`} className="aspect-[3/1] w-full border border-border object-cover" />}
+            <p className="text-xs text-muted-foreground">{material?.slab_photo ? "Foto da chapa" : "Foto de referência · o lote pode variar"}</p>
           </div>
           <div>
             <h3 className="mb-3 font-semibold">Medidas</h3>

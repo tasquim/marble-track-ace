@@ -82,6 +82,10 @@
 }
 
 :root {
+  --scene-background: #b5babc;
+  --scene-surface: #c4c4c4;
+  --scene-metal: #c0c0c0;
+  --scene-ceramic: #fffff0;
   --radius: 0.5rem;
   color-scheme: light;
   --logo-surface: oklch(1 0 0);

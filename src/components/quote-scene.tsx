@@ -1,45 +1,53 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bounds, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
+import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
 
-function stoneTexture(color: string, kind: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 512, 512);
-  let seed = 143;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+function sceneColors() {
+  const css = getComputedStyle(document.documentElement);
+  return {
+    background: css.getPropertyValue("--scene-background").trim(),
+    surface: css.getPropertyValue("--scene-surface").trim(),
+    metal: css.getPropertyValue("--scene-metal").trim(),
+    ceramic: css.getPropertyValue("--scene-ceramic").trim(),
   };
-  for (let i = 0; i < 14000; i++) {
-    ctx.globalAlpha = random() * (kind === "marmore" ? 0.13 : 0.5);
-    ctx.fillStyle = random() > 0.52 ? "#f0ece5" : "#242621";
-    const size = random() * (kind === "marmore" ? 1 : 3) + 0.6;
-    ctx.fillRect(random() * 512, random() * 512, size, size);
-  }
-  if (kind === "marmore")
-    for (let n = 0; n < 8; n++) {
-      ctx.beginPath();
-      const x = random() * 512;
-      ctx.moveTo(x, 0);
-      ctx.bezierCurveTo(x - 130, 180, x + 140, 290, x - 160, 512);
-      ctx.strokeStyle = "#373e42";
-      ctx.globalAlpha = 0.18;
-      ctx.lineWidth = 1 + random() * 3;
-      ctx.stroke();
-    }
-  ctx.globalAlpha = 1;
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(2, 2);
-  return map;
+}
+
+/** Project photograph in physical world units, including rotated skirts and basin walls. */
+function StoneMaterial({ map, width, height, finish, origin }: {
+  map: THREE.Texture | null; width: number; height: number; finish: string;
+  origin: [number, number, number];
+}) {
+  const material = useMemo(() => {
+    const scale = stoneScale(width, height);
+    const roughness = SURFACE_FINISHES.find((f) => f.id === finish)?.roughness ?? 0.18;
+    const m = new THREE.MeshPhysicalMaterial({ map, roughness, metalness: 0,
+      clearcoat: finish === "polido" ? 0.25 : 0, clearcoatRoughness: roughness });
+    if (!map) m.color.set(sceneColors().surface);
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms['stoneSize'] = { value: new THREE.Vector2(scale.width, scale.height) };
+      shader.uniforms['stoneOrigin'] = { value: new THREE.Vector3(...origin) };
+      shader.vertexShader = `varying vec3 vStonePosition; varying vec3 vStoneNormal;\n${shader.vertexShader}`;
+      shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+        vStonePosition = (modelMatrix * vec4(position, 1.0)).xyz;
+        vStoneNormal = normalize(mat3(modelMatrix) * normal);`);
+      shader.fragmentShader = `uniform vec2 stoneSize; uniform vec3 stoneOrigin; varying vec3 vStonePosition; varying vec3 vStoneNormal;\n${shader.fragmentShader}`;
+      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+        #ifdef USE_MAP
+          vec3 n = abs(normalize(vStoneNormal));
+          vec3 stonePosition = vStonePosition + stoneOrigin;
+          vec2 coords = n.y >= n.x && n.y >= n.z ? stonePosition.xz :
+            (n.z >= n.x ? vec2(stonePosition.x, stonePosition.z - stonePosition.y) : vec2(stonePosition.x - stonePosition.y, stonePosition.z));
+          diffuseColor *= texture2D(map, coords / stoneSize);
+        #endif`);
+    };
+    m.customProgramCacheKey = () => 'stone-photo-projection-v2';
+    return m;
+  }, [map, width, height, finish, origin]);
+  useEffect(() => () => material.dispose(), [material]);
+  return <primitive object={material} attach="material" />;
 }
 
 function outline(model: QuoteModel, p: QuoteParams) {
@@ -95,21 +103,19 @@ function roundedRect(w: number, h: number, cx: number, cy: number) {
 function Project({
   model,
   params: p,
-  color,
-  texture,
+  map,
+  width,
+  height,
+  finish,
 }: {
   model: QuoteModel;
   params: QuoteParams;
-  color: string;
-  texture: string;
+  map: THREE.Texture | null;
+  width: number;
+  height: number;
+  finish: string;
 }) {
-  const map = useMemo(() => stoneTexture(color, texture), [color, texture]);
-  useEffect(
-    () => () => {
-      map?.dispose();
-    },
-    [map],
-  );
+  const colors = useMemo(sceneColors, []);
   const data = useMemo(() => {
     const points = outline(model, p),
       shape = new THREE.Shape(points);
@@ -174,7 +180,9 @@ function Project({
     return { geo, front, back, cx, cy, w, h };
   }, [model, p]);
   useEffect(() => () => data.geo.dispose(), [data]);
-  const material = <meshStandardMaterial map={map} roughness={0.26} metalness={0.04} />;
+  const origin = useMemo<[number, number, number]>(() => [p.length / 200, -0.25,
+    (model.shape === "L" ? Math.max(p.depth, p.returnLength) : p.depth) / 200], [p.length, p.depth, p.returnLength, model.shape]);
+  const material = <StoneMaterial map={map} width={width} height={height} finish={finish} origin={origin} />;
   const side = (a: THREE.Vector2, b: THREE.Vector2, height: number, key: string, up: boolean) => {
     const length = a.distanceTo(b);
     const angle = -Math.atan2(b.y - a.y, b.x - a.x);
@@ -196,7 +204,7 @@ function Project({
     p.sink === "esculpida" ? (
       material
     ) : (
-      <meshStandardMaterial color="silver" metalness={0.85} roughness={0.27} />
+      <meshStandardMaterial color={colors.metal} metalness={0.85} roughness={0.27} />
     );
   return (
     <group
@@ -236,7 +244,7 @@ function Project({
           </mesh>
           <mesh position={[0, -sinkDepth + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[0.022, 24]} />
-            <meshStandardMaterial color="silver" metalness={0.8} roughness={0.2} />
+            <meshStandardMaterial color={colors.metal} metalness={0.8} roughness={0.2} />
           </mesh>
         </group>
       )}
@@ -256,7 +264,7 @@ function Project({
               48,
             ]}
           />
-          <meshStandardMaterial color="ivory" roughness={0.2} side={THREE.DoubleSide} />
+          <meshStandardMaterial color={colors.ceramic} roughness={0.2} side={THREE.DoubleSide} />
         </mesh>
       )}
     </group>
@@ -287,19 +295,43 @@ function Ready({
 export default function QuoteScene({
   model,
   params,
-  color,
-  texture,
+  photoUrl,
+  width,
+  height,
+  finish,
   onCanvas,
 }: {
   model: QuoteModel;
   params: QuoteParams;
-  color: string;
-  texture: string;
+  photoUrl: string | null;
+  width: number;
+  height: number;
+  finish: string;
   onCanvas?: (canvas: HTMLCanvasElement) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const colors = useMemo(sceneColors, []);
+  const [loaded, setLoaded] = useState<{ url: string; map: THREE.Texture } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const map = loaded?.url === photoUrl ? loaded.map : null;
+  useEffect(() => {
+    setFailed(null);
+    if (!photoUrl) return;
+    let active = true;
+    let texture: THREE.Texture | null = null;
+    new THREE.TextureLoader().load(photoUrl, (t) => {
+      if (!active) { t.dispose(); return; }
+      texture = t;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+      t.anisotropy = 4;
+      setLoaded({ url: photoUrl, map: t });
+    }, undefined, () => { if (active) setFailed(photoUrl); });
+    return () => { active = false; texture?.dispose(); };
+  }, [photoUrl]);
   return (
-    <div ref={ref} className="h-full min-h-72 w-full touch-none" aria-label="Projeto 3D">
+    <div ref={ref} className="relative h-full min-h-72 w-full touch-none" aria-label="Projeto 3D" data-photo-ready={Boolean(photoUrl && map)}>
+      {photoUrl && !map && <p role="status" className="absolute left-3 top-3 z-10 bg-background/90 px-3 py-2 text-xs text-foreground">{failed === photoUrl ? "Foto indisponível. Confira o material." : "Carregando foto da pedra..."}</p>}
       <Canvas
         fallback={
           <p className="p-6 text-center text-muted-foreground">
@@ -312,7 +344,7 @@ export default function QuoteScene({
         camera={{ position: [2.8, 2.3, 3.3], fov: 38 }}
         gl={{ preserveDrawingBuffer: true, antialias: true }}
       >
-        <color attach="background" args={["#b5babc"]} />
+        <color attach="background" args={[colors.background]} />
         <ambientLight intensity={0.45} />
         <directionalLight
           position={[3, 5, 4]}
@@ -335,7 +367,7 @@ export default function QuoteScene({
           />
         </Environment>
         <Bounds fit clip observe margin={1.1}>
-          <Project model={model} params={params} color={color} texture={texture} />
+          <Project model={model} params={params} map={map} width={width} height={height} finish={finish} />
         </Bounds>
         <OrbitControls
           makeDefault
@@ -343,10 +375,10 @@ export default function QuoteScene({
           maxPolarAngle={Math.PI * 0.72}
           enablePan={false}
         />
-        <Ready
+        {(!photoUrl || map) && <Ready key={photoUrl}
           onReady={() => ref.current?.setAttribute("data-scene-ready", "true")}
           {...(onCanvas ? { onCanvas } : {})}
-        />
+        />}
       </Canvas>
     </div>
   );

@@ -72,6 +72,11 @@ export type Database = {
           id: string
           name: string
           price_per_m2: number
+          slab_height_cm: number
+          slab_photo: string | null
+          slab_width_cm: number
+          stone_reference: string | null
+          surface_finish: string
           texture: string
         }
         ComputedFields: never
@@ -81,6 +86,11 @@ export type Database = {
           id?: string
           name: string
           price_per_m2?: number
+          slab_height_cm?: number
+          slab_photo?: string | null
+          slab_width_cm?: number
+          stone_reference?: string | null
+          surface_finish?: string
           texture?: string
         }
         Update: {
@@ -89,6 +99,11 @@ export type Database = {
           id?: string
           name?: string
           price_per_m2?: number
+          slab_height_cm?: number
+          slab_photo?: string | null
+          slab_width_cm?: number
+          stone_reference?: string | null
+          surface_finish?: string
           texture?: string
         }
         Relationships: []
