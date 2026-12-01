@@ -349,7 +349,7 @@ function AccessoryResizeHandle({
   function handlePointerDown(event: ThreeEvent<PointerEvent>) {
     if (event.button !== 0) return;
     event.stopPropagation();
-    event.target.setPointerCapture(event.pointerId);
+    setR3FPointerCapture(event);
     dragging.current = true;
     onDraggingChange(true);
   }
@@ -370,7 +370,7 @@ function AccessoryResizeHandle({
     if (!dragging.current) return;
     event.stopPropagation();
     dragging.current = false;
-    event.target.releasePointerCapture(event.pointerId);
+    releaseR3FPointerCapture(event);
     onDraggingChange(false);
     setHovered(false);
   }
