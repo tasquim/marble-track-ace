@@ -8,7 +8,7 @@ const extras = [
   { code: "furo_torneira", name: "Furo de torneira", unit: "un", price: 30 },
   { code: "acabamento_45", name: "Acabamento 45°", unit: "ml", price: 50 },
 ];
-const p: QuoteParams = { length: 200, depth: 60, thickness: 2, returnLength: 0, backsplash: 10, skirt: 5, sink: "sobrepor", faucetHoles: 1, miter45: true };
+const p: QuoteParams = { ...model.defaults, length: 200, depth: 60, thickness: 2, returnLength: 0, backsplash: 10, skirt: 5, sink: "sobrepor", faucetHoles: 1, miter45: true };
 
 describe("priceQuote", () => {
   it("soma tampo, frontão e saia em m² vezes o preço da pedra", () => {
