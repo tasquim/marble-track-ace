@@ -191,6 +191,23 @@ function accessoryHole(
 
 type AccessoryKind = "sink" | "cooktop";
 
+type R3FPointerCaptureTarget = {
+  setPointerCapture(pointerId: number): void;
+  releasePointerCapture(pointerId: number): void;
+};
+
+function setR3FPointerCapture(event: ThreeEvent<PointerEvent>) {
+  // React Three Fiber decorates the runtime target with these methods.
+  // Its current public TypeScript type still falls back to DOM EventTarget.
+  const target = event.target as unknown as R3FPointerCaptureTarget;
+  target.setPointerCapture(event.pointerId);
+}
+
+function releaseR3FPointerCapture(event: ThreeEvent<PointerEvent>) {
+  const target = event.target as unknown as R3FPointerCaptureTarget;
+  target.releasePointerCapture(event.pointerId);
+}
+
 function AccessoryDragSurface({
   centerX,
   centerZ,
@@ -224,7 +241,7 @@ function AccessoryDragSurface({
     if (!point) return;
 
     event.stopPropagation();
-    event.target.setPointerCapture(event.pointerId);
+    setR3FPointerCapture(event);
     dragging.current = true;
     grabOffset.current = {
       x: centerX - point.x,
@@ -248,7 +265,7 @@ function AccessoryDragSurface({
     if (!dragging.current) return;
     event.stopPropagation();
     dragging.current = false;
-    event.target.releasePointerCapture(event.pointerId);
+    releaseR3FPointerCapture(event);
     onDraggingChange(false);
     setHovered(false);
   }
@@ -928,8 +945,8 @@ function CounterModel({
 }
 
 export function Quote3DModule() {
-  const [category, setCategory] = useState<string>(QUOTE_CATEGORIES[0].id);
-  const [model, setModel] = useState<QuoteModel>(QUOTE_MODELS[0]);
+  const [category, setCategory] = useState<string>(QUOTE_CATEGORIES[0]!.id);
+  const [model, setModel] = useState<QuoteModel>(QUOTE_MODELS[0]!);
   const [params, setParams] = useState<QuoteParams>(model.defaults);
   const [materials, setMaterials] = useState<QuoteStoneMaterial[]>([]);
   const [materialsLoading, setMaterialsLoading] = useState(true);
