@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -231,6 +231,36 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_stone_materials: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          photo_source: string | null
+          photo_url: string | null
+          price_per_m2: number
+          stone_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          photo_source?: string | null
+          photo_url?: string | null
+          price_per_m2?: number
+          stone_type?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          photo_source?: string | null
+          photo_url?: string | null
+          price_per_m2?: number
+          stone_type?: string
+        }
+        Relationships: []
+      }
       quotes: {
         Row: {
           area_m2: number
@@ -245,6 +275,7 @@ export type Database = {
           params: Json
           phone: string | null
           status: string
+          stone_material_id: string | null
           total: number
           updated_at: string
         }
@@ -261,6 +292,7 @@ export type Database = {
           params?: Json
           phone?: string | null
           status?: string
+          stone_material_id?: string | null
           total?: number
           updated_at?: string
         }
@@ -277,6 +309,7 @@ export type Database = {
           params?: Json
           phone?: string | null
           status?: string
+          stone_material_id?: string | null
           total?: number
           updated_at?: string
         }
@@ -286,6 +319,13 @@ export type Database = {
             columns: ["material_id"]
             isOneToOne: false
             referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_stone_material_id_fkey"
+            columns: ["stone_material_id"]
+            isOneToOne: false
+            referencedRelation: "quote_stone_materials"
             referencedColumns: ["id"]
           },
         ]
@@ -319,6 +359,23 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      list_public_measurement_jobs: {
+        Args: never
+        Returns: {
+          address: string
+          client_name: string
+          description: string
+          due_date: string
+          id: string
+          phone: string
+          photo_back_url: string
+          photo_summary: string
+          photo_url: string
+          stage: Database["public"]["Enums"]["production_stage"]
+          start_date: string
+          work_order: string
+        }[]
       }
       list_public_production_jobs: {
         Args: never

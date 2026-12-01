@@ -120,6 +120,34 @@
       "when": 1795433784308,
       "tag": "0016_quotes_3d",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796072400000,
+      "tag": "0017_quote_cooktop_cutout",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796072401000,
+      "tag": "0018_stone_photo_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796072402000,
+      "tag": "0019_security_hardening_and_work_order_bucket",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796072403000,
+      "tag": "0020_security_and_rls_performance",
+      "breakpoints": true
     }
   ]
 }
