@@ -586,7 +586,23 @@ function CounterModel({
     <group position={[0, 0, -extension / 2]}>
       <mesh position={[0, thickness / 2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
-        <meshStandardMaterial color="#ffffff" map={stoneMap} roughness={stoneRoughness} metalness={0.02} />
+        <meshStandardMaterial color="#ffffff" roughness={stoneRoughness} metalness={0.02} />
+      </mesh>
+      {/* A face superior recebe uma malha própria para garantir UVs corretos
+          no tampo irregular e preservar os recortes da cuba e do cooktop. */}
+      <mesh
+        position={[0, thickness / 2 + 0.0015, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <shapeGeometry args={[topShape]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          map={stoneMap}
+          roughness={stoneRoughness}
+          metalness={0.02}
+          side={DoubleSide}
+        />
       </mesh>
 
       {/* Etiquetas compactas diretamente sobre as peças de pedra. */}
