@@ -691,22 +691,22 @@ function CounterModel({
             position={[rearCenterX, thickness / 2 + backsplashHeight / 2, -depth / 2 - 0.045]}
             label={`Frontão ${Math.round(rearWidth * 100)} × ${Math.round(params.backsplash)} cm`}
           />
-          {(isL || isU) && extension > 0.01 && (
+          {(isL || (isU && !params.miter45)) && extension > 0.01 && (
             <>
               <StonePiece
                 position={[-width / 2 + returnArmWidth, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
                 size={[0.03, backsplashHeight, extension]}
                 color="#ffffff"
-            map={stoneMap}
-            roughness={stoneRoughness}
+                map={stoneMap}
+                roughness={stoneRoughness}
               />
               {isU && (
                 <StonePiece
                   position={[width / 2 - returnArmWidth, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
                   size={[0.03, backsplashHeight, extension]}
                   color="#ffffff"
-            map={stoneMap}
-            roughness={stoneRoughness}
+                  map={stoneMap}
+                  roughness={stoneRoughness}
                 />
               )}
             </>
@@ -714,7 +714,7 @@ function CounterModel({
         </>
       )}
 
-      {(isL || isU) && extension > 0.01 && backsplashHeight > 0 && (
+      {(isL || (isU && !params.miter45)) && extension > 0.01 && backsplashHeight > 0 && (
         <>
           <DimensionTag
             position={[-width / 2 + 0.015, thickness / 2 + backsplashHeight / 2, depth / 2 + extension / 2]}
@@ -1256,7 +1256,7 @@ export function Quote3DModule() {
                   <p className="text-xs font-medium">{stoneTypeLabel(selectedMaterial.stone_type)} · {selectedMaterial.name}</p>
                   <p className="text-xs text-muted-foreground">{selectedMaterial.photo_url ? "Foto cadastrada para esta pedra" : "Cadastre uma foto para visualizar a pedra real no 3D"}</p>
                   {textureStatus === "loading" && <p className="text-xs text-sky-700">Carregando textura para o modelo 3D…</p>}
-                  {textureStatus === "loaded" && <p className="text-xs text-emerald-700">Textura aplicada ao modelo 3D.</p>}
+                  {textureStatus === "loaded" && <p className="text-xs text-emerald-700">Imagem da pedra carregada para o 3D.</p>}
                   {textureStatus === "error" && <p className="break-words text-xs text-destructive">Falha ao aplicar textura: {textureError}</p>}
                   {selectedMaterial.photo_source?.startsWith("http") && (
                     <a href={selectedMaterial.photo_source} target="_blank" rel="noreferrer" className="text-xs text-primary underline underline-offset-2">Fonte da foto</a>
