@@ -629,23 +629,22 @@ function CounterModel({
         castShadow
         receiveShadow
       >
-        {/* Material 0: paredes laterais da extrusão. */}
-        <meshStandardMaterial
+        {/* ExtrudeGeometry usa o material 0 nas faces planas (tampo e fundo). */}
+        <meshBasicMaterial
           attach="material-0"
+          color="#ffffff"
+          map={stoneMap}
+          side={DoubleSide}
+          toneMapped={false}
+        />
+        {/* Material 1 é aplicado nas paredes laterais da extrusão. */}
+        <meshStandardMaterial
+          attach="material-1"
           color="#ffffff"
           map={stoneMap}
           roughness={stoneRoughness}
           metalness={0.02}
           side={DoubleSide}
-        />
-        {/* Material 1: faces planas superior/inferior, com UVs normalizados.
-            MeshBasic preserva a foto sem a iluminação lavar os veios. */}
-        <meshBasicMaterial
-          attach="material-1"
-          color="#ffffff"
-          map={stoneMap}
-          side={DoubleSide}
-          toneMapped={false}
         />
       </mesh>
 
