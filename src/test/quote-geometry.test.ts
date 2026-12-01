@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExtrudeGeometry, Shape } from "three";
+import { BufferGeometry, ExtrudeGeometry, Shape } from "three";
 import { normalizeCountertopTextureUvs } from "@/lib/quote-geometry";
 
 describe("normalizeCountertopTextureUvs", () => {
@@ -36,7 +36,7 @@ describe("normalizeCountertopTextureUvs", () => {
   });
 
   it("rejects geometry that cannot receive UV coordinates", () => {
-    expect(() => normalizeCountertopTextureUvs(new (class extends (Object as new () => never) {})() as never))
+    expect(() => normalizeCountertopTextureUvs(new BufferGeometry()))
       .toThrow();
   });
 });
