@@ -1,7 +1,8 @@
 const APPROVED_STONE_IMAGE_HOSTS = [
-  "static.wixstatic.com",
+  "wixstatic.com",
   "ingamarmarmores.com.br",
   "dprrevestimentos.com.br",
+  "marmorariasaojose.com.br",
 ] as const;
 
 /**
