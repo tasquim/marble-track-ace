@@ -245,3 +245,37 @@ export function getAccessoryLayout(input: {
     isValid: fitsFootprint && !overlaps,
   };
 }
+
+
+/**
+ * Normalizes the planar UVs of an extruded countertop so its top face uses
+ * the complete stone photograph instead of sampling a tiny area based on
+ * dimensions expressed in meters.
+ *
+ * The extrusion's local X/Y axes are the countertop plan; local Z is thickness.
+ * The same projection also gives the narrow side walls a continuous stone tone.
+ */
+export function normalizeCountertopTextureUvs<T extends import("three").BufferGeometry>(geometry: T): T {
+  geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox;
+  const positions = geometry.getAttribute("position");
+  const uvs = geometry.getAttribute("uv");
+
+  if (!bounds || !positions || !uvs || positions.count !== uvs.count) {
+    throw new Error("Não foi possível preparar as coordenadas da textura da bancada.");
+  }
+
+  const width = Math.max(0.0001, bounds.max.x - bounds.min.x);
+  const depth = Math.max(0.0001, bounds.max.y - bounds.min.y);
+
+  for (let index = 0; index < positions.count; index += 1) {
+    uvs.setXY(
+      index,
+      (positions.getX(index) - bounds.min.x) / width,
+      (positions.getY(index) - bounds.min.y) / depth,
+    );
+  }
+
+  uvs.needsUpdate = true;
+  return geometry;
+}
