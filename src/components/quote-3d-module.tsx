@@ -586,22 +586,22 @@ function CounterModel({
     <group position={[0, 0, -extension / 2]}>
       <mesh position={[0, thickness / 2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <extrudeGeometry args={[topShape, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 }]} />
-        <meshStandardMaterial color="#ffffff" roughness={stoneRoughness} metalness={0.02} />
-      </mesh>
-      {/* A face superior recebe uma malha própria para garantir UVs corretos
-          no tampo irregular e preservar os recortes da cuba e do cooktop. */}
-      <mesh
-        position={[0, thickness / 2 + 0.0015, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-        receiveShadow
-      >
-        <shapeGeometry args={[topShape]} />
+        {/* ExtrudeGeometry separa as faces planas (material 0) das laterais (material 1).
+            A textura deve estar no material 0 para cobrir toda a superfície superior,
+            inclusive a bancada em L/U, sem criar uma segunda malha sobreposta. */}
         <meshStandardMaterial
+          attach="material-0"
           color="#ffffff"
           map={stoneMap}
           roughness={stoneRoughness}
           metalness={0.02}
           side={DoubleSide}
+        />
+        <meshStandardMaterial
+          attach="material-1"
+          color="#ffffff"
+          roughness={stoneRoughness}
+          metalness={0.02}
         />
       </mesh>
 
