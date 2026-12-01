@@ -4,6 +4,7 @@ import { isAllowedStoneTextureUrl } from "@/lib/stone-texture-url";
 describe("stone texture URL validation", () => {
   it("allows the image hosts used by the seeded Brazilian stone catalogue", () => {
     expect(isAllowedStoneTextureUrl("https://static.wixstatic.com/media/stone.jpg")).toBe(true);
+    expect(isAllowedStoneTextureUrl("https://www.marmorariasaojose.com.br/preferidos")).toBe(true);
     expect(isAllowedStoneTextureUrl("https://ingamarmarmores.com.br/assets/stone.webp")).toBe(true);
     expect(isAllowedStoneTextureUrl("https://www.dprrevestimentos.com.br/materiais/stone.webp")).toBe(true);
   });
