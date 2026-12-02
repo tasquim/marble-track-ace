@@ -23,3 +23,4 @@
 - Quotes, material prices and extra rates are manager-only; retain saved breakdowns until an explicit geometry/material change or recalculation to avoid silently repricing saved quotes.
 - Keep slab uploads in private manager-only storage and persist paths, not signed URLs; browser hooks renew temporary image access without changing prices.
 - Project stone photographs in shared world-space physical units for all stone meshes, using photographed dimensions and separate finish roughness; reference samples are not exact lot or cutting-layout guarantees.
+- Render quote dimensions as camera-facing canvas sprites from the editable parameters, and share basin/faucet coordinates through a pure helper, so annotations export with the PNG and fittings stay aligned without affecting pricing.

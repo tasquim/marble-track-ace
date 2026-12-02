@@ -17,3 +17,4 @@
 - [x] Add editable 3D quote models, pricing, manager-only saves, service conversion and image sharing; verified nine models, desktop/mobile, save/reopen, R$750 calculation, approval-to-service draft, PNG download, WhatsApp popup and anonymous privacy. Real-device touch/performance remain user-device checks.
 
 - [x] Add four real stone reference photos, private manager uploads, physical-scale mapping and three surface finishes; verified authenticated upload/save/reopen, unchanged pricing tests, desktop/mobile 3D and PNG export. Exact lot color, real-device performance and cutting-layout vein matching remain physical-device/stock checks.
+- [x] Add reference-style dimensions to all nine 3D quote projects and faucets to sink projects; verified authenticated parameter edits, rotation, nonoverlapping mobile labels, PNG export and unchanged pricing tests.

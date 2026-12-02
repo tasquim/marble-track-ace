@@ -4,6 +4,8 @@ import { Bounds, Environment, Lightformer, OrbitControls } from "@react-three/dr
 import * as THREE from "three";
 import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
+import { sinkLayout } from "@/lib/quote-dimensions";
+import { QuoteAnnotations, QuoteFaucet } from "@/components/quote-annotations";
 
 function sceneColors() {
   const css = getComputedStyle(document.documentElement);
@@ -119,18 +121,14 @@ function Project({
   const data = useMemo(() => {
     const points = outline(model, p),
       shape = new THREE.Shape(points);
-    const corner = model.shape.startsWith("canto");
-    const cx = (p.length / 100) * (corner ? 0.28 : 0.56),
-      cy = (p.depth / 100) * (corner ? 0.28 : 0.52);
-    const w = Math.min(0.48, (p.length / 100) * (corner ? 0.32 : 0.48));
-    const h = Math.min(0.34, (p.depth / 100) * (corner ? 0.32 : 0.57));
+    const { cx, cy, w, h, faucetZ } = sinkLayout(model.shape, p);
     if (p.sink === "sobrepor" || p.sink === "esculpida")
       shape.holes.push(roundedRect(w, h, cx, cy));
     for (let i = 0; i < p.faucetHoles; i++) {
       const hole = new THREE.Path();
       hole.absarc(
         cx + (i - (p.faucetHoles - 1) / 2) * 0.09,
-        Math.max(0.04, cy - h / 2 - 0.06),
+        faucetZ,
         0.014,
         0,
         Math.PI * 2,
@@ -177,7 +175,7 @@ function Project({
           (model.shape === "L" ? Math.max(p.depth, p.returnLength) : p.depth) / 100,
         ),
       ]);
-    return { geo, front, back, cx, cy, w, h };
+    return { geo, front, back, cx, cy, w, h, faucetZ };
   }, [model, p]);
   useEffect(() => () => data.geo.dispose(), [data]);
   const origin = useMemo<[number, number, number]>(() => [p.length / 200, -0.25,
@@ -267,6 +265,12 @@ function Project({
           <meshStandardMaterial color={colors.ceramic} roughness={0.2} side={THREE.DoubleSide} />
         </mesh>
       )}
+      {p.sink !== "none" && <QuoteFaucet
+        position={[data.cx + (p.faucetHoles > 0 ? -(p.faucetHoles - 1) / 2 * 0.09 : 0), 0.006, data.faucetZ]}
+        vessel={p.sink === "apoio"}
+        metal={colors.metal}
+      />}
+      <QuoteAnnotations shape={model.shape} params={p} />
     </group>
   );
 }
@@ -366,7 +370,7 @@ export default function QuoteScene({
             rotation-y={Math.PI / 2}
           />
         </Environment>
-        <Bounds fit clip observe margin={1.1}>
+        <Bounds fit clip observe margin={1.25}>
           <Project model={model} params={params} map={map} width={width} height={height} finish={finish} />
         </Bounds>
         <OrbitControls

@@ -86,6 +86,9 @@
   --scene-surface: #c4c4c4;
   --scene-metal: #c0c0c0;
   --scene-ceramic: #fffff0;
+  --scene-dimension-label: #f7c928;
+  --scene-dimension-text: #242111;
+  --scene-dimension-line: #ffffff;
   --radius: 0.5rem;
   color-scheme: light;
   --logo-surface: oklch(1 0 0);
