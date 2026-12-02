@@ -4,7 +4,7 @@ import { QUOTE_MODELS } from "@/lib/quote-pricing";
 
 describe("project dimensions", () => {
   it("uses each model's editable dimensions", () => {
-    for (const model of QUOTE_MODELS) {
+    for (const model of QUOTE_MODELS.filter((m) => ["reta", "L", "canto-reto", "canto-redondo", "caixa", "torre"].includes(m.shape))) {
       const params = { ...model.defaults, length: 238, depth: 60, backsplash: 12, skirt: 8, thickness: 3 };
       const dimensions = quoteDimensions(model.shape, params);
       expect(dimensions.find((d) => d.id === "length")?.cm).toBe(238);
@@ -27,7 +27,7 @@ describe("project dimensions", () => {
     expect(quoteDimensions(model.shape, { ...model.defaults, backsplash: 0, skirt: 0 }).map((d) => d.id)).toEqual(["length", "depth", "thickness"]);
   });
   it("keeps faucet locations behind the basin in every shape", () => {
-    for (const model of QUOTE_MODELS) {
+    for (const model of QUOTE_MODELS.filter((m) => m.defaults.sink !== "none")) {
       const layout = sinkLayout(model.shape, model.defaults);
       expect(layout.faucetZ).toBeGreaterThan(0);
       expect(layout.faucetZ).toBeLessThan(layout.cy);
@@ -36,5 +36,31 @@ describe("project dimensions", () => {
   it("formats metres and centimetres with Brazilian units", () => {
     expect(dimensionText(238)).toBe("2,38 m");
     expect(dimensionText(60)).toBe("60 cm");
+  });
+  it("annotates the full staircase and a single tread from editable parameters", () => {
+    const model = QUOTE_MODELS.find((m) => m.id === "escada-espelhos");
+    if (!model) throw new Error("Missing stairs");
+    const dims = quoteDimensions(model.shape, { ...model.defaults, steps: 5, height: 18, depth: 30 });
+    expect(dims.find((d) => d.id === "height")?.cm).toBe(90);
+    expect(dims.find((d) => d.id === "total-depth")?.cm).toBe(150);
+    expect(dims.find((d) => d.id === "depth")?.cm).toBe(30);
+    expect(dims.find((d) => d.id === "step-height")?.cm).toBe(18);
+  });
+  it("places vertical strip height on the vertical axis, not the floor", () => {
+    const model = QUOTE_MODELS.find((m) => m.id === "rodape-reto");
+    if (!model) throw new Error("Missing strip");
+    const height = quoteDimensions(model.shape, model.defaults).find((d) => d.id === "depth");
+    expect(height?.start[1]).toBe(0);
+    expect(height?.end[1]).toBe(0.1);
+    expect(height?.cm).toBe(10);
+  });
+  it("shows the real total height on niches and support panels", () => {
+    for (const id of ["nicho-reto", "ilha-laterais", "lavatorio-torre", "forno-moldura"]) {
+      const model = QUOTE_MODELS.find((m) => m.id === id);
+      if (!model) throw new Error("Missing model");
+      const height = quoteDimensions(model.shape, { ...model.defaults, height: 95 }).find((d) => d.id === "height");
+      expect(height?.cm).toBe(95);
+      expect(Math.abs((height?.end[1] ?? 0) - (height?.start[1] ?? 0))).toBeCloseTo(0.95);
+    }
   });
 });

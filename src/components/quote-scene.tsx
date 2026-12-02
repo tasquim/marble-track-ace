@@ -6,6 +6,7 @@ import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
 import { sinkLayout } from "@/lib/quote-dimensions";
 import { QuoteAnnotations, QuoteFaucet } from "@/components/quote-annotations";
+import { isAssemblyShape, stonePieces, topOutline } from "@/lib/quote-pieces";
 
 function sceneColors() {
   const css = getComputedStyle(document.documentElement);
@@ -53,37 +54,7 @@ function StoneMaterial({ map, width, height, finish, origin }: {
 }
 
 function outline(model: QuoteModel, p: QuoteParams) {
-  const l = p.length / 100,
-    d = p.depth / 100,
-    r = p.returnLength / 100;
-  const points: THREE.Vector2[] = [];
-  if (model.shape === "canto-reto")
-    points.push(new THREE.Vector2(0, 0), new THREE.Vector2(l, 0), new THREE.Vector2(0, d));
-  else if (model.shape === "canto-redondo") {
-    points.push(new THREE.Vector2(0, 0), new THREE.Vector2(l, 0));
-    for (let i = 1; i <= 40; i++) {
-      const a = ((i / 40) * Math.PI) / 2;
-      points.push(new THREE.Vector2(l * Math.cos(a), d * Math.sin(a)));
-    }
-  } else if (model.shape === "L")
-    points.push(
-      ...[
-        [0, 0],
-        [l, 0],
-        [l, d],
-        [d, d],
-        [d, Math.max(d, r)],
-        [0, Math.max(d, r)],
-      ].map(([x, y]) => new THREE.Vector2(x ?? 0, y ?? 0)),
-    );
-  else
-    points.push(
-      new THREE.Vector2(0, 0),
-      new THREE.Vector2(l, 0),
-      new THREE.Vector2(l, d),
-      new THREE.Vector2(0, d),
-    );
-  return points;
+  return topOutline(model.shape, p).map(([x, z]) => new THREE.Vector2(x / 100, z / 100));
 }
 function roundedRect(w: number, h: number, cx: number, cy: number) {
   const path = new THREE.Path();
@@ -148,7 +119,7 @@ function Project({
     });
     geo.rotateX(Math.PI / 2);
     const front: [THREE.Vector2, THREE.Vector2][] = [];
-    if (model.shape === "reta") {
+    if (["reta", "caixa", "torre"].includes(model.shape)) {
       const a = points[2],
         b = points[3];
       if (a && b) front.push([a, b]);
@@ -158,16 +129,18 @@ function Project({
         c = points[4],
         d = points[5];
       if (a && b && c && d) front.push([a, b], [b, c], [c, d]);
+    } else if (model.shape === "redonda") {
+      points.forEach((a, i) => { const b = points[(i + 1) % points.length]; if (b) front.push([a, b]); });
     } else
       for (let i = 1; i < points.length - 1; i++) {
         const a = points[i],
           b = points[i + 1];
         if (a && b) front.push([a, b]);
       }
-    const back: [THREE.Vector2, THREE.Vector2][] = [
+    const back: [THREE.Vector2, THREE.Vector2][] = model.shape === "redonda" ? [] : [
       [new THREE.Vector2(0, 0), new THREE.Vector2(p.length / 100, 0)],
     ];
-    if (model.shape !== "reta")
+    if (model.shape === "L" || model.shape.startsWith("canto"))
       back.push([
         new THREE.Vector2(0, 0),
         new THREE.Vector2(
@@ -181,6 +154,13 @@ function Project({
   const origin = useMemo<[number, number, number]>(() => [p.length / 200, -0.25,
     (model.shape === "L" ? Math.max(p.depth, p.returnLength) : p.depth) / 200], [p.length, p.depth, p.returnLength, model.shape]);
   const material = <StoneMaterial map={map} width={width} height={height} finish={finish} origin={origin} />;
+  const pieces = stonePieces(model.shape, p);
+  const assembly = isAssemblyShape(model.shape);
+  const pieceMeshes = pieces.map((piece) => <mesh key={piece.id}
+    position={piece.center.map((v) => v / 100) as [number, number, number]} castShadow receiveShadow>
+    <boxGeometry args={piece.size.map((v) => v / 100) as [number, number, number]} />
+    {material}
+  </mesh>);
   const side = (a: THREE.Vector2, b: THREE.Vector2, height: number, key: string, up: boolean) => {
     const length = a.distanceTo(b);
     const angle = -Math.atan2(b.y - a.y, b.x - a.x);
@@ -204,6 +184,10 @@ function Project({
     ) : (
       <meshStandardMaterial color={colors.metal} metalness={0.85} roughness={0.27} />
     );
+  if (assembly) return <group position={[-p.length / 200, 0.25, -(model.shape === "escada" ? p.depth * Math.max(1, Math.min(20, Math.floor(p.steps ?? 4))) : model.shape === "vertical" ? p.thickness : p.depth) / 200]}>
+    {pieceMeshes}
+    <QuoteAnnotations shape={model.shape} params={p} />
+  </group>;
   return (
     <group
       position={[
@@ -215,6 +199,7 @@ function Project({
       <mesh geometry={data.geo} castShadow receiveShadow>
         {material}
       </mesh>
+      {pieceMeshes}
       {p.backsplash > 0 &&
         data.back.map(([a, b], i) => side(a, b, p.backsplash / 100, `b${i}`, true))}
       {p.skirt > 0 && data.front.map(([a, b], i) => side(a, b, p.skirt / 100, `s${i}`, false))}
@@ -265,7 +250,7 @@ function Project({
           <meshStandardMaterial color={colors.ceramic} roughness={0.2} side={THREE.DoubleSide} />
         </mesh>
       )}
-      {p.sink !== "none" && <QuoteFaucet
+      {p.sink !== "none" && model.category !== "cubas" && <QuoteFaucet
         position={[data.cx + (p.faucetHoles > 0 ? -(p.faucetHoles - 1) / 2 * 0.09 : 0), 0.006, data.faucetZ]}
         vessel={p.sink === "apoio"}
         metal={colors.metal}

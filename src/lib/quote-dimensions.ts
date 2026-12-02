@@ -1,4 +1,5 @@
 import type { ModelShape, QuoteParams } from "@/lib/quote-pricing";
+import { isAssemblyShape } from "@/lib/quote-pieces";
 
 export type DimensionPoint = [number, number, number];
 export type QuoteDimension = {
@@ -20,6 +21,24 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
   const l = p.length / 100, d = p.depth / 100;
   const r = shape === "L" ? Math.max(d, p.returnLength / 100) : d;
   const t = p.thickness / 100;
+  if (isAssemblyShape(shape)) {
+    const h = (p.height ?? 80) / 100;
+    const steps = Math.max(1, Math.min(20, Math.floor(p.steps ?? 4)));
+    const top = shape === "vertical" ? d : shape === "escada" ? h * steps : shape === "mesa" ? 0 : h;
+    const totalDepth = shape === "escada" ? d * steps : shape === "vertical" ? t : d;
+    const dimensions: QuoteDimension[] = [
+      { id: "length", cm: p.length, start: [0, top, 0], end: [l, top, 0], offset: [0, 0.12, -0.15] },
+      { id: "depth", cm: p.depth, start: [l, shape === "vertical" ? 0 : top, 0], end: shape === "vertical" ? [l, d, 0] : [l, top, d], offset: [0.2, 0.08, 0] },
+      { id: "thickness", cm: p.thickness, start: [0, top, 0], end: shape === "vertical" ? [0, top, t] : [0, top - t, 0], offset: [-0.18, 0.05, 0] },
+    ];
+    if (shape !== "vertical") dimensions.push({ id: "height", cm: (p.height ?? 80) * (shape === "escada" ? steps : 1),
+      start: [0, shape === "mesa" ? -h : 0, totalDepth], end: [0, top, totalDepth], offset: [-0.2, 0, 0.12] });
+    if (shape === "escada") dimensions.push(
+      { id: "total-depth", cm: p.depth * steps, start: [l, 0, 0], end: [l, 0, totalDepth], offset: [0.26, 0, 0] },
+      { id: "step-height", cm: p.height ?? 80, start: [l, 0, totalDepth], end: [l, h, totalDepth], offset: [0.2, 0.06, 0.16] },
+    );
+    return dimensions;
+  }
   const back = p.backsplash / 100;
   const dimensions: QuoteDimension[] = [
     { id: "length", cm: p.length, start: [0, back, 0], end: [l, back, 0], offset: [0, 0.1, -0.17] },
@@ -42,6 +61,8 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
     dimensions.push({ id: "skirt", cm: p.skirt, start: [x, -p.skirt / 100, z],
       end: [x, 0, z], offset: [0.24, 0, 0.2] });
   }
+  if (shape === "torre") dimensions.push({ id: "height", cm: p.height ?? 80,
+    start: [0, -(p.height ?? 80) / 100, d], end: [0, 0, d], offset: [-0.2, 0, 0.15] });
   return dimensions.filter((dimension) => dimension.cm > 0);
 }
 

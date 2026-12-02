@@ -1,5 +1,7 @@
 export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
-export type ModelShape = "reta" | "L" | "canto-reto" | "canto-redondo";
+import { assemblyMiterLength, isAssemblyShape, stonePieces } from "@/lib/quote-pieces";
+
+export type ModelShape = "reta" | "L" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
 
 export type QuoteParams = {
   length: number; // cm
@@ -11,11 +13,15 @@ export type QuoteParams = {
   sink: SinkType;
   faucetHoles: number;
   miter45: boolean;
+  height?: number; // cm; total height, except stairs where it is one step's height
+  steps?: number;
+  risers?: boolean;
+  shelf?: boolean;
 };
 
 export type QuoteModel = {
   id: string;
-  category: "bancadas" | "lavatorios" | "lavatorios-canto";
+  category: (typeof QUOTE_CATEGORIES)[number]["id"];
   name: string;
   shape: ModelShape;
   defaults: QuoteParams;
@@ -31,12 +37,31 @@ const base: QuoteParams = {
   sink: "sobrepor",
   faucetHoles: 1,
   miter45: false,
+  height: 80,
+  steps: 4,
+  risers: true,
+  shelf: false,
 };
 
 export const QUOTE_CATEGORIES = [
   { id: "bancadas", name: "Bancadas e pias" },
   { id: "lavatorios", name: "Lavatórios" },
   { id: "lavatorios-canto", name: "Lavatórios de canto" },
+  { id: "passa-pratos", name: "Passa-pratos" },
+  { id: "balcoes", name: "Balcões sobre mureta" },
+  { id: "lavatorios-caixa", name: "Lavatórios caixa e de torre" },
+  { id: "soleiras", name: "Soleiras" },
+  { id: "peitoris", name: "Peitoris" },
+  { id: "rodapes", name: "Rodapés" },
+  { id: "nichos", name: "Nichos" },
+  { id: "lavanderia", name: "Lavanderia" },
+  { id: "filetes", name: "Filetes e baguetes" },
+  { id: "ilhas", name: "Ilhas e penínsulas" },
+  { id: "cubas", name: "Cubas esculpidas" },
+  { id: "escadas", name: "Escadas" },
+  { id: "churrasqueira", name: "Churrasqueira e forno" },
+  { id: "mesas", name: "Tampos de mesa e móveis" },
+  { id: "pingadeiras", name: "Pingadeiras e capas" },
 ] as const;
 
 export const QUOTE_MODELS: QuoteModel[] = [
@@ -105,6 +130,45 @@ export const QUOTE_MODELS: QuoteModel[] = [
   },
 ];
 
+const dry: QuoteParams = { ...base, sink: "none", faucetHoles: 0, backsplash: 0, skirt: 0 };
+const moreModels: Array<[string, QuoteModel["category"], string, ModelShape, Partial<QuoteParams>]> = [
+  ["passa-prato-reto", "passa-pratos", "Passa-prato reto", "reta", { length: 150, depth: 35 }],
+  ["passa-prato-saia", "passa-pratos", "Passa-prato com saia", "reta", { length: 150, depth: 40, skirt: 10, miter45: true }],
+  ["balcao-mureta", "balcoes", "Balcão reto sobre mureta", "reta", { length: 200, depth: 45 }],
+  ["balcao-mureta-l", "balcoes", "Balcão sobre mureta em L", "L", { length: 200, depth: 45, returnLength: 140, skirt: 10 }],
+  ["lavatorio-caixa", "lavatorios-caixa", "Lavatório caixa", "caixa", { length: 90, depth: 50, sink: "esculpida", faucetHoles: 1, skirt: 20, miter45: true }],
+  ["lavatorio-torre", "lavatorios-caixa", "Lavatório de torre", "torre", { length: 60, depth: 45, height: 85, sink: "esculpida", faucetHoles: 1, skirt: 20, miter45: true }],
+  ["soleira-reta", "soleiras", "Soleira reta", "reta", { length: 90, depth: 15 }],
+  ["soleira-larga", "soleiras", "Soleira larga", "reta", { length: 120, depth: 25 }],
+  ["peitoril-reto", "peitoris", "Peitoril reto", "reta", { length: 120, depth: 20 }],
+  ["peitoril-saia", "peitoris", "Peitoril com saia", "reta", { length: 150, depth: 25, skirt: 5 }],
+  ["rodape-reto", "rodapes", "Rodapé reto", "vertical", { length: 100, depth: 10 }],
+  ["rodape-alto", "rodapes", "Rodapé alto", "vertical", { length: 100, depth: 20 }],
+  ["nicho-reto", "nichos", "Nicho retangular", "nicho", { length: 60, depth: 12, height: 30, miter45: true }],
+  ["nicho-prateleira", "nichos", "Nicho com prateleira", "nicho", { length: 60, depth: 12, height: 60, shelf: true, miter45: true }],
+  ["lavanderia-tanque", "lavanderia", "Lavanderia com tanque", "reta", { length: 120, depth: 60, backsplash: 15, skirt: 5, sink: "sobrepor", faucetHoles: 1 }],
+  ["lavanderia-esculpida", "lavanderia", "Lavanderia com cuba esculpida", "reta", { length: 150, depth: 65, backsplash: 15, skirt: 20, sink: "esculpida", faucetHoles: 1, miter45: true }],
+  ["filete-reto", "filetes", "Filete reto", "vertical", { length: 100, depth: 4 }],
+  ["baguete-reta", "filetes", "Baguete reta", "reta", { length: 100, depth: 5, thickness: 3 }],
+  ["ilha-laterais", "ilhas", "Ilha com laterais em pedra", "mesa", { length: 220, depth: 90, height: 90, miter45: true }],
+  ["peninsula-l", "ilhas", "Península em L", "L", { length: 220, depth: 80, returnLength: 160, skirt: 10, miter45: true }],
+  ["cuba-retangular", "cubas", "Cuba esculpida retangular", "caixa", { length: 60, depth: 45, sink: "esculpida", skirt: 18, miter45: true }],
+  ["cuba-larga", "cubas", "Cuba esculpida larga", "caixa", { length: 80, depth: 45, sink: "esculpida", skirt: 20, miter45: true }],
+  ["escada-espelhos", "escadas", "Escada com espelhos", "escada", { length: 100, depth: 30, height: 17, steps: 4 }],
+  ["escada-pisos", "escadas", "Escada somente pisos", "escada", { length: 100, depth: 30, height: 17, steps: 4, risers: false }],
+  ["churrasqueira-revestida", "churrasqueira", "Revestimento de churrasqueira", "churrasqueira", { length: 90, depth: 40, height: 100, miter45: true }],
+  ["forno-moldura", "churrasqueira", "Moldura de forno", "churrasqueira", { length: 80, depth: 15, height: 60, miter45: true }],
+  ["mesa-retangular", "mesas", "Tampo retangular", "reta", { length: 160, depth: 90 }],
+  ["mesa-redonda", "mesas", "Tampo redondo ou oval", "redonda", { length: 120, depth: 120 }],
+  ["pingadeira-reta", "pingadeiras", "Pingadeira com saia", "reta", { length: 150, depth: 25, skirt: 4 }],
+  ["capa-muro", "pingadeiras", "Capa de muro reta", "reta", { length: 150, depth: 30 }],
+];
+QUOTE_MODELS.push(...moreModels.map(([id, category, name, shape, defaults]) => ({ id, category, name, shape, defaults: { ...dry, ...defaults } })));
+
+export function canHaveSink(model: QuoteModel) {
+  return ["bancadas", "lavatorios", "lavatorios-canto", "lavatorios-caixa", "lavanderia", "ilhas"].includes(model.category) && !isAssemblyShape(model.shape);
+}
+
 export type ExtraPrice = { code: string; name: string; unit: string; price: number };
 export type BreakdownLine = {
   label: string;
@@ -126,10 +190,16 @@ export function frontLength(shape: ModelShape, p: QuoteParams): number {
     const h = ((a - b) / (a + b)) ** 2;
     return (Math.PI / 4) * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
   }
+  if (shape === "redonda") {
+    const a = p.length / 2, b = p.depth / 2;
+    const h = ((a - b) / (a + b)) ** 2;
+    return Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h)));
+  }
   return p.length;
 }
 /** Back (wall) length (cm) where the frontão runs. */
 export function backLength(shape: ModelShape, p: QuoteParams): number {
+  if (shape === "redonda") return 0;
   if (shape === "L") return p.length + Math.max(p.depth, p.returnLength);
   if (shape === "canto-reto" || shape === "canto-redondo") return p.length + p.depth;
   return p.length;
@@ -139,6 +209,7 @@ export function topArea(shape: ModelShape, p: QuoteParams): number {
     return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
   if (shape === "canto-redondo") return ((Math.PI / 4) * p.length * p.depth) / 10000;
+  if (shape === "redonda") return Math.PI * p.length * p.depth / 4 / 10000;
   return (p.length * p.depth) / 10000;
 }
 
@@ -148,10 +219,12 @@ export function priceQuote(
   pricePerM2: number,
   extras: ExtraPrice[],
 ) {
-  const top = topArea(model.shape, p);
-  const back = p.backsplash > 0 ? (backLength(model.shape, p) * p.backsplash) / 10000 : 0;
-  const skirt = p.skirt > 0 ? (frontLength(model.shape, p) * p.skirt) / 10000 : 0;
-  const area = r2(top + back + skirt);
+  const assembly = isAssemblyShape(model.shape);
+  const pieces = stonePieces(model.shape, p);
+  const top = assembly ? 0 : topArea(model.shape, p);
+  const back = !assembly && p.backsplash > 0 ? (backLength(model.shape, p) * p.backsplash) / 10000 : 0;
+  const skirt = !assembly && p.skirt > 0 ? (frontLength(model.shape, p) * p.skirt) / 10000 : 0;
+  const area = r2(top + back + skirt + pieces.reduce((sum, piece) => sum + piece.areaM2, 0));
   const lines: BreakdownLine[] = [];
   const stone = (label: string, m2: number) =>
     m2 > 0 &&
@@ -165,6 +238,7 @@ export function priceQuote(
   stone("Tampo", top);
   stone("Frontão", back);
   stone("Saia", skirt);
+  pieces.forEach((piece) => stone(piece.label, piece.areaM2));
   const find = (code: string) => extras.find((e) => e.code === code);
   const add = (code: string, qty: number) => {
     const e = find(code);
@@ -177,10 +251,15 @@ export function priceQuote(
       total: r2(qty * e.price),
     });
   };
-  if (p.sink === "esculpida") add("cuba_esculpida", 1);
-  if (p.sink === "sobrepor") add("recorte_cuba", 1);
-  add("furo_torneira", p.faucetHoles);
-  if (p.miter45 && p.skirt > 0) add("acabamento_45", frontLength(model.shape, p) / 100);
+  if (!assembly) {
+    if (p.sink === "esculpida") add("cuba_esculpida", 1);
+    if (p.sink === "sobrepor") add("recorte_cuba", 1);
+    add("furo_torneira", p.faucetHoles);
+  }
+  if (p.miter45) {
+    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" ? 2 * p.depth / 100 : 0);
+    add("acabamento_45", edges);
+  }
   const total = r2(lines.reduce((s, l) => s + l.total, 0));
   return { area, lines, total };
 }

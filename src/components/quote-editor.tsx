@@ -23,12 +23,14 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { QuoteModelPreview } from "@/components/quote-model-preview";
+import { isAssemblyShape } from "@/lib/quote-pieces";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import type { Material } from "@/lib/production";
 import {
   priceQuote,
+  canHaveSink,
   QUOTE_CATEGORIES,
   QUOTE_MODELS,
   type QuoteModel,
@@ -113,7 +115,7 @@ export function QuoteEditor({
   onCreateService: (d: QuoteServiceDraft) => void;
 }) {
   const [view, setView] = useState<"list" | "gallery" | "editor">("list"),
-    [category, setCategory] = useState("bancadas");
+    [category, setCategory] = useState("all");
   const [quotes, setQuotes] = useState<Quote[]>([]),
     [extras, setExtras] = useState<ExtraPrice[]>([]),
     [loading, setLoading] = useState(true),
@@ -234,7 +236,7 @@ export function QuoteEditor({
   const unpriced = !material || result.lines.some((l) => l.unitPrice <= 0);
   const description =
     model && params
-      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.shape === "L" ? ` · retorno ${params.returnLength} cm` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}`
+      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.shape === "L" ? ` · retorno ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}`
       : "";
   async function save() {
     if (!model || !params || !client.trim() || !material) {
@@ -428,21 +430,33 @@ export function QuoteEditor({
           </Button>
           <h2 className="font-display text-2xl font-bold">Projetos prontos</h2>
         </div>
-        <div className="overflow-x-auto">
-          <Tabs value={category} onValueChange={setCategory}>
-            <TabsList className="h-auto w-max gap-1">
-              {QUOTE_CATEGORIES.map((c) => (
-                <TabsTrigger key={c.id} value={c.id} className="py-2">
-                  {c.name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{category === "all" ? `${QUOTE_CATEGORIES.length} categorias · ${QUOTE_MODELS.length} modelos` : `${QUOTE_MODELS.filter((m) => m.category === category).length} modelos`}</p>
+          <div className="w-full sm:w-72">
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger aria-label="Categoria do projeto"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as categorias</SelectItem>
+                {QUOTE_CATEGORIES.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
-          {QUOTE_MODELS.filter((m) => m.category === category).map((m) => (
+          {category === "all" ? QUOTE_CATEGORIES.map((c) => {
+            const models = QUOTE_MODELS.filter((m) => m.category === c.id);
+            const representative = models[0];
+            if (!representative) return null;
+            return <Button key={c.id} aria-label={`${c.name} ${models.length} modelos`} variant="outline" className="h-auto flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal" onClick={() => setCategory(c.id)}>
+              <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                {previewUrls[representative.id] ? <img src={previewUrls[representative.id]} alt={c.name} className="h-full w-full object-cover" /> : <QuoteModelPreview model={representative} />}
+              </div>
+              <div className="p-4"><span className="block font-semibold">{c.name}</span><span className="mt-1 block text-xs text-muted-foreground">{models.length} modelos</span></div>
+            </Button>;
+          }) : QUOTE_MODELS.filter((m) => m.category === category).map((m) => (
             <Button
               key={m.id}
+              aria-label={m.name}
               variant="outline"
               className="h-auto flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal"
               onClick={() => choose(m)}
@@ -455,13 +469,13 @@ export function QuoteEditor({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <Box className="size-16 text-muted-foreground" />
+                  <QuoteModelPreview model={m} />
                 )}
               </div>
               <div className="p-4">
                 <span className="block font-semibold">{m.name}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  {m.defaults.length} × {m.defaults.depth} cm
+                  {m.defaults.length} × {m.defaults.depth} cm{["nicho", "churrasqueira", "mesa", "torre"].includes(m.shape) ? ` · altura ${m.defaults.height} cm` : ""}{m.shape === "escada" ? ` · ${m.defaults.steps} degraus` : ""}
                 </span>
               </div>
             </Button>
@@ -654,16 +668,16 @@ export function QuoteEditor({
                 name="length"
                 label="Comprimento"
                 value={params.length}
-                min={30}
-                max={500}
+                min={model.shape === "nicho" ? params.thickness * 2 + 1 : 5}
+                max={600}
                 onChange={(v) => change("length", v)}
               />
               <Measure
                 name="depth"
-                label="Profundidade"
+                label={model.shape === "vertical" ? "Altura da faixa" : model.shape === "escada" ? "Piso do degrau" : "Profundidade"}
                 value={params.depth}
-                min={25}
-                max={150}
+                min={model.shape === "vertical" ? 1 : params.thickness + 1}
+                max={300}
                 onChange={(v) => change("depth", v)}
               />
               <Measure
@@ -671,7 +685,7 @@ export function QuoteEditor({
                 label="Espessura"
                 value={params.thickness}
                 min={1}
-                max={10}
+                max={model.shape === "escada" ? Math.min(10, (params.height ?? 17) - 1) : 10}
                 onChange={(v) => change("thickness", v)}
               />
               {model.shape === "L" && (
@@ -684,27 +698,41 @@ export function QuoteEditor({
                   onChange={(v) => change("returnLength", v)}
                 />
               )}
-              <Measure
+              {["nicho", "mesa", "churrasqueira", "torre", "escada"].includes(model.shape) && <Measure
+                name="height"
+                label={model.shape === "escada" ? "Altura do degrau" : "Altura total"}
+                value={params.height ?? 80}
+                min={model.shape === "nicho" ? params.thickness * 2 + 1 : params.thickness + 1}
+                max={model.shape === "escada" ? 30 : 250}
+                onChange={(v) => change("height", v)}
+              />}
+              {!isAssemblyShape(model.shape) && model.shape !== "redonda" && <Measure
                 name="backsplash"
                 label="Frontão (0 = sem)"
                 value={params.backsplash}
                 min={0}
                 max={80}
                 onChange={(v) => change("backsplash", v)}
-              />
-              <Measure
+              />}
+              {!isAssemblyShape(model.shape) && <Measure
                 name="skirt"
                 label="Saia (0 = sem)"
                 value={params.skirt}
                 min={0}
                 max={80}
                 onChange={(v) => change("skirt", v)}
-              />
+              />}
             </div>
+            {model.shape === "escada" && <div className="mt-3 space-y-3">
+              <div className="space-y-2"><Label htmlFor="quote-steps">Quantidade de degraus</Label><Input id="quote-steps" type="number" min={1} max={20} value={params.steps ?? 4} onChange={(e) => change("steps", Math.max(1, Math.min(20, Math.floor(Number(e.target.value) || 1))))} /></div>
+              <Label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-primary" checked={params.risers !== false} onChange={(e) => change("risers", e.target.checked)} />Incluir espelhos</Label>
+              <p className="text-xs tabular-nums text-muted-foreground">Altura total: {((params.steps ?? 4) * (params.height ?? 17)).toLocaleString("pt-BR")} cm · Avanço total: {((params.steps ?? 4) * params.depth).toLocaleString("pt-BR")} cm</p>
+            </div>}
+            {model.shape === "nicho" && <Label className="mt-3 flex items-center gap-2"><input type="checkbox" className="size-4 accent-primary" checked={params.shelf ?? false} onChange={(e) => change("shelf", e.target.checked)} />Prateleira central</Label>}
           </div>
           <div className="space-y-3">
-            <h3 className="font-semibold">Cuba e acabamentos</h3>
-            <Select
+            <h3 className="font-semibold">{canHaveSink(model) ? "Cuba e acabamentos" : "Acabamentos"}</h3>
+            {canHaveSink(model) && <><Select
               value={params.sink}
               onValueChange={(v) => change("sink", v as QuoteParams["sink"])}
             >
@@ -734,6 +762,7 @@ export function QuoteEditor({
                 }
               />
             </div>
+            </>}
             <Label className="flex items-center gap-2">
               <input
                 className="size-4 accent-primary"
@@ -787,6 +816,7 @@ export function QuoteEditor({
                 Cuba de apoio ilustrativa, não inclusa no valor.
               </p>
             )}
+            {model.category === "churrasqueira" && <p className="text-xs text-muted-foreground">Somente as peças em pedra. Equipamento, alvenaria e instalação não inclusos.</p>}
           </div>
         </aside>
       </div>
