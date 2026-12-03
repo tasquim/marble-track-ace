@@ -19,4 +19,4 @@
 - [x] Add four real stone reference photos, private manager uploads, physical-scale mapping and three surface finishes; verified authenticated upload/save/reopen, unchanged pricing tests, desktop/mobile 3D and PNG export. Exact lot color, real-device performance and cutting-layout vein matching remain physical-device/stock checks.
 - [x] Add reference-style dimensions to all nine 3D quote projects and faucets to sink projects; verified authenticated parameter edits, rotation, nonoverlapping mobile labels, PNG export and unchanged pricing tests.
 
-- [ ] Add all selected quote categories with dimensioned 3D models, matching pricing, gallery previews and authenticated verification.
+- [x] Add 15 selected quote categories (30 new models) with dimensioned 3D, shared cut-piece pricing and photo-textured gallery previews; verified 45 pricing/dimension/photo tests, authenticated save/reopen and PNG export, niche/stair/oval/tower/oven rendering, and mobile layout. Real-device GPU performance remains a device check.

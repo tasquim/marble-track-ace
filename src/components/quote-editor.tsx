@@ -536,7 +536,7 @@ export function QuoteEditor({
               />
             </Suspense>
             {!stonePhoto.url && <p role="status" className="absolute left-3 top-3 bg-background/90 px-3 py-2 text-xs text-foreground">{stonePhoto.error ?? (stonePhoto.loading ? "Carregando foto da chapa..." : "Material sem foto")}</p>}
-            <div className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums">
+            <div className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums" hidden={model.shape === "escada"}>
               {params.length} × {params.depth} cm · {params.thickness} cm ·{" "}
               {result.area.toLocaleString("pt-BR")} m²
             </div>
