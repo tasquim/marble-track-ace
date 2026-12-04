@@ -10,6 +10,10 @@ import {
   Pencil,
   Search,
   RefreshCw,
+  ChevronRight,
+  Ruler,
+  UserRound,
+  ReceiptText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,6 +28,8 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { QuoteModelPreview } from "@/components/quote-model-preview";
+import { QuoteGallery } from "@/components/quote-gallery";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isAssemblyShape } from "@/lib/quote-pieces";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
@@ -31,13 +37,11 @@ import type { Material } from "@/lib/production";
 import {
   priceQuote,
   canHaveSink,
-  QUOTE_CATEGORIES,
   QUOTE_MODELS,
   type QuoteModel,
   type QuoteParams,
   type ExtraPrice,
 } from "@/lib/quote-pricing";
-import previews from "@/assets/quote-previews.json";
 import { useStonePhoto } from "@/hooks/use-stone-photo";
 import { stoneReference } from "@/lib/stone-library";
 const Scene = lazy(() => import("@/components/quote-scene"));
@@ -51,7 +55,6 @@ const statusNames = {
   aprovado: "Aprovado",
   recusado: "Recusado",
 };
-const previewUrls: Record<string, string> = previews;
 
 function Measure({
   name,
@@ -116,6 +119,10 @@ export function QuoteEditor({
 }) {
   const [view, setView] = useState<"list" | "gallery" | "editor">("list"),
     [category, setCategory] = useState("all");
+  useEffect(() => {
+    if (view === "list") return;
+    document.querySelector(".quote-workspace")?.scrollIntoView({ block: "start" });
+  }, [view]);
   const [quotes, setQuotes] = useState<Quote[]>([]),
     [extras, setExtras] = useState<ExtraPrice[]>([]),
     [loading, setLoading] = useState(true),
@@ -226,8 +233,14 @@ export function QuoteEditor({
     setView("editor");
   }
   const material = materials.find((m) => m.id === materialId);
-  const stonePhoto = useStonePhoto(material?.slab_photo, material?.name ?? "", material?.stone_reference);
-  const defaultReference = Boolean(material && !material.slab_photo && !material.stone_reference && stoneReference(material.name));
+  const stonePhoto = useStonePhoto(
+    material?.slab_photo,
+    material?.name ?? "",
+    material?.stone_reference,
+  );
+  const defaultReference = Boolean(
+    material && !material.slab_photo && !material.stone_reference && stoneReference(material.name),
+  );
   const result =
     snapshot ??
     (model && params
@@ -288,8 +301,9 @@ export function QuoteEditor({
   async function blob() {
     const c = canvas.current;
     if (!c) throw new Error("Aguarde o projeto carregar.");
-    if (!stonePhoto.url) throw new Error("Adicione uma foto ao material antes de baixar ou enviar o projeto.");
-    if (c.closest('[data-photo-ready]')?.getAttribute('data-photo-ready') !== 'true')
+    if (!stonePhoto.url)
+      throw new Error("Adicione uma foto ao material antes de baixar ou enviar o projeto.");
+    if (c.closest("[data-photo-ready]")?.getAttribute("data-photo-ready") !== "true")
       throw new Error("Aguarde a foto da pedra carregar.");
     return new Promise<Blob>((resolve, reject) =>
       c.toBlob(
@@ -343,8 +357,8 @@ export function QuoteEditor({
   }
   if (view === "list")
     return (
-      <section className="space-y-5 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="quote-workspace space-y-6 py-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold">Orçamentos</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -354,6 +368,7 @@ export function QuoteEditor({
           <Button
             onClick={() => {
               void load();
+              setCategory("all");
               setView("gallery");
             }}
           >
@@ -391,7 +406,16 @@ export function QuoteEditor({
                   .includes(query.toLowerCase()),
               )
               .map((q) => (
-                <div key={q.id} className="flex flex-wrap items-center gap-3 py-4">
+                <div
+                  key={q.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-4 sm:flex"
+                >
+                  <div className="hidden h-20 w-32 shrink-0 overflow-hidden rounded-md bg-quote-stage sm:block">
+                    {(() => {
+                      const savedModel = QUOTE_MODELS.find((m) => m.id === q.model_id);
+                      return savedModel ? <QuoteModelPreview model={savedModel} /> : null;
+                    })()}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words font-semibold">{q.client_name}</h3>
                     <p className="text-sm text-muted-foreground">
@@ -417,76 +441,31 @@ export function QuoteEditor({
     );
   if (view === "gallery")
     return (
-      <section className="space-y-5 py-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Voltar aos orçamentos"
-            aria-label="Voltar aos orçamentos"
-            onClick={() => setView("list")}
-          >
-            <ArrowLeft />
-          </Button>
-          <h2 className="font-display text-2xl font-bold">Projetos prontos</h2>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{category === "all" ? `${QUOTE_CATEGORIES.length} categorias · ${QUOTE_MODELS.length} modelos` : `${QUOTE_MODELS.filter((m) => m.category === category).length} modelos`}</p>
-          <div className="w-full sm:w-72">
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger aria-label="Categoria do projeto"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas as categorias</SelectItem>
-                {QUOTE_CATEGORIES.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
-          {category === "all" ? QUOTE_CATEGORIES.map((c) => {
-            const models = QUOTE_MODELS.filter((m) => m.category === c.id);
-            const representative = models[0];
-            if (!representative) return null;
-            return <Button key={c.id} aria-label={`${c.name} ${models.length} modelos`} variant="outline" className="h-auto flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal" onClick={() => setCategory(c.id)}>
-              <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
-                {previewUrls[representative.id] ? <img src={previewUrls[representative.id]} alt={c.name} className="h-full w-full object-cover" /> : <QuoteModelPreview model={representative} />}
-              </div>
-              <div className="p-4"><span className="block font-semibold">{c.name}</span><span className="mt-1 block text-xs text-muted-foreground">{models.length} modelos</span></div>
-            </Button>;
-          }) : QUOTE_MODELS.filter((m) => m.category === category).map((m) => (
-            <Button
-              key={m.id}
-              aria-label={m.name}
-              variant="outline"
-              className="h-auto flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal"
-              onClick={() => choose(m)}
-            >
-              <div className="flex aspect-[16/10] w-full items-center justify-center bg-muted">
-                {previewUrls[m.id] ? (
-                  <img
-                    src={previewUrls[m.id]}
-                    alt={m.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <QuoteModelPreview model={m} />
-                )}
-              </div>
-              <div className="p-4">
-                <span className="block font-semibold">{m.name}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {m.defaults.length} × {m.defaults.depth} cm{["nicho", "churrasqueira", "mesa", "torre"].includes(m.shape) ? ` · altura ${m.defaults.height} cm` : ""}{m.shape === "escada" ? ` · ${m.defaults.steps} degraus` : ""}
-                </span>
-              </div>
-            </Button>
-          ))}
-        </div>
-      </section>
+      <QuoteGallery
+        category={category}
+        onCategory={setCategory}
+        onChoose={choose}
+        onBack={() => setView("list")}
+      />
     );
   if (!model || !params) return null;
   return (
-    <section className="space-y-4 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="quote-workspace space-y-5 py-5">
+      <nav
+        aria-label="Navegação do projeto"
+        className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+      >
+        <Button variant="ghost" size="sm" onClick={() => leave("list")}>
+          Orçamentos
+        </Button>
+        <ChevronRight className="size-3 shrink-0" />
+        <Button variant="ghost" size="sm" onClick={() => leave("gallery")}>
+          Projetos prontos
+        </Button>
+        <ChevronRight className="size-3 shrink-0" />
+        <span className="truncate text-foreground">{model.name}</span>
+      </nav>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <Button
             variant="ghost"
@@ -502,20 +481,17 @@ export function QuoteEditor({
             <h2 className="font-display text-lg font-bold sm:text-xl">{model.name}</h2>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => leave("list")}>
-            Orçamentos
-          </Button>
+        <div className="flex shrink-0 gap-2">
           <Button onClick={() => void save()} disabled={saving}>
             <Save />
-            {saving ? "Salvando..." : "Salvar orçamento"}
+            {saving ? "Salvando..." : "Salvar"}
           </Button>
         </div>
       </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <div
-            className="relative h-[360px] overflow-hidden border-y border-border sm:h-[480px]"
+            className="relative h-[400px] overflow-hidden bg-quote-stage sm:h-[560px]"
             data-quote-viewer
           >
             <Suspense
@@ -529,14 +505,29 @@ export function QuoteEditor({
                 model={model}
                 params={params}
                 photoUrl={stonePhoto.url}
-                width={defaultReference ? 60 : material?.slab_width_cm ?? 300}
-                height={defaultReference ? 60 : material?.slab_height_cm ?? 200}
-                finish={defaultReference && material?.name.toLowerCase().includes("escovado") ? "escovado" : material?.surface_finish ?? "polido"}
+                width={defaultReference ? 60 : (material?.slab_width_cm ?? 300)}
+                height={defaultReference ? 60 : (material?.slab_height_cm ?? 200)}
+                finish={
+                  defaultReference && material?.name.toLowerCase().includes("escovado")
+                    ? "escovado"
+                    : (material?.surface_finish ?? "polido")
+                }
                 onCanvas={capture}
               />
             </Suspense>
-            {!stonePhoto.url && <p role="status" className="absolute left-3 top-3 bg-background/90 px-3 py-2 text-xs text-foreground">{stonePhoto.error ?? (stonePhoto.loading ? "Carregando foto da chapa..." : "Material sem foto")}</p>}
-            <div className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums" hidden={model.shape === "escada"}>
+            {!stonePhoto.url && (
+              <p
+                role="status"
+                className="absolute left-3 top-3 bg-background/90 px-3 py-2 text-xs text-foreground"
+              >
+                {stonePhoto.error ??
+                  (stonePhoto.loading ? "Carregando foto da chapa..." : "Material sem foto")}
+              </p>
+            )}
+            <div
+              className="pointer-events-none absolute bottom-3 left-3 bg-background/90 px-3 py-2 text-xs tabular-nums"
+              hidden={model.shape === "escada"}
+            >
               {params.length} × {params.depth} cm · {params.thickness} cm ·{" "}
               {result.area.toLocaleString("pt-BR")} m²
             </div>
@@ -554,269 +545,390 @@ export function QuoteEditor({
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="quote-client">Cliente</Label>
-              <Input
-                id="quote-client"
-                value={client}
-                onChange={(e) => {
-                  setClient(e.target.value);
-                  dirty.current = true;
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="quote-phone">WhatsApp do cliente</Label>
-              <Input
-                id="quote-phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  dirty.current = true;
-                }}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="quote-notes">Observações do orçamento</Label>
-            <Textarea
-              id="quote-notes"
-              value={notes}
-              onChange={(e) => {
-                setNotes(e.target.value);
-                dirty.current = true;
-              }}
-            />
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-44 space-y-2">
-              <Label>Status</Label>
-              <Select
-                value={status}
-                onValueChange={(v) => {
-                  setStatus(v);
-                  dirty.current = true;
-                }}
-              >
-                <SelectTrigger aria-label="Status do orçamento">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {statuses.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {statusNames[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {status === "aprovado" && (
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  if (!(await save())) return;
-                  onCreateService({
-                    client_name: client,
-                    phone,
-                    material_id: materialId,
-                    description,
-                    total_amount: String(result.total),
-                    notes: `Orçamento ${id ?? ""}${notes ? `\n${notes}` : ""}`,
-                  });
-                }}
-              >
-                <FileCheck />
-                Criar serviço
-              </Button>
-            )}
-          </div>
         </div>
-        <aside className="min-w-0 space-y-5 lg:border-l lg:border-border lg:pl-5">
-          <div className="space-y-2">
-            <Label>Material</Label>
-            <Select
-              value={materialId}
-              onValueChange={(v) => {
-                setMaterialId(v);
-                setSnapshot(null);
-                dirty.current = true;
-              }}
+        <aside className="min-w-0 lg:border-l lg:border-border lg:pl-5">
+          <Tabs defaultValue="projeto" className="space-y-5">
+            <TabsList aria-label="Editar orçamento" className="grid h-10 w-full grid-cols-3">
+              <TabsTrigger value="projeto" className="gap-1.5">
+                <Ruler className="size-3.5" />
+                Projeto
+              </TabsTrigger>
+              <TabsTrigger value="cliente" className="gap-1.5">
+                <UserRound className="size-3.5" />
+                Cliente
+              </TabsTrigger>
+              <TabsTrigger value="valores" className="gap-1.5">
+                <ReceiptText className="size-3.5" />
+                Valores
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent
+              value="cliente"
+              forceMount
+              className="space-y-5 data-[state=inactive]:hidden"
             >
-              <SelectTrigger aria-label="Material do orçamento">
-                <SelectValue placeholder="Selecione a pedra" />
-              </SelectTrigger>
-              <SelectContent>
-                {materials.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {money(material?.price_per_m2 ?? 0)} / m²
-            </p>
-            {stonePhoto.url && <img src={stonePhoto.url} alt={`Foto de ${material?.name ?? "pedra"}`} className="aspect-[3/1] w-full border border-border object-cover" />}
-            <p className="text-xs text-muted-foreground">{material?.slab_photo ? "Foto da chapa" : "Foto de referência · o lote pode variar"}</p>
-          </div>
-          <div>
-            <h3 className="mb-3 font-semibold">Medidas</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <Measure
-                name="length"
-                label="Comprimento"
-                value={params.length}
-                min={model.shape === "nicho" ? params.thickness * 2 + 1 : 5}
-                max={600}
-                onChange={(v) => change("length", v)}
-              />
-              <Measure
-                name="depth"
-                label={model.shape === "vertical" ? "Altura da faixa" : model.shape === "escada" ? "Piso do degrau" : "Profundidade"}
-                value={params.depth}
-                min={model.shape === "vertical" ? 1 : params.thickness + 1}
-                max={300}
-                onChange={(v) => change("depth", v)}
-              />
-              <Measure
-                name="thickness"
-                label="Espessura"
-                value={params.thickness}
-                min={1}
-                max={model.shape === "escada" ? Math.min(10, (params.height ?? 17) - 1) : 10}
-                onChange={(v) => change("thickness", v)}
-              />
-              {model.shape === "L" && (
-                <Measure
-                  name="return"
-                  label="Retorno"
-                  value={params.returnLength}
-                  min={params.depth}
-                  max={500}
-                  onChange={(v) => change("returnLength", v)}
+              {" "}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="quote-client">Cliente</Label>
+                  <Input
+                    id="quote-client"
+                    value={client}
+                    onChange={(e) => {
+                      setClient(e.target.value);
+                      dirty.current = true;
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="quote-phone">WhatsApp do cliente</Label>
+                  <Input
+                    id="quote-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      dirty.current = true;
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="quote-notes">Observações do orçamento</Label>
+                <Textarea
+                  id="quote-notes"
+                  value={notes}
+                  onChange={(e) => {
+                    setNotes(e.target.value);
+                    dirty.current = true;
+                  }}
                 />
-              )}
-              {["nicho", "mesa", "churrasqueira", "torre", "escada"].includes(model.shape) && <Measure
-                name="height"
-                label={model.shape === "escada" ? "Altura do degrau" : "Altura total"}
-                value={params.height ?? 80}
-                min={model.shape === "nicho" ? params.thickness * 2 + 1 : params.thickness + 1}
-                max={model.shape === "escada" ? 30 : 250}
-                onChange={(v) => change("height", v)}
-              />}
-              {!isAssemblyShape(model.shape) && model.shape !== "redonda" && <Measure
-                name="backsplash"
-                label="Frontão (0 = sem)"
-                value={params.backsplash}
-                min={0}
-                max={80}
-                onChange={(v) => change("backsplash", v)}
-              />}
-              {!isAssemblyShape(model.shape) && <Measure
-                name="skirt"
-                label="Saia (0 = sem)"
-                value={params.skirt}
-                min={0}
-                max={80}
-                onChange={(v) => change("skirt", v)}
-              />}
-            </div>
-            {model.shape === "escada" && <div className="mt-3 space-y-3">
-              <div className="space-y-2"><Label htmlFor="quote-steps">Quantidade de degraus</Label><Input id="quote-steps" type="number" min={1} max={20} value={params.steps ?? 4} onChange={(e) => change("steps", Math.max(1, Math.min(20, Math.floor(Number(e.target.value) || 1))))} /></div>
-              <Label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-primary" checked={params.risers !== false} onChange={(e) => change("risers", e.target.checked)} />Incluir espelhos</Label>
-              <p className="text-xs tabular-nums text-muted-foreground">Altura total: {((params.steps ?? 4) * (params.height ?? 17)).toLocaleString("pt-BR")} cm · Avanço total: {((params.steps ?? 4) * params.depth).toLocaleString("pt-BR")} cm</p>
-            </div>}
-            {model.shape === "nicho" && <Label className="mt-3 flex items-center gap-2"><input type="checkbox" className="size-4 accent-primary" checked={params.shelf ?? false} onChange={(e) => change("shelf", e.target.checked)} />Prateleira central</Label>}
-          </div>
-          <div className="space-y-3">
-            <h3 className="font-semibold">{canHaveSink(model) ? "Cuba e acabamentos" : "Acabamentos"}</h3>
-            {canHaveSink(model) && <><Select
-              value={params.sink}
-              onValueChange={(v) => change("sink", v as QuoteParams["sink"])}
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="w-44 space-y-2">
+                  <Label>Status</Label>
+                  <Select
+                    value={status}
+                    onValueChange={(v) => {
+                      setStatus(v);
+                      dirty.current = true;
+                    }}
+                  >
+                    <SelectTrigger aria-label="Status do orçamento">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {statuses.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {statusNames[s]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {status === "aprovado" && (
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      if (!(await save())) return;
+                      onCreateService({
+                        client_name: client,
+                        phone,
+                        material_id: materialId,
+                        description,
+                        total_amount: String(result.total),
+                        notes: `Orçamento ${id ?? ""}${notes ? `\n${notes}` : ""}`,
+                      });
+                    }}
+                  >
+                    <FileCheck />
+                    Criar serviço
+                  </Button>
+                )}
+              </div>
+            </TabsContent>
+            <TabsContent
+              value="projeto"
+              forceMount
+              className="space-y-5 data-[state=inactive]:hidden"
             >
-              <SelectTrigger aria-label="Tipo de cuba">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Sem cuba</SelectItem>
-                <SelectItem value="sobrepor">Cuba de sobrepor</SelectItem>
-                <SelectItem value="esculpida">Cuba esculpida</SelectItem>
-                <SelectItem value="apoio">Cuba de apoio</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="space-y-2">
-              <Label htmlFor="quote-holes">Furos de torneira</Label>
-              <Input
-                id="quote-holes"
-                type="number"
-                min={0}
-                max={3}
-                value={params.faucetHoles}
-                onChange={(e) =>
-                  change(
-                    "faucetHoles",
-                    Math.max(0, Math.min(3, Math.floor(Number(e.target.value) || 0))),
-                  )
-                }
-              />
-            </div>
-            </>}
-            <Label className="flex items-center gap-2">
-              <input
-                className="size-4 accent-primary"
-                type="checkbox"
-                checked={params.miter45}
-                onChange={(e) => change("miter45", e.target.checked)}
-              />
-              Acabamento 45°
-            </Label>
-          </div>
-          <div className="space-y-3 border-t border-border pt-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold">Composição do valor</h3>
-              {snapshot && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  title="Recalcular com os preços atuais"
-                  aria-label="Recalcular com os preços atuais"
-                  onClick={() => {
+              <div className="space-y-2">
+                <Label>Material</Label>
+                <Select
+                  value={materialId}
+                  onValueChange={(v) => {
+                    setMaterialId(v);
                     setSnapshot(null);
                     dirty.current = true;
                   }}
                 >
-                  <RefreshCw className="size-4" />
-                </Button>
-              )}
-            </div>
-            {result.lines.map((l, i) => (
-              <div key={i} className="flex justify-between gap-3 text-sm">
-                <div>
-                  <p>{l.label}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {l.qty.toLocaleString("pt-BR")} {l.unit} × {money(l.unitPrice)}
-                  </p>
-                </div>
-                <span className="shrink-0 tabular-nums">{money(l.total)}</span>
+                  <SelectTrigger aria-label="Material do orçamento">
+                    <SelectValue placeholder="Selecione a pedra" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {materials.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {money(material?.price_per_m2 ?? 0)} / m²
+                </p>
+                {stonePhoto.url && (
+                  <img
+                    src={stonePhoto.url}
+                    alt={`Foto de ${material?.name ?? "pedra"}`}
+                    className="aspect-[3/1] w-full border border-border object-cover"
+                  />
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {material?.slab_photo
+                    ? "Foto da chapa"
+                    : "Foto de referência · o lote pode variar"}
+                </p>
               </div>
-            ))}
-            <div className="flex justify-between border-t border-border pt-3 text-xl font-bold">
-              <span>Total</span>
-              <span className="tabular-nums">{money(result.total)}</span>
+              <div>
+                <h3 className="mb-3 font-semibold">Medidas</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <Measure
+                    name="length"
+                    label="Comprimento"
+                    value={params.length}
+                    min={model.shape === "nicho" ? params.thickness * 2 + 1 : 5}
+                    max={600}
+                    onChange={(v) => change("length", v)}
+                  />
+                  <Measure
+                    name="depth"
+                    label={
+                      model.shape === "vertical"
+                        ? "Altura da faixa"
+                        : model.shape === "escada"
+                          ? "Piso do degrau"
+                          : "Profundidade"
+                    }
+                    value={params.depth}
+                    min={model.shape === "vertical" ? 1 : params.thickness + 1}
+                    max={300}
+                    onChange={(v) => change("depth", v)}
+                  />
+                  <Measure
+                    name="thickness"
+                    label="Espessura"
+                    value={params.thickness}
+                    min={1}
+                    max={model.shape === "escada" ? Math.min(10, (params.height ?? 17) - 1) : 10}
+                    onChange={(v) => change("thickness", v)}
+                  />
+                  {model.shape === "L" && (
+                    <Measure
+                      name="return"
+                      label="Retorno"
+                      value={params.returnLength}
+                      min={params.depth}
+                      max={500}
+                      onChange={(v) => change("returnLength", v)}
+                    />
+                  )}
+                  {["nicho", "mesa", "churrasqueira", "torre", "escada"].includes(model.shape) && (
+                    <Measure
+                      name="height"
+                      label={model.shape === "escada" ? "Altura do degrau" : "Altura total"}
+                      value={params.height ?? 80}
+                      min={
+                        model.shape === "nicho" ? params.thickness * 2 + 1 : params.thickness + 1
+                      }
+                      max={model.shape === "escada" ? 30 : 250}
+                      onChange={(v) => change("height", v)}
+                    />
+                  )}
+                  {!isAssemblyShape(model.shape) && model.shape !== "redonda" && (
+                    <Measure
+                      name="backsplash"
+                      label="Frontão (0 = sem)"
+                      value={params.backsplash}
+                      min={0}
+                      max={80}
+                      onChange={(v) => change("backsplash", v)}
+                    />
+                  )}
+                  {!isAssemblyShape(model.shape) && (
+                    <Measure
+                      name="skirt"
+                      label="Saia (0 = sem)"
+                      value={params.skirt}
+                      min={0}
+                      max={80}
+                      onChange={(v) => change("skirt", v)}
+                    />
+                  )}
+                </div>
+                {model.shape === "escada" && (
+                  <div className="mt-3 space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="quote-steps">Quantidade de degraus</Label>
+                      <Input
+                        id="quote-steps"
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={params.steps ?? 4}
+                        onChange={(e) =>
+                          change(
+                            "steps",
+                            Math.max(1, Math.min(20, Math.floor(Number(e.target.value) || 1))),
+                          )
+                        }
+                      />
+                    </div>
+                    <Label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={params.risers !== false}
+                        onChange={(e) => change("risers", e.target.checked)}
+                      />
+                      Incluir espelhos
+                    </Label>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      Altura total:{" "}
+                      {((params.steps ?? 4) * (params.height ?? 17)).toLocaleString("pt-BR")} cm ·
+                      Avanço total: {((params.steps ?? 4) * params.depth).toLocaleString("pt-BR")}{" "}
+                      cm
+                    </p>
+                  </div>
+                )}
+                {model.shape === "nicho" && (
+                  <Label className="mt-3 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={params.shelf ?? false}
+                      onChange={(e) => change("shelf", e.target.checked)}
+                    />
+                    Prateleira central
+                  </Label>
+                )}
+              </div>
+              <div className="space-y-3">
+                <h3 className="font-semibold">
+                  {canHaveSink(model) ? "Cuba e acabamentos" : "Acabamentos"}
+                </h3>
+                {canHaveSink(model) && (
+                  <>
+                    <Select
+                      value={params.sink}
+                      onValueChange={(v) => change("sink", v as QuoteParams["sink"])}
+                    >
+                      <SelectTrigger aria-label="Tipo de cuba">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Sem cuba</SelectItem>
+                        <SelectItem value="sobrepor">Cuba de sobrepor</SelectItem>
+                        <SelectItem value="esculpida">Cuba esculpida</SelectItem>
+                        <SelectItem value="apoio">Cuba de apoio</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className="space-y-2">
+                      <Label htmlFor="quote-holes">Furos de torneira</Label>
+                      <Input
+                        id="quote-holes"
+                        type="number"
+                        min={0}
+                        max={3}
+                        value={params.faucetHoles}
+                        onChange={(e) =>
+                          change(
+                            "faucetHoles",
+                            Math.max(0, Math.min(3, Math.floor(Number(e.target.value) || 0))),
+                          )
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+                <Label className="flex items-center gap-2">
+                  <input
+                    className="size-4 accent-primary"
+                    type="checkbox"
+                    checked={params.miter45}
+                    onChange={(e) => change("miter45", e.target.checked)}
+                  />
+                  Acabamento 45°
+                </Label>
+              </div>
+            </TabsContent>
+            <TabsContent
+              value="valores"
+              forceMount
+              className="space-y-3 data-[state=inactive]:hidden"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">Composição do valor</h3>
+                {snapshot && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    title="Recalcular com os preços atuais"
+                    aria-label="Recalcular com os preços atuais"
+                    onClick={() => {
+                      setSnapshot(null);
+                      dirty.current = true;
+                    }}
+                  >
+                    <RefreshCw className="size-4" />
+                  </Button>
+                )}
+              </div>
+              {result.lines.map((l, i) => (
+                <div key={i} className="flex justify-between gap-3 text-sm">
+                  <div>
+                    <p>{l.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {l.qty.toLocaleString("pt-BR")} {l.unit} × {money(l.unitPrice)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 tabular-nums">{money(l.total)}</span>
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-border pt-3 text-xl font-bold">
+                <span>Total</span>
+                <span className="tabular-nums">{money(result.total)}</span>
+              </div>
+              {unpriced && (
+                <p className="text-sm text-destructive">
+                  Preço pendente. Cadastre os valores na aba Materiais.
+                </p>
+              )}
+              {params.sink === "apoio" && (
+                <p className="text-xs text-muted-foreground">
+                  Cuba de apoio ilustrativa, não inclusa no valor.
+                </p>
+              )}
+              {model.category === "churrasqueira" && (
+                <p className="text-xs text-muted-foreground">
+                  Somente as peças em pedra. Equipamento, alvenaria e instalação não inclusos.
+                </p>
+              )}
+            </TabsContent>
+          </Tabs>
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-5">
+            <div>
+              <p className="text-xs text-muted-foreground">Total do orçamento</p>
+              <strong className="text-xl tabular-nums">{money(result.total)}</strong>
             </div>
-            {unpriced && (
-              <p className="text-sm text-destructive">
-                Preço pendente. Cadastre os valores na aba Materiais.
-              </p>
-            )}
-            {params.sink === "apoio" && (
-              <p className="text-xs text-muted-foreground">
-                Cuba de apoio ilustrativa, não inclusa no valor.
-              </p>
-            )}
-            {model.category === "churrasqueira" && <p className="text-xs text-muted-foreground">Somente as peças em pedra. Equipamento, alvenaria e instalação não inclusos.</p>}
+            <Button
+              variant="secondary"
+              size="icon"
+              title="Enviar no WhatsApp"
+              aria-label="Enviar no WhatsApp"
+              onClick={() => void share()}
+            >
+              <MessageCircle />
+            </Button>
           </div>
         </aside>
       </div>

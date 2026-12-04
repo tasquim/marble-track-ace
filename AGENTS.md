@@ -25,3 +25,4 @@
 - Project stone photographs in shared world-space physical units for all stone meshes, using photographed dimensions and separate finish roughness; reference samples are not exact lot or cutting-layout guarantees.
 - Render quote dimensions as camera-facing canvas sprites from the editable parameters, and share basin/faucet coordinates through a pure helper, so annotations export with the PNG and fittings stay aligned without affecting pricing.
 - Define assembly cut pieces and countertop outlines in browser-safe pure helpers consumed by pricing, isometric gallery previews and the 3D scene; this prevents new categories from rendering unbilled stone panels or mismatched dimensions.
+- Use one photo-textured preview renderer and semantic stage token throughout the quote gallery; consistent material and framing keep categories visually comparable.

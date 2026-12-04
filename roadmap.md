@@ -20,3 +20,4 @@
 - [x] Add reference-style dimensions to all nine 3D quote projects and faucets to sink projects; verified authenticated parameter edits, rotation, nonoverlapping mobile labels, PNG export and unchanged pricing tests.
 
 - [x] Add 15 selected quote categories (30 new models) with dimensioned 3D, shared cut-piece pricing and photo-textured gallery previews; verified 45 pricing/dimension/photo tests, authenticated save/reopen and PNG export, niche/stair/oval/tower/oven rendering, and mobile layout. Real-device GPU performance remains a device check.
+- [x] Unify quote gallery previews/colors and improve category, model and editor navigation; verified signed-in category/search/editor flow, preserved customer edits across tabs, desktop/mobile, light/dark, no overflow or runtime errors, and 45 unchanged pricing/dimension/photo tests.
