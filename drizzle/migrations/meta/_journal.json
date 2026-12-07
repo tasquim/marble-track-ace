@@ -127,6 +127,20 @@
       "when": 1796126544059,
       "tag": "0017_material_slab_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796646984831,
+      "tag": "0018_quote_share_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796647121930,
+      "tag": "0019_quote_link_privileges",
+      "breakpoints": true
     }
   ]
 }

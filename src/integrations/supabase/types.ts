@@ -250,6 +250,48 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_shares: {
+        Row: {
+          active: boolean
+          approved_at: string | null
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          quote_id: string
+          quote_updated_at: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          approved_at?: string | null
+          created_at?: string
+          id?: string
+          payload: NonNullable<Json>
+          quote_id: string
+          quote_updated_at: string
+          token?: string
+        }
+        Update: {
+          active?: boolean
+          approved_at?: string | null
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          quote_id?: string
+          quote_updated_at?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_shares_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: true
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quotes: {
         Row: {
           area_m2: number
@@ -334,6 +376,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_shared_quote: {
+        Args: { _project: Json; _token: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -383,6 +429,8 @@ export type Database = {
           work_order: string
         }[]
       }
+      publish_quote_link: { Args: { _quote_id: string }; Returns: string }
+      read_shared_quote: { Args: { _token: string }; Returns: Json }
     }
     Enums: {
       app_role: "manager"

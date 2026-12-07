@@ -26,3 +26,4 @@
 - Render quote dimensions as camera-facing canvas sprites from the editable parameters, and share basin/faucet coordinates through a pure helper, so annotations export with the PNG and fittings stay aligned without affecting pricing.
 - Define assembly cut pieces and countertop outlines in browser-safe pure helpers consumed by pricing, isometric gallery previews and the 3D scene; this prevents new categories from rendering unbilled stone panels or mismatched dimensions.
 - Use one photo-textured preview renderer and semantic stage token throughout the quote gallery; consistent material and framing keep categories visually comparable.
+- Share quotes through unguessable capability tokens and allowlisted saved snapshots, never public table reads; sign only the snapshot's authorized slab photo and approve only the exact displayed revision to isolate customers and prevent stale approvals.

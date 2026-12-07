@@ -14,6 +14,10 @@ import {
   Ruler,
   UserRound,
   ReceiptText,
+  Link2,
+  Copy,
+  ExternalLink,
+  ShieldOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -44,6 +48,8 @@ import {
 } from "@/lib/quote-pricing";
 import { useStonePhoto } from "@/hooks/use-stone-photo";
 import { stoneReference } from "@/lib/stone-library";
+import { QUOTE_PUBLIC_ORIGIN, quoteShareUrl } from "@/lib/shared-quote";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 const Scene = lazy(() => import("@/components/quote-scene"));
 type Quote = Database["public"]["Tables"]["quotes"]["Row"];
 type PriceResult = ReturnType<typeof priceQuote>;
@@ -137,6 +143,9 @@ export function QuoteEditor({
   const [status, setStatus] = useState("rascunho"),
     [saving, setSaving] = useState(false),
     [snapshot, setSnapshot] = useState<PriceResult | null>(null);
+  const [links, setLinks] = useState<Database["public"]["Tables"]["quote_shares"]["Row"][]>([]);
+  const [linkToken, setLinkToken] = useState<string | null>(null);
+  const [linkDialog, setLinkDialog] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null),
     dirty = useRef(false);
   const capture = useCallback((c: HTMLCanvasElement) => {
@@ -144,9 +153,10 @@ export function QuoteEditor({
   }, []);
   async function load() {
     setLoading(true);
-    const [q, e] = await Promise.all([
+    const [q, e, s] = await Promise.all([
       supabase.from("quotes").select("*").order("updated_at", { ascending: false }),
       supabase.from("quote_extras").select("*").order("name"),
+      supabase.from("quote_shares").select("*"),
     ]);
     setLoading(false);
     if (q.error || e.error) {
@@ -155,6 +165,7 @@ export function QuoteEditor({
     }
     setQuotes(q.data ?? []);
     setExtras(e.data ?? []);
+    setLinks(s.data ?? []);
   }
   useEffect(() => {
     void load();
@@ -168,6 +179,7 @@ export function QuoteEditor({
     setModel(m);
     setParams({ ...m.defaults });
     setId(null);
+    setLinkToken(null);
     setClient("");
     setPhone("");
     setNotes("");
@@ -208,6 +220,7 @@ export function QuoteEditor({
     setModel(m);
     setParams(parsed);
     setId(q.id);
+    setLinkToken(links.find((link) => link.quote_id === q.id && link.active)?.token ?? null);
     setClient(q.client_name);
     setPhone(q.phone ?? "");
     setMaterialId(q.material_id ?? "");
@@ -292,11 +305,15 @@ export function QuoteEditor({
       return false;
     }
     setId(saved.data.id);
+    const published = await supabase.rpc("publish_quote_link", { _quote_id: saved.data.id });
+    const token = published.error ? null : published.data;
+    setLinkToken(token);
     setSnapshot(result);
     dirty.current = false;
     await load();
     toast.success("Orçamento salvo.");
-    return true;
+    if (!token) toast.error("Orçamento salvo, mas não foi possível criar o link. Tente novamente.");
+    return { id: saved.data.id, token };
   }
   async function blob() {
     const c = canvas.current;
@@ -334,26 +351,32 @@ export function QuoteEditor({
       toast.error("Preencha o cliente antes de enviar.");
       return;
     }
-    const text = `*MARMORARIA FORTE — ORÇAMENTO*\nCliente: ${client.trim()}\n\n${description}\n\n${result.lines.map((l) => `${l.label}: ${money(l.total)}`).join("\n")}\n\n*Total: ${money(result.total)}*${notes.trim() ? `\n${notes.trim()}` : ""}`;
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
     try {
-      const file = new File([await blob()], "projeto-marmoraria-forte.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text, title: "Orçamento Marmoraria Forte" });
-        return;
-      }
-      await download();
-      toast.info("Imagem baixada. Anexe-a à mensagem no WhatsApp.");
+      const saved = await save();
+      if (!saved || !saved.token) { popup?.close(); return; }
+      const url = quoteShareUrl(QUOTE_PUBLIC_ORIGIN, saved.token);
+      const text = `*MARMORARIA FORTE — ORÇAMENTO*\nCliente: ${client.trim()}\n\n${description}\n\n*Total: ${money(result.total)}*\n\nConfira seu projeto 3D, medidas e valores:\n${url}`;
       const digits = phone.replace(/\D/g, "");
       const dest = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
-      window.open(
-        `https://wa.me/${dest}?text=${encodeURIComponent(text)}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
+      const whatsapp = `https://wa.me/${dest}?text=${encodeURIComponent(text)}`;
+      if (popup) popup.location.replace(whatsapp);
+      else { setLinkDialog(true); toast.info("Copie o link do cliente para enviar no WhatsApp."); }
     } catch (e) {
-      if (e instanceof Error && e.name !== "AbortError")
-        toast.error("Não foi possível compartilhar a imagem. Use Baixar imagem.");
+      popup?.close();
+      toast.error("Não foi possível preparar o link. Tente novamente.");
     }
+  }
+  async function prepareLink() {
+    const saved = await save();
+    if (saved && saved.token) setLinkDialog(true);
+  }
+  async function revokeLink() {
+    if (!id || !window.confirm("Desativar o link deste orçamento? Quem recebeu não poderá mais abri-lo.")) return;
+    const result = await supabase.from("quote_shares").update({ active: false }).eq("quote_id", id);
+    if (result.error) { toast.error("Não foi possível desativar o link."); return; }
+    setLinkToken(null); setLinkDialog(false); await load(); toast.success("Link desativado.");
   }
   if (view === "list")
     return (
@@ -539,7 +562,10 @@ export function QuoteEditor({
                 <Download />
                 Baixar imagem
               </Button>
-              <Button variant="outline" size="sm" onClick={() => void share()}>
+              <Button variant="outline" size="sm" disabled={saving} onClick={() => void prepareLink()}>
+                <Link2 /> Link do cliente
+              </Button>
+              <Button variant="outline" size="sm" disabled={saving} onClick={() => void share()}>
                 <MessageCircle />
                 WhatsApp
               </Button>
@@ -926,12 +952,22 @@ export function QuoteEditor({
               title="Enviar no WhatsApp"
               aria-label="Enviar no WhatsApp"
               onClick={() => void share()}
+              disabled={saving}
             >
               <MessageCircle />
             </Button>
           </div>
         </aside>
       </div>
+      <Dialog open={linkDialog} onOpenChange={setLinkDialog}>
+        <DialogContent><DialogHeader><DialogTitle>Link do orçamento</DialogTitle><DialogDescription>Projeto 3D, resumo e valores. Quem receber este link poderá visualizar e aprovar este orçamento.</DialogDescription></DialogHeader>
+          {linkToken && <><Input readOnly aria-label="Link do cliente" value={quoteShareUrl(QUOTE_PUBLIC_ORIGIN, linkToken)} />
+          <div className="flex flex-wrap gap-2"><Button onClick={() => { void navigator.clipboard.writeText(quoteShareUrl(QUOTE_PUBLIC_ORIGIN, linkToken)).then(() => toast.success("Link copiado."), () => toast.error("Selecione e copie o link acima.")); }}><Copy />Copiar link</Button>
+          <Button variant="outline" asChild><a href={quoteShareUrl(QUOTE_PUBLIC_ORIGIN, linkToken)} target="_blank" rel="noopener noreferrer"><ExternalLink />Abrir</a></Button>
+          <Button variant="outline" disabled={saving} onClick={() => void share()}><MessageCircle />WhatsApp</Button>
+          <Button variant="ghost" onClick={() => void revokeLink()}><ShieldOff />Desativar link</Button></div></>}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
