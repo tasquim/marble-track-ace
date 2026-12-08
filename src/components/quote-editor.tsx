@@ -34,7 +34,7 @@ import {
 import { QuoteModelPreview } from "@/components/quote-model-preview";
 import { QuoteGallery } from "@/components/quote-gallery";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isAssemblyShape } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments } from "@/lib/quote-pieces";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import type { Material } from "@/lib/production";
@@ -783,11 +783,21 @@ export function QuoteEditor({
                   {!isAssemblyShape(model.shape) && (
                     <Measure
                       name="skirt"
-                      label="Saia (0 = sem)"
+                      label="Saia frontal (0 = sem)"
                       value={params.skirt}
                       min={0}
                       max={80}
                       onChange={(v) => change("skirt", v)}
+                    />
+                  )}
+                  {sideSkirtSegments(model.shape, params).length > 0 && (
+                    <Measure
+                      name="sideSkirt"
+                      label="Saia nas laterais (0 = sem)"
+                      value={params.sideSkirt}
+                      min={0}
+                      max={80}
+                      onChange={(v) => change("sideSkirt", v)}
                     />
                   )}
                 </div>

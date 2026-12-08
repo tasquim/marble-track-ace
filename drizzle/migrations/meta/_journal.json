@@ -141,6 +141,13 @@
       "when": 1796647121930,
       "tag": "0019_quote_link_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796734925337,
+      "tag": "0020_quote_side_skirt_links",
+      "breakpoints": true
     }
   ]
 }

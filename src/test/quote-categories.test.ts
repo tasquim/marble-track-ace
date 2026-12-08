@@ -59,6 +59,13 @@ describe("expanded quote catalog", () => {
     expect(result.total).toBe(800);
     expect(result.lines.filter((l) => l.unit === "un")).toHaveLength(1);
   });
+  it("does not bill an extra side skirt on basins whose side panels already exist", () => {
+    const m = model("cuba-retangular");
+    const without = priceQuote(m, { ...m.defaults, sideSkirt: 0 }, 1000, []);
+    const withSides = priceQuote(m, { ...m.defaults, sideSkirt: 30 }, 1000, []);
+    expect(withSides.total).toBe(without.total);
+    expect(withSides.lines.some((line) => line.label === "Saia lateral")).toBe(false);
+  });
   it("matches assembly price to the exact pieces consumed by the scene", () => {
     for (const m of QUOTE_MODELS.filter((m) => isAssemblyShape(m.shape))) {
       const params = { ...m.defaults, length: 120, height: 50, depth: 25, thickness: 3 };

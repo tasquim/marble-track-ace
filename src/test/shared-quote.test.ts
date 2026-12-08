@@ -19,6 +19,11 @@ describe("Orçamento por link", () => {
     expect(parseSharedProject(snapshot)?.lines[0]?.unitPrice).toBe(500);
     expect(parseSharedProject(snapshot)?.total).toBe(750);
   });
+  it("leva a saia lateral ao cliente e preserva links antigos sem esse campo", () => {
+    expect(parseSharedProject({ ...snapshot, params: { ...snapshot.params, sideSkirt: 12 } })?.params.sideSkirt).toBe(12);
+    const legacyParams = Object.fromEntries(Object.entries(snapshot.params).filter(([key]) => key !== "sideSkirt"));
+    expect(parseSharedProject({ ...snapshot, params: legacyParams })?.params.sideSkirt).toBe(0);
+  });
   it("rejeita identificadores previsíveis e exige o token exclusivo", () => {
     expect(shareToken.safeParse("bancada-reta").success).toBe(false);
     expect(shareToken.safeParse("1234").success).toBe(false);

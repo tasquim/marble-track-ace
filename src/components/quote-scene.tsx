@@ -6,7 +6,7 @@ import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
 import { sinkLayout } from "@/lib/quote-dimensions";
 import { QuoteAnnotations, QuoteFaucet } from "@/components/quote-annotations";
-import { isAssemblyShape, stonePieces, topOutline } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline } from "@/lib/quote-pieces";
 
 function sceneColors() {
   const css = getComputedStyle(document.documentElement);
@@ -203,6 +203,13 @@ function Project({
       {p.backsplash > 0 &&
         data.back.map(([a, b], i) => side(a, b, p.backsplash / 100, `b${i}`, true))}
       {p.skirt > 0 && data.front.map(([a, b], i) => side(a, b, p.skirt / 100, `s${i}`, false))}
+      {p.sideSkirt > 0 && sideSkirtSegments(model.shape, p).map((segment) => side(
+        new THREE.Vector2(segment.start[0] / 100, segment.start[1] / 100),
+        new THREE.Vector2(segment.end[0] / 100, segment.end[1] / 100),
+        p.sideSkirt / 100,
+        `side-skirt-${segment.id}`,
+        false,
+      ))}
       {(p.sink === "sobrepor" || p.sink === "esculpida") && (
         <group position={[data.cx, 0, data.cy]}>
           <mesh position={[0, -sinkDepth, 0]}>

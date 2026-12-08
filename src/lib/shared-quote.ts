@@ -8,7 +8,7 @@ export const sharedProjectSchema = z.object({
   clientName: z.string(), modelId: z.string(),
   params: z.object({
     length: measure.positive(), depth: measure.positive(), thickness: measure.positive(),
-    returnLength: measure, backsplash: measure, skirt: measure,
+    returnLength: measure, backsplash: measure, skirt: measure, sideSkirt: measure.default(0),
     sink: z.enum(["none", "sobrepor", "esculpida", "apoio"]),
     faucetHoles: z.number().int().min(0).max(3), miter45: z.boolean(),
     height: measure.default(80), steps: z.number().int().min(1).max(20).default(4),

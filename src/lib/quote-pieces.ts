@@ -27,6 +27,30 @@ export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][
   return [[0, 0], [l, 0], [l, d], [0, d]];
 }
 
+export type SideSkirtSegment = {
+  id: "left" | "right";
+  start: [number, number];
+  end: [number, number];
+};
+
+/** Free side edges in centimetres; wall edges and existing closed sides are excluded. */
+export function sideSkirtSegments(shape: ModelShape, p: QuoteParams): SideSkirtSegment[] {
+  if (shape === "reta") return [
+    { id: "left", start: [0, 0], end: [0, p.depth] },
+    { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
+  ];
+  if (shape === "L") return [
+    { id: "left", start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] },
+    { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
+  ];
+  return [];
+}
+
+export function sideSkirtLength(shape: ModelShape, p: QuoteParams): number {
+  return sideSkirtSegments(shape, p).reduce((total, segment) =>
+    total + Math.hypot(segment.end[0] - segment.start[0], segment.end[1] - segment.start[1]), 0);
+}
+
 /** Cut dimensions are the single source for assembly meshes and their billed stone area. */
 export function stonePieces(shape: ModelShape, p: QuoteParams): StonePiece[] {
   const l = p.length, d = p.depth, t = p.thickness;

@@ -46,6 +46,12 @@ describe("project dimensions", () => {
     expect(dims.find((d) => d.id === "depth")?.cm).toBe(30);
     expect(dims.find((d) => d.id === "step-height")?.cm).toBe(18);
   });
+  it("annotates both side skirts with their editable height", () => {
+    const model = QUOTE_MODELS.find((m) => m.id === "bancada-reta");
+    if (!model) throw new Error("Missing countertop");
+    const dimensions = quoteDimensions(model.shape, { ...model.defaults, sideSkirt: 9 });
+    expect(dimensions.filter((d) => d.id.startsWith("side-skirt-")).map((d) => d.cm)).toEqual([9, 9]);
+  });
   it("places vertical strip height on the vertical axis, not the floor", () => {
     const model = QUOTE_MODELS.find((m) => m.id === "rodape-reto");
     if (!model) throw new Error("Missing strip");

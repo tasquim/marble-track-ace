@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { QuoteModel } from "@/lib/quote-pricing";
-import { isAssemblyShape, stonePieces, topOutline } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline } from "@/lib/quote-pieces";
 import { sinkLayout } from "@/lib/quote-dimensions";
 import { STONE_PHOTOS } from "@/lib/stone-library";
 
@@ -68,6 +68,10 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
     if (p.backsplash > 0)
       box([p.length, p.backsplash, p.thickness], [p.length / 2, p.backsplash / 2, 0]);
     if (p.skirt > 0) box([p.length, p.skirt, p.thickness], [p.length / 2, -p.skirt / 2, p.depth]);
+    if (p.sideSkirt > 0) sideSkirtSegments(model.shape, p).forEach((segment) => {
+      const [x, z] = segment.start, [nextX, nextZ] = segment.end;
+      faces.push({ points: [[x, 0, z], [nextX, 0, nextZ], [nextX, -p.sideSkirt, nextZ], [x, -p.sideSkirt, z]], shade: "fill-quote-ink/35" });
+    });
   }
   const project = ([x, y, z]: Point): [number, number] => [
     x * 0.86 - z * 0.5,

@@ -71,6 +71,7 @@ function CustomerQuote() {
         <Detail title="Pedra" value={project.materialName} /><Detail title="Medidas" value={`${project.params.length} × ${project.params.depth} cm`} />
         <Detail title="Espessura" value={`${project.params.thickness} cm`} /><Detail title="Área em pedra" value={`${project.area.toLocaleString("pt-BR")} m²`} />
         {model.shape === "L" && <Detail title="Retorno" value={`${project.params.returnLength} cm`} />}
+        {project.params.sideSkirt > 0 && <Detail title="Saia nas laterais" value={`${project.params.sideSkirt} cm`} />}
         {model.shape === "escada" && <><Detail title="Degraus" value={String(project.params.steps ?? 4)} /><Detail title="Altura por degrau" value={`${project.params.height ?? 17} cm`} /></>}
       </dl>
       <div className="mt-8 border-t border-border pt-5"><h2 className="font-display text-lg font-bold">Composição do valor</h2><div className="mt-4 divide-y divide-border">{project.lines.map((line, i) => <div key={i} className="flex justify-between gap-4 py-3 text-sm"><div><p className="font-medium">{line.label}</p><p className="text-muted-foreground">{line.qty.toLocaleString("pt-BR")} {line.unit} × {money(line.unitPrice)}</p></div><span className="shrink-0 tabular-nums">{money(line.total)}</span></div>)}</div></div>

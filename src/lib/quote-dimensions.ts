@@ -1,5 +1,5 @@
 import type { ModelShape, QuoteParams } from "@/lib/quote-pricing";
-import { isAssemblyShape } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments } from "@/lib/quote-pieces";
 
 export type DimensionPoint = [number, number, number];
 export type QuoteDimension = {
@@ -61,6 +61,12 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
     dimensions.push({ id: "skirt", cm: p.skirt, start: [x, -p.skirt / 100, z],
       end: [x, 0, z], offset: [0.24, 0, 0.2] });
   }
+  if (p.sideSkirt > 0) sideSkirtSegments(shape, p).forEach((segment) => {
+    const [x, z] = segment.start;
+    dimensions.push({ id: `side-skirt-${segment.id}`, cm: p.sideSkirt,
+      start: [x / 100, -p.sideSkirt / 100, z / 100], end: [x / 100, 0, z / 100],
+      offset: [segment.id === "left" ? -0.24 : 0.24, 0, 0.08] });
+  });
   if (shape === "torre") dimensions.push({ id: "height", cm: p.height ?? 80,
     start: [0, -(p.height ?? 80) / 100, d], end: [0, 0, d], offset: [-0.2, 0, 0.15] });
   return dimensions.filter((dimension) => dimension.cm > 0);

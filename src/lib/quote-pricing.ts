@@ -1,5 +1,5 @@
 export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
-import { assemblyMiterLength, isAssemblyShape, stonePieces } from "@/lib/quote-pieces";
+import { assemblyMiterLength, isAssemblyShape, sideSkirtLength, stonePieces } from "@/lib/quote-pieces";
 
 export type ModelShape = "reta" | "L" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
 
@@ -9,7 +9,8 @@ export type QuoteParams = {
   thickness: number; // cm
   returnLength: number; // cm (L shape only)
   backsplash: number; // cm height, 0 = sem frontão
-  skirt: number; // cm height, 0 = sem saia
+  skirt: number; // cm height, 0 = sem saia frontal
+  sideSkirt: number; // cm height on both free sides, 0 = sem saia lateral
   sink: SinkType;
   faucetHoles: number;
   miter45: boolean;
@@ -34,6 +35,7 @@ const base: QuoteParams = {
   returnLength: 0,
   backsplash: 10,
   skirt: 4,
+  sideSkirt: 0,
   sink: "sobrepor",
   faucetHoles: 1,
   miter45: false,
@@ -224,7 +226,8 @@ export function priceQuote(
   const top = assembly ? 0 : topArea(model.shape, p);
   const back = !assembly && p.backsplash > 0 ? (backLength(model.shape, p) * p.backsplash) / 10000 : 0;
   const skirt = !assembly && p.skirt > 0 ? (frontLength(model.shape, p) * p.skirt) / 10000 : 0;
-  const area = r2(top + back + skirt + pieces.reduce((sum, piece) => sum + piece.areaM2, 0));
+  const sideSkirt = !assembly && p.sideSkirt > 0 ? (sideSkirtLength(model.shape, p) * p.sideSkirt) / 10000 : 0;
+  const area = r2(top + back + skirt + sideSkirt + pieces.reduce((sum, piece) => sum + piece.areaM2, 0));
   const lines: BreakdownLine[] = [];
   const stone = (label: string, m2: number) =>
     m2 > 0 &&
@@ -238,6 +241,7 @@ export function priceQuote(
   stone("Tampo", top);
   stone("Frontão", back);
   stone("Saia", skirt);
+  stone("Saia lateral", sideSkirt);
   pieces.forEach((piece) => stone(piece.label, piece.areaM2));
   const find = (code: string) => extras.find((e) => e.code === code);
   const add = (code: string, qty: number) => {
@@ -257,7 +261,7 @@ export function priceQuote(
     add("furo_torneira", p.faucetHoles);
   }
   if (p.miter45) {
-    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" ? 2 * p.depth / 100 : 0);
+    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" ? 2 * p.depth / 100 : 0);
     add("acabamento_45", edges);
   }
   const total = r2(lines.reduce((s, l) => s + l.total, 0));
