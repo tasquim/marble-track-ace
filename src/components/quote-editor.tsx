@@ -16,6 +16,7 @@ import {
   ReceiptText,
   Link2,
   Copy,
+  CopyPlus,
   ExternalLink,
   ShieldOff,
 } from "lucide-react";
@@ -206,12 +207,12 @@ export function QuoteEditor({
     const m = QUOTE_MODELS.find((v) => v.id === q.model_id);
     if (!m) {
       toast.error("Modelo indisponível.");
-      return;
+      return false;
     }
     const raw = q.params;
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       toast.error("Medidas indisponíveis.");
-      return;
+      return false;
     }
     const parsed = { ...m.defaults };
     for (const k of Object.keys(parsed) as (keyof QuoteParams)[]) {
@@ -245,6 +246,18 @@ export function QuoteEditor({
       : [];
     setSnapshot({ area: q.area_m2, total: q.total, lines: quotePieceNames(m, lines) });
     setView("editor");
+    return true;
+  }
+  function startCopy() {
+    setId(null);
+    setLinkToken(null);
+    setLinkDialog(false);
+    setStatus("rascunho");
+    dirty.current = true;
+    toast.success("Cópia pronta. Salve para criar o novo orçamento.");
+  }
+  function duplicateSaved(q: Quote) {
+    if (open(q)) startCopy();
   }
   const material = materials.find((m) => m.id === materialId);
   const stonePhoto = useStonePhoto(
@@ -447,16 +460,27 @@ export function QuoteEditor({
                       {statusNames[q.status as keyof typeof statusNames] ?? q.status}
                     </p>
                   </div>
-                  <strong className="tabular-nums">{money(q.total)}</strong>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    title="Abrir orçamento"
-                    aria-label={`Abrir orçamento de ${q.client_name}`}
-                    onClick={() => open(q)}
-                  >
-                    <Pencil />
-                  </Button>
+                  <div className="col-span-2 flex items-center justify-end gap-2 sm:col-span-1">
+                    <strong className="mr-2 tabular-nums">{money(q.total)}</strong>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Duplicar orçamento"
+                      aria-label={`Duplicar orçamento de ${q.client_name}`}
+                      onClick={() => duplicateSaved(q)}
+                    >
+                      <CopyPlus />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Abrir orçamento"
+                      aria-label={`Abrir orçamento de ${q.client_name}`}
+                      onClick={() => open(q)}
+                    >
+                      <Pencil />
+                    </Button>
+                  </div>
                 </div>
               ))}
           </div>
@@ -506,6 +530,18 @@ export function QuoteEditor({
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            className="sm:w-auto sm:px-4"
+            title="Duplicar orçamento"
+            aria-label="Duplicar orçamento"
+            disabled={saving}
+            onClick={startCopy}
+          >
+            <CopyPlus />
+            <span className="hidden sm:inline">Duplicar</span>
+          </Button>
           <Button onClick={() => void save()} disabled={saving}>
             <Save />
             {saving ? "Salvando..." : "Salvar"}
