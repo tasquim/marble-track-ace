@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { QUOTE_MODELS } from "@/lib/quote-pricing";
+import { QUOTE_MODELS, quotePieceNames } from "@/lib/quote-pricing";
 
 export const shareToken = z.string().regex(/^[a-f0-9]{64}$/);
 export const QUOTE_PUBLIC_ORIGIN = "https://marble-track-ace.lovable.app";
@@ -23,7 +23,9 @@ export const sharedProjectSchema = z.object({
 export type SharedProject = z.infer<typeof sharedProjectSchema>;
 export function parseSharedProject(raw: unknown) {
   const result = sharedProjectSchema.safeParse(raw);
-  return result.success && QUOTE_MODELS.some((model) => model.id === result.data.modelId) ? result.data : null;
+  if (!result.success) return null;
+  const model = QUOTE_MODELS.find((model) => model.id === result.data.modelId);
+  return model ? { ...result.data, lines: quotePieceNames(model, result.data.lines) } : null;
 }
 export function canApproveProject(project: SharedProject) {
   return project.total > 0 && project.lines.length > 0 && project.lines.every((line) => line.unitPrice > 0);

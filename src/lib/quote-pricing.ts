@@ -180,6 +180,13 @@ export type BreakdownLine = {
   total: number;
 };
 
+/** Rename legacy generic labels without recalculating saved prices or quantities. */
+export function quotePieceNames(model: QuoteModel, lines: BreakdownLine[]): BreakdownLine[] {
+  return lines.map((line) => line.label === "Tampo" || line.label === "Faixa vertical"
+    ? { ...line, label: model.name }
+    : line);
+}
+
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Front edge length (cm) where skirt / 45° run. */
@@ -238,11 +245,11 @@ export function priceQuote(
       unitPrice: pricePerM2,
       total: r2(m2 * pricePerM2),
     });
-  stone("Tampo", top);
+  stone(model.name, top);
   stone("Frontão", back);
   stone("Saia", skirt);
   stone("Saia lateral", sideSkirt);
-  pieces.forEach((piece) => stone(piece.label, piece.areaM2));
+  pieces.forEach((piece) => stone(piece.label === "Tampo" || piece.label === "Faixa vertical" ? model.name : piece.label, piece.areaM2));
   const find = (code: string) => extras.find((e) => e.code === code);
   const add = (code: string, qty: number) => {
     const e = find(code);

@@ -40,6 +40,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import type { Material } from "@/lib/production";
 import {
   priceQuote,
+  quotePieceNames,
   canHaveSink,
   QUOTE_MODELS,
   type QuoteModel,
@@ -242,7 +243,7 @@ export function QuoteEditor({
             total: Number(x["total"] ?? 0),
           }))
       : [];
-    setSnapshot({ area: q.area_m2, total: q.total, lines });
+    setSnapshot({ area: q.area_m2, total: q.total, lines: quotePieceNames(m, lines) });
     setView("editor");
   }
   const material = materials.find((m) => m.id === materialId);
