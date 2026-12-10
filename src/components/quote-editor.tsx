@@ -19,6 +19,7 @@ import {
   CopyPlus,
   ExternalLink,
   ShieldOff,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -148,6 +149,7 @@ export function QuoteEditor({
   const [links, setLinks] = useState<Database["public"]["Tables"]["quote_shares"]["Row"][]>([]);
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [linkDialog, setLinkDialog] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null),
     dirty = useRef(false);
   const capture = useCallback((c: HTMLCanvasElement) => {
@@ -258,6 +260,32 @@ export function QuoteEditor({
   }
   function duplicateSaved(q: Quote) {
     if (open(q)) startCopy();
+  }
+  async function deleteQuote(quoteId: string, name: string) {
+    if (deleting || saving) return;
+    if (!window.confirm(`Excluir o orçamento de ${name}? Esta ação não pode ser desfeita e o link do cliente deixará de funcionar.`)) return;
+    setDeleting(quoteId);
+    try {
+      const { data, error } = await supabase.from("quotes").delete().eq("id", quoteId).select("id").single();
+      if (error || !data) {
+        toast.error("Não foi possível excluir o orçamento. Tente novamente.");
+        return;
+      }
+      setQuotes((current) => current.filter((q) => q.id !== quoteId));
+      setLinks((current) => current.filter((link) => link.quote_id !== quoteId));
+      if (id === quoteId) {
+        setId(null);
+        setLinkToken(null);
+        setLinkDialog(false);
+        dirty.current = false;
+        setView("list");
+      }
+      toast.success("Orçamento excluído.");
+    } catch {
+      toast.error("Não foi possível excluir o orçamento. Tente novamente.");
+    } finally {
+      setDeleting(null);
+    }
   }
   const material = materials.find((m) => m.id === materialId);
   const stonePhoto = useStonePhoto(
@@ -474,6 +502,17 @@ export function QuoteEditor({
                     <Button
                       variant="outline"
                       size="icon"
+                      className="text-destructive"
+                      title="Excluir orçamento"
+                      aria-label={`Excluir orçamento de ${q.client_name}`}
+                      disabled={deleting !== null}
+                      onClick={() => void deleteQuote(q.id, q.client_name)}
+                    >
+                      <Trash2 />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
                       title="Abrir orçamento"
                       aria-label={`Abrir orçamento de ${q.client_name}`}
                       onClick={() => open(q)}
@@ -530,19 +569,28 @@ export function QuoteEditor({
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
+          {id && <Button
+            variant="outline"
+            size="icon"
+            className="text-destructive"
+            title="Excluir orçamento"
+            aria-label="Excluir orçamento"
+            disabled={saving || deleting !== null}
+            onClick={() => void deleteQuote(id, quotes.find((q) => q.id === id)?.client_name ?? client)}
+          ><Trash2 /></Button>}
           <Button
             variant="outline"
             size="icon"
             className="sm:w-auto sm:px-4"
             title="Duplicar orçamento"
             aria-label="Duplicar orçamento"
-            disabled={saving}
+            disabled={saving || deleting !== null}
             onClick={startCopy}
           >
             <CopyPlus />
             <span className="hidden sm:inline">Duplicar</span>
           </Button>
-          <Button onClick={() => void save()} disabled={saving}>
+          <Button onClick={() => void save()} disabled={saving || deleting !== null}>
             <Save />
             {saving ? "Salvando..." : "Salvar"}
           </Button>

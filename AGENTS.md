@@ -30,3 +30,4 @@
 - Resolve optional side-skirt edges in the shared piece helper for pricing, previews, dimensions and 3D; default the saved parameter to zero so older quotes and customer links remain compatible.
 - Use the selected model name for main quote pieces; normalize legacy generic breakdown labels for display without recalculating saved quantities, prices or customer approval revisions.
 - Duplicate quotes as unsaved drafts by clearing identity, share token and approval status while retaining editable fields and saved pricing; only an explicit save inserts the independent quote and publishes its own link.
+- Delete saved quotes only after confirmation and a returned deleted row; rely on the quote-share cascade and clear editor identity to prevent resurrecting deleted quotes.
