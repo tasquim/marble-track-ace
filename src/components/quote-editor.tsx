@@ -563,12 +563,12 @@ export function QuoteEditor({
           >
             <ArrowLeft />
           </Button>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Orçamento {id ? "salvo" : "novo"}</p>
-            <h2 className="font-display text-lg font-bold sm:text-xl">{model.name}</h2>
+            <h2 className="break-words font-display text-lg font-bold sm:text-xl">{model.name}</h2>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="col-span-2 flex shrink-0 justify-end gap-2 sm:col-span-1">
           {id && <Button
             variant="outline"
             size="icon"
@@ -642,7 +642,7 @@ export function QuoteEditor({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-medium">{material?.name ?? "Escolha o material"}</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => void download()}>
                 <Download />
                 Baixar imagem
