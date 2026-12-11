@@ -1,4 +1,4 @@
-import type { ModelShape, QuoteParams } from "@/lib/quote-pricing";
+import type { ModelShape, QuoteParams, QuoteModel } from "@/lib/quote-pricing";
 
 export type StonePiece = {
   id: string;
@@ -14,6 +14,22 @@ export function isAssemblyShape(shape: ModelShape) {
 
 export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][] {
   const l = p.length, d = p.depth;
+  if (shape === "U") {
+    const arm = Math.min(d, l / 3), r = Math.max(d + 10, p.returnLength);
+    return [[0, 0], [l, 0], [l, r], [l - arm, r], [l - arm, d], [arm, d], [arm, r], [0, r]];
+  }
+  if (shape === "ponta-chanfrada") {
+    const cut = Math.min(l / 4, d / 3);
+    return [[0, 0], [l, 0], [l, d - cut], [l - cut, d], [0, d]];
+  }
+  if (shape === "ponta-redonda") {
+    const radius = Math.min(d / 2, l / 3), cx = l - radius;
+    return [[0, 0], [cx, 0], ...Array.from({ length: 33 }, (_, i): [number, number] => {
+      const angle = -Math.PI / 2 + i / 32 * Math.PI;
+      return [cx + radius * Math.cos(angle), d / 2 + radius * Math.sin(angle)];
+    }), [0, d]];
+  }
+  if (shape === "acoplada") return [[0, 0], [l, 0], [l, d * 0.4], [l + p.returnLength, d * 0.4], [l + p.returnLength, d], [0, d]];
   if (shape === "canto-reto") return [[0, 0], [l, 0], [0, d]];
   if (shape === "canto-redondo") return [[0, 0], ...Array.from({ length: 41 }, (_, i): [number, number] => {
     const a = i / 40 * Math.PI / 2;
@@ -27,6 +43,46 @@ export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][
   return [[0, 0], [l, 0], [l, d], [0, d]];
 }
 
+export type EdgeRun = { start: [number, number]; end: [number, number] };
+export const edgeLength = (edge: EdgeRun) => Math.hypot(edge.end[0] - edge.start[0], edge.end[1] - edge.start[1]);
+export function outlineArea(points: [number, number][]) {
+  return Math.abs(points.reduce((sum, point, i) => {
+    const next = points[(i + 1) % points.length];
+    return next ? sum + point[0] * next[1] - next[0] * point[1] : sum;
+  }, 0)) / 2;
+}
+export function edgeRuns(shape: ModelShape, p: QuoteParams) {
+  const points = topOutline(shape, p);
+  const run = (a: number, b: number): EdgeRun[] => {
+    const start = points[a], end = points[b];
+    return start && end ? [{ start, end }] : [];
+  };
+  const chain = (start: number, end: number) => Array.from({ length: end - start }, (_, i) => run(start + i, start + i + 1)).flat();
+  const back: EdgeRun[] = shape === "redonda" ? [] : [{ start: [0, 0], end: [p.length, 0] }];
+  if (shape === "U") return { front: chain(2, 7), back };
+  if (shape === "acoplada") return { front: run(4, 5), back };
+  if (shape === "ponta-chanfrada") return { front: chain(2, 4), back };
+  if (shape === "ponta-redonda") return { front: chain(2, points.length - 1), back: run(0, 1) };
+  if (shape === "L") return { front: chain(2, 5), back: [...back, { start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] } as EdgeRun] };
+  if (shape === "redonda") return { front: points.flatMap((_, i) => run(i, (i + 1) % points.length)), back };
+  if (shape.startsWith("canto")) return { front: chain(1, points.length - 1), back: [...back, { start: [0, 0], end: [0, p.depth] } as EdgeRun] };
+  return { front: run(2, 3), back };
+}
+
+export function kitchenOperation(model: QuoteModel) {
+  if (model.kitchen?.feature === "escorredor") return { code: "escorredor_usinado", name: "Escorredor usinado" };
+  if (model.kitchen?.feature === "calha") return { code: "recorte_calha", name: "Recorte para calha úmida" };
+  return null;
+}
+
+/** Non-billable fitting positions in centimetres, shared by preview and scene. */
+export function kitchenFittings(model: QuoteModel, p: QuoteParams) {
+  const w = Math.min(35, p.length * 0.2), d = Math.min(30, p.depth * 0.48);
+  if (model.kitchen?.feature === "escorredor") return { kind: "escorredor" as const, x: p.length * 0.82, z: p.depth * 0.54, w, d };
+  if (model.kitchen?.feature === "calha") return { kind: "calha" as const, x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(32, w), d: Math.min(16, d) };
+  return null;
+}
+
 export type SideSkirtSegment = {
   id: "left" | "right";
   start: [number, number];
@@ -35,7 +91,7 @@ export type SideSkirtSegment = {
 
 /** Free side edges in centimetres; wall edges and existing closed sides are excluded. */
 export function sideSkirtSegments(shape: ModelShape, p: QuoteParams): SideSkirtSegment[] {
-  if (shape === "reta") return [
+  if (shape === "reta" || shape === "piano") return [
     { id: "left", start: [0, 0], end: [0, p.depth] },
     { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
   ];
@@ -43,6 +99,15 @@ export function sideSkirtSegments(shape: ModelShape, p: QuoteParams): SideSkirtS
     { id: "left", start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] },
     { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
   ];
+  if (shape === "U") return [
+    { id: "left", start: [0, 0], end: [0, Math.max(p.depth + 10, p.returnLength)] },
+    { id: "right", start: [p.length, 0], end: [p.length, Math.max(p.depth + 10, p.returnLength)] },
+  ];
+  if (shape === "ponta-chanfrada") return [
+    { id: "left", start: [0, 0], end: [0, p.depth] },
+    { id: "right", start: [p.length, 0], end: [p.length, p.depth - Math.min(p.length / 4, p.depth / 3)] },
+  ];
+  if (shape === "ponta-redonda" || shape === "acoplada") return [{ id: "left", start: [0, 0], end: [0, p.depth] }];
   return [];
 }
 
@@ -59,6 +124,11 @@ export function stonePieces(shape: ModelShape, p: QuoteParams): StonePiece[] {
   const add = (id: string, label: string, size: StonePiece["size"], center: StonePiece["center"], area: number) => {
     if (size.every((value) => value > 0)) pieces.push({ id, label, size, center, areaM2: area / 10000 });
   };
+  if (shape === "piano" || shape === "acoplada") {
+    const sideDepth = shape === "acoplada" ? d * 0.6 : d;
+    const x = l + (shape === "acoplada" ? p.returnLength : 0) - t / 2;
+    add("piano-leg", "Pé de piano", [t, Math.max(t, h - t), sideDepth], [x, -(h + t) / 2, shape === "acoplada" ? d * 0.7 : d / 2], Math.max(t, h - t) * sideDepth);
+  }
   if (shape === "vertical") add("panel", "Faixa vertical", [l, d, t], [l / 2, d / 2, t / 2], l * d);
   if (shape === "nicho") {
     const innerL = Math.max(t, l - 2 * t), innerH = Math.max(t, h - 2 * t);

@@ -1,7 +1,7 @@
 export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
-import { assemblyMiterLength, isAssemblyShape, sideSkirtLength, stonePieces } from "@/lib/quote-pieces";
+import { assemblyMiterLength, isAssemblyShape, sideSkirtLength, stonePieces, edgeRuns, edgeLength, outlineArea, topOutline, kitchenOperation } from "@/lib/quote-pieces";
 
-export type ModelShape = "reta" | "L" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
+export type ModelShape = "reta" | "L" | "U" | "ponta-chanfrada" | "ponta-redonda" | "piano" | "acoplada" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
 
 export type QuoteParams = {
   length: number; // cm
@@ -26,6 +26,7 @@ export type QuoteModel = {
   name: string;
   shape: ModelShape;
   defaults: QuoteParams;
+  kitchen?: { base: "armario" | "alvenaria" | "suspensa"; feature?: "escorredor" | "calha" | "churrasqueira" | "lavadora" | "bracinho" };
 };
 
 const base: QuoteParams = {
@@ -132,6 +133,24 @@ export const QUOTE_MODELS: QuoteModel[] = [
   },
 ];
 
+const kitchenModels: Array<[string, string, ModelShape, Partial<QuoteParams>, NonNullable<QuoteModel["kitchen"]>]> = [
+  ["pia-frontao-alto", "Pia com frontão alto", "reta", { backsplash: 50 }, { base: "armario" }],
+  ["bancada-u", "Bancada em U", "U", { length: 260, depth: 60, returnLength: 90 }, { base: "armario" }],
+  ["pia-escorredor", "Pia com escorredor usinado", "reta", {}, { base: "armario", feature: "escorredor" }],
+  ["bancada-calha", "Bancada com calha úmida", "reta", { length: 220 }, { base: "armario", feature: "calha" }],
+  ["pia-churrasqueira", "Bancada ao lado da churrasqueira", "reta", { length: 200, depth: 65 }, { base: "armario", feature: "churrasqueira" }],
+  ["apoio-churrasqueira", "Tampo de apoio da churrasqueira", "reta", { length: 80, depth: 55, sink: "none", faucetHoles: 0, backsplash: 0 }, { base: "armario", feature: "churrasqueira" }],
+  ["pia-mesa-acoplada", "Pia com mesa acoplada", "acoplada", { returnLength: 90, height: 85, backsplash: 0 }, { base: "armario" }],
+  ["pia-bracinho", "Pia com bracinho (tampo a mais sem armário)", "reta", { length: 200 }, { base: "armario", feature: "bracinho" }],
+  ["pia-alvenaria", "Pia sobre base de alvenaria", "reta", {}, { base: "alvenaria" }],
+  ["pia-pe-piano", "Pia com pé de piano e saia 45°", "piano", { length: 220, height: 85, skirt: 10, miter45: true }, { base: "armario" }],
+  ["pia-chanfrada", "Pia com a ponta chanfrada (passagem)", "ponta-chanfrada", { length: 200 }, { base: "armario" }],
+  ["pia-arredondada", "Pia com a ponta arredondada", "ponta-redonda", { length: 200 }, { base: "armario" }],
+  ["pia-lavadora", "Pia com vão para máquina de lavar", "reta", { length: 220 }, { base: "armario", feature: "lavadora" }],
+  ["pia-kitnet", "Pia pequena de kitnet (1,20 m)", "reta", { length: 120, depth: 55 }, { base: "armario" }],
+];
+QUOTE_MODELS.push(...kitchenModels.map(([id, name, shape, defaults, kitchen]) => ({ id, category: "bancadas" as const, name, shape, defaults: { ...base, ...defaults }, kitchen })));
+
 const dry: QuoteParams = { ...base, sink: "none", faucetHoles: 0, backsplash: 0, skirt: 0 };
 const moreModels: Array<[string, QuoteModel["category"], string, ModelShape, Partial<QuoteParams>]> = [
   ["passa-prato-reto", "passa-pratos", "Passa-prato reto", "reta", { length: 150, depth: 35 }],
@@ -191,6 +210,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Front edge length (cm) where skirt / 45° run. */
 export function frontLength(shape: ModelShape, p: QuoteParams): number {
+  if (["U", "ponta-chanfrada", "ponta-redonda", "acoplada"].includes(shape)) return edgeRuns(shape, p).front.reduce((sum, edge) => sum + edgeLength(edge), 0);
   if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto") return Math.hypot(p.length, p.depth);
   if (shape === "canto-redondo") {
@@ -208,12 +228,14 @@ export function frontLength(shape: ModelShape, p: QuoteParams): number {
 }
 /** Back (wall) length (cm) where the frontão runs. */
 export function backLength(shape: ModelShape, p: QuoteParams): number {
+  if (["U", "acoplada"].includes(shape)) return edgeRuns(shape, p).back.reduce((sum, edge) => sum + edgeLength(edge), 0);
   if (shape === "redonda") return 0;
   if (shape === "L") return p.length + Math.max(p.depth, p.returnLength);
   if (shape === "canto-reto" || shape === "canto-redondo") return p.length + p.depth;
   return p.length;
 }
 export function topArea(shape: ModelShape, p: QuoteParams): number {
+  if (["U", "ponta-chanfrada", "ponta-redonda", "acoplada"].includes(shape)) return outlineArea(topOutline(shape, p)) / 10000;
   if (shape === "L")
     return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
@@ -262,13 +284,18 @@ export function priceQuote(
       total: r2(qty * e.price),
     });
   };
+  const kitchenExtra = kitchenOperation(model);
+  if (kitchenExtra) {
+    const rate = find(kitchenExtra.code);
+    lines.push({ label: rate?.name ?? kitchenExtra.name, qty: 1, unit: "un", unitPrice: rate?.price ?? 0, total: rate?.price ?? 0 });
+  }
   if (!assembly) {
     if (p.sink === "esculpida") add("cuba_esculpida", 1);
     if (p.sink === "sobrepor") add("recorte_cuba", 1);
     add("furo_torneira", p.faucetHoles);
   }
   if (p.miter45) {
-    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" ? 2 * p.depth / 100 : 0);
+    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" ? 2 * p.depth / 100 : model.shape === "piano" || model.shape === "acoplada" ? p.depth / 100 : 0);
     add("acabamento_45", edges);
   }
   const total = r2(lines.reduce((s, l) => s + l.total, 0));
