@@ -31,3 +31,5 @@
 - Use the selected model name for main quote pieces; normalize legacy generic breakdown labels for display without recalculating saved quantities, prices or customer approval revisions.
 - Duplicate quotes as unsaved drafts by clearing identity, share token and approval status while retaining editable fields and saved pricing; only an explicit save inserts the independent quote and publishes its own link.
 - Delete saved quotes only after confirmation and a returned deleted row; rely on the quote-share cascade and clear editor identity to prevent resurrecting deleted quotes.
+- Keep kitchen stone outlines and edge runs shared by pricing, gallery and 3D; preserve model IDs and parameter keys so saved and public quotes remain compatible.
+- Keep kitchen environment illustrations in quote-kitchen.ts outside pricing; stone supports and cabinet panels belong in stonePieces, while missing machining rates produce pending zero-price lines.

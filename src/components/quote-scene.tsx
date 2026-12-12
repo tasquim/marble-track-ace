@@ -6,7 +6,8 @@ import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
 import { sinkLayout } from "@/lib/quote-dimensions";
 import { QuoteAnnotations, QuoteFaucet } from "@/components/quote-annotations";
-import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline, edgeRuns, kitchenFittings } from "@/lib/quote-pieces";
+import { kitchenEnvironment } from "@/lib/quote-kitchen";
 
 function sceneColors() {
   const css = getComputedStyle(document.documentElement);
@@ -95,6 +96,8 @@ function Project({
     const { cx, cy, w, h, faucetZ } = sinkLayout(model.shape, p);
     if (p.sink === "sobrepor" || p.sink === "esculpida")
       shape.holes.push(roundedRect(w, h, cx, cy));
+    const fitting = kitchenFittings(model, p);
+    if (fitting && fitting.kind !== "escorredor") shape.holes.push(roundedRect(fitting.w / 100, fitting.d / 100, fitting.x / 100, fitting.z / 100));
     for (let i = 0; i < p.faucetHoles; i++) {
       const hole = new THREE.Path();
       hole.absarc(
@@ -118,36 +121,9 @@ function Project({
       curveSegments: 20,
     });
     geo.rotateX(Math.PI / 2);
-    const front: [THREE.Vector2, THREE.Vector2][] = [];
-    if (["reta", "caixa", "torre"].includes(model.shape)) {
-      const a = points[2],
-        b = points[3];
-      if (a && b) front.push([a, b]);
-    } else if (model.shape === "L") {
-      const a = points[2],
-        b = points[3],
-        c = points[4],
-        d = points[5];
-      if (a && b && c && d) front.push([a, b], [b, c], [c, d]);
-    } else if (model.shape === "redonda") {
-      points.forEach((a, i) => { const b = points[(i + 1) % points.length]; if (b) front.push([a, b]); });
-    } else
-      for (let i = 1; i < points.length - 1; i++) {
-        const a = points[i],
-          b = points[i + 1];
-        if (a && b) front.push([a, b]);
-      }
-    const back: [THREE.Vector2, THREE.Vector2][] = model.shape === "redonda" ? [] : [
-      [new THREE.Vector2(0, 0), new THREE.Vector2(p.length / 100, 0)],
-    ];
-    if (model.shape === "L" || model.shape.startsWith("canto"))
-      back.push([
-        new THREE.Vector2(0, 0),
-        new THREE.Vector2(
-          0,
-          (model.shape === "L" ? Math.max(p.depth, p.returnLength) : p.depth) / 100,
-        ),
-      ]);
+    const runs = edgeRuns(model.shape, p);
+    const convert = (edges: typeof runs.front): [THREE.Vector2, THREE.Vector2][] => edges.map(({ start, end }) => [new THREE.Vector2(start[0] / 100, start[1] / 100), new THREE.Vector2(end[0] / 100, end[1] / 100)]);
+    const front = convert(runs.front), back = convert(runs.back);
     return { geo, front, back, cx, cy, w, h, faucetZ };
   }, [model, p]);
   useEffect(() => () => data.geo.dispose(), [data]);
@@ -155,6 +131,8 @@ function Project({
     (model.shape === "L" ? Math.max(p.depth, p.returnLength) : p.depth) / 200], [p.length, p.depth, p.returnLength, model.shape]);
   const material = <StoneMaterial map={map} width={width} height={height} finish={finish} origin={origin} />;
   const pieces = stonePieces(model.shape, p);
+  const fitting = kitchenFittings(model, p);
+  const environment = kitchenEnvironment(model, p);
   const assembly = isAssemblyShape(model.shape);
   const pieceMeshes = pieces.map((piece) => <mesh key={piece.id}
     position={piece.center.map((v) => v / 100) as [number, number, number]} castShadow receiveShadow>
@@ -200,6 +178,22 @@ function Project({
         {material}
       </mesh>
       {pieceMeshes}
+      {environment.map((box) => <mesh key={box.id} position={box.center.map((v) => v / 100) as [number, number, number]} castShadow receiveShadow>
+        <boxGeometry args={box.size.map((v) => v / 100) as [number, number, number]} />
+        <meshStandardMaterial color={box.finish === "handle" ? colors.metal : box.finish === "glass" ? colors.background : box.finish === "brick" || box.finish === "masonry" ? colors.surface : colors.ceramic} roughness={box.finish === "handle" ? 0.25 : 0.7} metalness={box.finish === "handle" ? 0.8 : 0} />
+      </mesh>)}
+      {model.kitchen?.feature === "lavadora" && <mesh position={[(p.length - Math.min(60, p.length * 0.3) / 2 - 3) / 100, -(p.height ?? 85) / 200, (p.depth - 2) / 100]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.18, 0.18, 0.03, 32]} /><meshStandardMaterial color={colors.metal} metalness={0.6} roughness={0.2} />
+      </mesh>}
+      {fitting && fitting.kind === "escorredor" && Array.from({ length: 7 }, (_, i) => <mesh key={`groove-${i}`} position={[(fitting.x - fitting.w / 2 + fitting.w * (i + 1) / 8) / 100, 0.001, fitting.z / 100]}>
+        <boxGeometry args={[0.004, 0.002, fitting.d / 100]} /><meshStandardMaterial color={colors.background} roughness={0.8} />
+      </mesh>)}
+      {fitting && fitting.kind !== "escorredor" && <group position={[fitting.x / 100, -0.01, fitting.z / 100]}>
+        <mesh><boxGeometry args={[fitting.w / 100, fitting.kind === "calha" ? 0.08 : 0.03, fitting.d / 100]} /><meshStandardMaterial color={fitting.kind === "calha" ? colors.metal : colors.background} metalness={0.7} roughness={0.25} /></mesh>
+        {fitting.kind === "cooktop" && [-1, 1].flatMap((x) => [-1, 1].map((z) => <mesh key={`${x}-${z}`} position={[x * fitting.w / 450, 0.03, z * fitting.d / 450]} rotation={[-Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.055, 0.009, 8, 24]} /><meshStandardMaterial color={colors.metal} metalness={0.8} roughness={0.2} />
+        </mesh>))}
+      </group>}
       {p.backsplash > 0 &&
         data.back.map(([a, b], i) => side(a, b, p.backsplash / 100, `b${i}`, true))}
       {p.skirt > 0 && data.front.map(([a, b], i) => side(a, b, p.skirt / 100, `s${i}`, false))}

@@ -70,7 +70,9 @@ function CustomerQuote() {
       <div><h2 className="font-display text-xl font-bold">Resumo do projeto</h2><dl className="mt-5 grid grid-cols-2 gap-5 text-sm">
         <Detail title="Pedra" value={project.materialName} /><Detail title="Medidas" value={`${project.params.length} × ${project.params.depth} cm`} />
         <Detail title="Espessura" value={`${project.params.thickness} cm`} /><Detail title="Área em pedra" value={`${project.area.toLocaleString("pt-BR")} m²`} />
-        {model.shape === "L" && <Detail title="Retorno" value={`${project.params.returnLength} cm`} />}
+        {["L", "U"].includes(model.shape) && <Detail title="Retorno" value={`${project.params.returnLength} cm`} />}
+        {model.shape === "acoplada" && <Detail title="Mesa acoplada" value={`${project.params.returnLength} cm`} />}
+        {["piano", "acoplada", "gabinete"].includes(model.shape) && <Detail title="Altura" value={`${project.params.height} cm`} />}
         {project.params.sideSkirt > 0 && <Detail title="Saia nas laterais" value={`${project.params.sideSkirt} cm`} />}
         {model.shape === "escada" && <><Detail title="Degraus" value={String(project.params.steps ?? 4)} /><Detail title="Altura por degrau" value={`${project.params.height ?? 17} cm`} /></>}
       </dl>
@@ -78,6 +80,7 @@ function CustomerQuote() {
       <p className="mt-5 text-xs text-muted-foreground">A aparência da pedra pode variar conforme o lote e a tela. As medidas finais devem ser conferidas antes da produção.</p>
       {project.params.sink === "apoio" && <p className="mt-2 text-xs text-muted-foreground">Cuba de apoio ilustrativa, não inclusa no valor.</p>}
       {model.category === "churrasqueira" && <p className="mt-2 text-xs text-muted-foreground">Somente peças em pedra. Equipamento, alvenaria e instalação não inclusos.</p>}
+      {model.kitchen && <p className="mt-2 text-xs text-muted-foreground">Armários, alvenaria e equipamentos são ilustrativos e não estão inclusos no valor. Somente as peças de pedra e os serviços descritos na composição são orçados.</p>}
       </div>
       <aside className="lg:border-l lg:border-border lg:pl-8"><p className="text-sm text-muted-foreground">Valor do orçamento</p><p className="mt-2 text-3xl font-bold tabular-nums">{money(project.total)}</p>
         {approved ? <p role="status" className="mt-6 flex items-center gap-2 font-semibold text-primary"><Check /> Aprovação registrada</p> : canApproveProject(project) ? <div className="mt-6 space-y-4"><div className="flex items-start gap-3"><Checkbox id="confirm-project" checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} /><Label htmlFor="confirm-project" className="leading-relaxed">Conferi o projeto, as medidas e o valor e confirmo minha aprovação deste orçamento.</Label></div><Button className="w-full" disabled={!confirmed || busy} onClick={() => void submit()}>{busy ? <Loader2 className="animate-spin" /> : <FileCheck />}{busy ? "Registrando..." : "Aprovar orçamento"}</Button></div> : <p className="mt-6 text-sm text-muted-foreground">Orçamento em elaboração. Aguarde a confirmação dos valores.</p>}

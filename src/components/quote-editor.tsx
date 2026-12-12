@@ -833,17 +833,17 @@ export function QuoteEditor({
                     max={model.shape === "escada" ? Math.min(10, (params.height ?? 17) - 1) : 10}
                     onChange={(v) => change("thickness", v)}
                   />
-                  {model.shape === "L" && (
+                  {["L", "U", "acoplada"].includes(model.shape) && (
                     <Measure
                       name="return"
-                      label="Retorno"
+                      label={model.shape === "acoplada" ? "Comprimento da mesa acoplada" : "Retorno"}
                       value={params.returnLength}
-                      min={params.depth}
+                      min={model.shape === "acoplada" ? 20 : model.shape === "U" ? params.depth + 10 : params.depth}
                       max={500}
                       onChange={(v) => change("returnLength", v)}
                     />
                   )}
-                  {["nicho", "mesa", "churrasqueira", "torre", "escada"].includes(model.shape) && (
+                  {["nicho", "mesa", "churrasqueira", "torre", "escada", "piano", "acoplada", "gabinete"].includes(model.shape) && (
                     <Measure
                       name="height"
                       label={model.shape === "escada" ? "Altura do degrau" : "Altura total"}
@@ -1034,6 +1034,7 @@ export function QuoteEditor({
                   Somente as peças em pedra. Equipamento, alvenaria e instalação não inclusos.
                 </p>
               )}
+              {model.kitchen && <p className="text-xs text-muted-foreground">Armários, alvenaria e equipamentos são ilustrativos e não estão inclusos no valor. O gabinete de pedra e o pé de piano, quando presentes, entram na composição da pedra.</p>}
             </TabsContent>
           </Tabs>
           <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-5">

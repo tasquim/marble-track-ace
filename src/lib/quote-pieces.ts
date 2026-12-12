@@ -72,6 +72,7 @@ export function edgeRuns(shape: ModelShape, p: QuoteParams) {
 export function kitchenOperation(model: QuoteModel) {
   if (model.kitchen?.feature === "escorredor") return { code: "escorredor_usinado", name: "Escorredor usinado" };
   if (model.kitchen?.feature === "calha") return { code: "recorte_calha", name: "Recorte para calha úmida" };
+  if (model.kitchen?.feature === "cooktop") return { code: "recorte_cooktop", name: "Recorte de cooktop" };
   return null;
 }
 
@@ -80,6 +81,7 @@ export function kitchenFittings(model: QuoteModel, p: QuoteParams) {
   const w = Math.min(35, p.length * 0.2), d = Math.min(30, p.depth * 0.48);
   if (model.kitchen?.feature === "escorredor") return { kind: "escorredor" as const, x: p.length * 0.82, z: p.depth * 0.54, w, d };
   if (model.kitchen?.feature === "calha") return { kind: "calha" as const, x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(32, w), d: Math.min(16, d) };
+  if (model.kitchen?.feature === "cooktop") return { kind: "cooktop" as const, x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(48, p.length * 0.22), d: Math.min(42, p.depth * 0.7) };
   return null;
 }
 
@@ -91,7 +93,8 @@ export type SideSkirtSegment = {
 
 /** Free side edges in centimetres; wall edges and existing closed sides are excluded. */
 export function sideSkirtSegments(shape: ModelShape, p: QuoteParams): SideSkirtSegment[] {
-  if (shape === "reta" || shape === "piano") return [
+  if (shape === "piano") return [{ id: "left", start: [0, 0], end: [0, p.depth] }];
+  if (shape === "reta") return [
     { id: "left", start: [0, 0], end: [0, p.depth] },
     { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
   ];
@@ -128,6 +131,13 @@ export function stonePieces(shape: ModelShape, p: QuoteParams): StonePiece[] {
     const sideDepth = shape === "acoplada" ? d * 0.6 : d;
     const x = l + (shape === "acoplada" ? p.returnLength : 0) - t / 2;
     add("piano-leg", "Pé de piano", [t, Math.max(t, h - t), sideDepth], [x, -(h + t) / 2, shape === "acoplada" ? d * 0.7 : d / 2], Math.max(t, h - t) * sideDepth);
+  }
+  if (shape === "gabinete") {
+    const innerL = Math.max(t, l - 2 * t), innerH = Math.max(t, h - 2 * t);
+    add("cabinet-left", "Lateral esquerda do gabinete", [t, h - t, d], [t / 2, -(h + t) / 2, d / 2], (h - t) * d);
+    add("cabinet-right", "Lateral direita do gabinete", [t, h - t, d], [l - t / 2, -(h + t) / 2, d / 2], (h - t) * d);
+    add("cabinet-base", "Base do gabinete", [innerL, t, d], [l / 2, -h + t / 2, d / 2], innerL * d);
+    add("cabinet-back", "Fundo do gabinete", [innerL, innerH, t], [l / 2, -h / 2, t / 2], innerL * innerH);
   }
   if (shape === "vertical") add("panel", "Faixa vertical", [l, d, t], [l / 2, d / 2, t / 2], l * d);
   if (shape === "nicho") {

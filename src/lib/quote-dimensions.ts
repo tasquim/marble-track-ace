@@ -19,7 +19,7 @@ export function dimensionText(cm: number): string {
 /** All coordinates share the countertop's local origin and centimetre parameters. */
 export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimension[] {
   const l = p.length / 100, d = p.depth / 100;
-  const r = shape === "L" ? Math.max(d, p.returnLength / 100) : d;
+  const r = shape === "L" ? Math.max(d, p.returnLength / 100) : shape === "U" ? Math.max(d + 0.1, p.returnLength / 100) : d;
   const t = p.thickness / 100;
   if (isAssemblyShape(shape)) {
     const h = (p.height ?? 80) / 100;
@@ -52,6 +52,8 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
       { id: "return-depth", cm: p.depth, start: [0, 0, r], end: [d, 0, r], offset: [0, 0.07, 0.2] },
     );
   }
+  if (shape === "U") dimensions.push({ id: "return-total", cm: r * 100, start: [0, back, 0], end: [0, back, r], offset: [-0.22, 0.1, 0] });
+  if (shape === "acoplada") dimensions.push({ id: "table-length", cm: p.returnLength, start: [l, 0, d], end: [l + p.returnLength / 100, 0, d], offset: [0, 0.1, 0.2] });
   if (back > 0) dimensions.push({ id: "backsplash", cm: p.backsplash,
     start: [l, 0, 0], end: [l, back, 0], offset: [0.2, 0, -0.14] });
   if (p.skirt > 0) {
@@ -67,14 +69,14 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
       start: [x / 100, -p.sideSkirt / 100, z / 100], end: [x / 100, 0, z / 100],
       offset: [segment.id === "left" ? -0.24 : 0.24, 0, 0.08] });
   });
-  if (shape === "torre") dimensions.push({ id: "height", cm: p.height ?? 80,
+  if (["torre", "piano", "acoplada", "gabinete"].includes(shape)) dimensions.push({ id: "height", cm: p.height ?? 80,
     start: [0, -(p.height ?? 80) / 100, d], end: [0, 0, d], offset: [-0.2, 0, 0.15] });
   return dimensions.filter((dimension) => dimension.cm > 0);
 }
 
 export function sinkLayout(shape: ModelShape, p: QuoteParams) {
   const corner = shape.startsWith("canto");
-  const cx = (p.length / 100) * (corner ? 0.28 : 0.56);
+  const cx = (p.length / 100) * (corner ? 0.28 : shape === "U" ? 0.5 : 0.56);
   const cy = (p.depth / 100) * (corner ? 0.28 : 0.52);
   const w = Math.min(0.48, (p.length / 100) * (corner ? 0.32 : 0.48));
   const h = Math.min(0.34, (p.depth / 100) * (corner ? 0.32 : 0.57));

@@ -1,7 +1,7 @@
 export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
 import { assemblyMiterLength, isAssemblyShape, sideSkirtLength, stonePieces, edgeRuns, edgeLength, outlineArea, topOutline, kitchenOperation } from "@/lib/quote-pieces";
 
-export type ModelShape = "reta" | "L" | "U" | "ponta-chanfrada" | "ponta-redonda" | "piano" | "acoplada" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
+export type ModelShape = "reta" | "L" | "U" | "ponta-chanfrada" | "ponta-redonda" | "piano" | "acoplada" | "gabinete" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
 
 export type QuoteParams = {
   length: number; // cm
@@ -26,7 +26,7 @@ export type QuoteModel = {
   name: string;
   shape: ModelShape;
   defaults: QuoteParams;
-  kitchen?: { base: "armario" | "alvenaria" | "suspensa"; feature?: "escorredor" | "calha" | "churrasqueira" | "lavadora" | "bracinho" };
+  kitchen?: { base: "armario" | "alvenaria" | "suspensa" | "pedra"; feature?: "escorredor" | "calha" | "churrasqueira" | "lavadora" | "bracinho" | "cooktop" };
 };
 
 const base: QuoteParams = {
@@ -148,6 +148,10 @@ const kitchenModels: Array<[string, string, ModelShape, Partial<QuoteParams>, No
   ["pia-arredondada", "Pia com a ponta arredondada", "ponta-redonda", { length: 200 }, { base: "armario" }],
   ["pia-lavadora", "Pia com vão para máquina de lavar", "reta", { length: 220 }, { base: "armario", feature: "lavadora" }],
   ["pia-kitnet", "Pia pequena de kitnet (1,20 m)", "reta", { length: 120, depth: 55 }, { base: "armario" }],
+  ["pia-cuba-pedra", "Pia com cuba esculpida na pedra", "reta", { length: 200, sink: "esculpida", skirt: 10, miter45: true }, { base: "armario" }],
+  ["bancada-l-cooktop", "Bancada em L com cuba e cooktop", "L", { length: 260, returnLength: 120 }, { base: "armario", feature: "cooktop" }],
+  ["bancada-suspensa-saia", "Bancada suspensa sem armário (com saia)", "reta", { length: 160, skirt: 15, miter45: true }, { base: "suspensa" }],
+  ["bancada-gabinete-pedra", "Bancada com gabinete de pedra", "gabinete", { length: 180, height: 85, skirt: 0, miter45: true }, { base: "pedra" }],
 ];
 QUOTE_MODELS.push(...kitchenModels.map(([id, name, shape, defaults, kitchen]) => ({ id, category: "bancadas" as const, name, shape, defaults: { ...base, ...defaults }, kitchen })));
 
@@ -228,7 +232,7 @@ export function frontLength(shape: ModelShape, p: QuoteParams): number {
 }
 /** Back (wall) length (cm) where the frontão runs. */
 export function backLength(shape: ModelShape, p: QuoteParams): number {
-  if (["U", "acoplada"].includes(shape)) return edgeRuns(shape, p).back.reduce((sum, edge) => sum + edgeLength(edge), 0);
+  if (["U", "acoplada", "ponta-redonda"].includes(shape)) return edgeRuns(shape, p).back.reduce((sum, edge) => sum + edgeLength(edge), 0);
   if (shape === "redonda") return 0;
   if (shape === "L") return p.length + Math.max(p.depth, p.returnLength);
   if (shape === "canto-reto" || shape === "canto-redondo") return p.length + p.depth;
@@ -295,7 +299,7 @@ export function priceQuote(
     add("furo_torneira", p.faucetHoles);
   }
   if (p.miter45) {
-    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" ? 2 * p.depth / 100 : model.shape === "piano" || model.shape === "acoplada" ? p.depth / 100 : 0);
+    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" || model.shape === "gabinete" ? 2 * p.depth / 100 : model.shape === "piano" ? p.depth / 100 : model.shape === "acoplada" ? p.depth * 0.6 / 100 : 0);
     add("acabamento_45", edges);
   }
   const total = r2(lines.reduce((s, l) => s + l.total, 0));

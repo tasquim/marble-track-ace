@@ -13,8 +13,9 @@ describe("expanded quote catalog", () => {
     expect(QUOTE_MODELS.filter((m) => m.category === category).length).toBe(2);
   });
   it("preserves all nine original models and uses unique IDs", () => {
-    expect(QUOTE_MODELS.filter((m) => ["bancadas", "lavatorios", "lavatorios-canto"].includes(m.category))).toHaveLength(9);
-    expect(new Set(QUOTE_MODELS.map((m) => m.id)).size).toBe(39);
+    const originalIds = ["bancada-reta", "bancada-l", "bancada-esculpida", "bancada-lisa", "lavatorio-apoio", "lavatorio-esculpido", "lavatorio-suspenso", "canto-reto", "canto-redondo"];
+    expect(originalIds.every((id) => QUOTE_MODELS.some((m) => m.id === id))).toBe(true);
+    expect(new Set(QUOTE_MODELS.map((m) => m.id)).size).toBe(QUOTE_MODELS.length);
   });
   it("bills a 90 × 15 cm soleira as 0.135 m² of stone, with no sink extras", () => {
     const m = model("soleira-reta");

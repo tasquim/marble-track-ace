@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { QuoteModel } from "@/lib/quote-pricing";
-import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline, edgeRuns, kitchenFittings } from "@/lib/quote-pieces";
+import { kitchenEnvironment } from "@/lib/quote-kitchen";
 import { sinkLayout } from "@/lib/quote-dimensions";
 import { STONE_PHOTOS } from "@/lib/stone-library";
 
@@ -9,8 +10,8 @@ type Point = [number, number, number];
 export function QuoteModelPreview({ model }: { model: QuoteModel }) {
   const id = useId().replaceAll(":", "");
   const p = model.defaults;
-  const faces: { points: Point[]; shade: string }[] = [];
-  const box = (size: Point, center: Point) => {
+  const faces: { points: Point[]; shade: string; illustration?: boolean }[] = [];
+  const box = (size: Point, center: Point, illustration = false) => {
     const [w, h, d] = size;
     const [cx, cy, cz] = center;
     const x = cx - w / 2,
@@ -24,7 +25,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
           [x + w, y + h, z + d],
           [x, y + h, z + d],
         ],
-        shade: "fill-quote-ink/25",
+        shade: "fill-quote-ink/25", illustration,
       },
       {
         points: [
@@ -33,7 +34,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
           [x + w, y + h, z + d],
           [x + w, y + h, z],
         ],
-        shade: "fill-quote-ink/40",
+        shade: "fill-quote-ink/40", illustration,
       },
       {
         points: [
@@ -42,10 +43,11 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
           [x + w, y + h, z + d],
           [x, y + h, z + d],
         ],
-        shade: "fill-transparent",
+        shade: "fill-transparent", illustration,
       },
     );
   };
+  kitchenEnvironment(model, p).forEach((piece) => box(piece.size, piece.center, true));
   stonePieces(model.shape, p)
     .sort((a, b) => a.center[2] - b.center[2])
     .forEach((piece) => box(piece.size, piece.center));
@@ -65,9 +67,12 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
         });
     });
     faces.push({ points: outline.map(([x, z]): Point => [x, 0, z]), shade: "fill-transparent" });
-    if (p.backsplash > 0)
-      box([p.length, p.backsplash, p.thickness], [p.length / 2, p.backsplash / 2, 0]);
-    if (p.skirt > 0) box([p.length, p.skirt, p.thickness], [p.length / 2, -p.skirt / 2, p.depth]);
+    const runs = edgeRuns(model.shape, p);
+    const panel = (start: [number, number], end: [number, number], height: number) => {
+      faces.push({ points: [[start[0], 0, start[1]], [end[0], 0, end[1]], [end[0], height, end[1]], [start[0], height, start[1]]], shade: "fill-quote-ink/25" });
+    };
+    if (p.backsplash > 0) runs.back.forEach(({ start, end }) => panel(start, end, p.backsplash));
+    if (p.skirt > 0) runs.front.forEach(({ start, end }) => panel(start, end, -p.skirt));
     if (p.sideSkirt > 0) sideSkirtSegments(model.shape, p).forEach((segment) => {
       const [x, z] = segment.start, [nextX, nextZ] = segment.end;
       faces.push({ points: [[x, 0, z], [nextX, 0, nextZ], [nextX, -p.sideSkirt, nextZ], [x, -p.sideSkirt, z]], shade: "fill-quote-ink/35" });
@@ -90,6 +95,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
     return `${(x - (minX + maxX) / 2) * scale + 160},${(y - (minY + maxY) / 2) * scale + 95}`;
   };
   const layout = sinkLayout(model.shape, p);
+  const fitting = kitchenFittings(model, p);
   const sink = Array.from({ length: 32 }, (_, i): Point => {
     const a = (i / 32) * Math.PI * 2;
     return [
@@ -117,7 +123,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
       </defs>
       {faces.map((face, i) => (
         <g key={i}>
-          <polygon points={face.points.map(draw).join(" ")} fill={`url(#stone-${id})`} />
+          <polygon points={face.points.map(draw).join(" ")} fill={face.illustration ? "var(--scene-ceramic)" : `url(#stone-${id})`} />
           <polygon
             points={face.points.map(draw).join(" ")}
             className={`${face.shade} stroke-quote-ink/20`}
@@ -125,6 +131,10 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
           />
         </g>
       ))}
+      {fitting && fitting.kind === "escorredor" && Array.from({ length: 7 }, (_, i) => <polyline key={i} points={[[fitting.x - fitting.w / 2 + fitting.w * (i + 1) / 8, 0.3, fitting.z - fitting.d / 2], [fitting.x - fitting.w / 2 + fitting.w * (i + 1) / 8, 0.3, fitting.z + fitting.d / 2]].map((point) => draw(point as Point)).join(" ")} className="stroke-quote-ink/70" strokeWidth="1.5" />)}
+      {fitting && fitting.kind !== "escorredor" && <polygon points={[[fitting.x - fitting.w / 2, 0.4, fitting.z - fitting.d / 2], [fitting.x + fitting.w / 2, 0.4, fitting.z - fitting.d / 2], [fitting.x + fitting.w / 2, 0.4, fitting.z + fitting.d / 2], [fitting.x - fitting.w / 2, 0.4, fitting.z + fitting.d / 2]].map((point) => draw(point as Point)).join(" ")} className="fill-quote-ink/80 stroke-quote-metal" />}
+      {fitting?.kind === "cooktop" && [-1, 1].flatMap((x) => [-1, 1].map((z) => <polygon key={`${x}-${z}`} points={Array.from({ length: 24 }, (_, i): Point => [fitting.x + x * fitting.w / 4 + 5.5 * Math.cos(i / 24 * Math.PI * 2), 0.7, fitting.z + z * fitting.d / 4 + 5.5 * Math.sin(i / 24 * Math.PI * 2)]).map(draw).join(" ")} className="fill-none stroke-quote-metal" strokeWidth="1.5" />))}
+      {model.kitchen?.feature === "lavadora" && <polygon points={Array.from({ length: 32 }, (_, i): Point => [p.length - Math.min(60, p.length * 0.3) / 2 - 3 + 18 * Math.cos(i / 32 * Math.PI * 2), -(p.height ?? 85) / 2 + 18 * Math.sin(i / 32 * Math.PI * 2), p.depth - 2]).map(draw).join(" ")} className="fill-quote-ink/70 stroke-quote-metal" strokeWidth="3" />}
       {!isAssemblyShape(model.shape) && p.sink !== "none" && (
         <polygon
           points={sink.map(draw).join(" ")}

@@ -79,6 +79,7 @@ export function QuoteGallery({
               ? `${QUOTE_CATEGORIES.length} categorias · ${QUOTE_MODELS.length} modelos`
               : `${models.length} modelos`}
           </p>
+          {category === "bancadas" && <p className="mt-2 text-sm text-muted-foreground">Projetos de pedra com ambientes ilustrativos. Armários e equipamentos não entram no orçamento.</p>}
         </div>
         <Box className="hidden size-9 text-primary sm:block" />
       </header>
