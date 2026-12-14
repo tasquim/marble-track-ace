@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { readSharedQuote, approveSharedQuote } from "@/lib/shared-quote.functions";
 import { canApproveProject } from "@/lib/shared-quote";
 import { QUOTE_MODELS } from "@/lib/quote-pricing";
+import { uReturnLengths } from "@/lib/quote-pieces";
 
 const Scene = lazy(() => import("@/components/quote-scene"));
 const sharedOptions = (token: string) => queryOptions({
@@ -70,7 +71,8 @@ function CustomerQuote() {
       <div><h2 className="font-display text-xl font-bold">Resumo do projeto</h2><dl className="mt-5 grid grid-cols-2 gap-5 text-sm">
         <Detail title="Pedra" value={project.materialName} /><Detail title="Medidas" value={`${project.params.length} × ${project.params.depth} cm`} />
         <Detail title="Espessura" value={`${project.params.thickness} cm`} /><Detail title="Área em pedra" value={`${project.area.toLocaleString("pt-BR")} m²`} />
-        {["L", "U"].includes(model.shape) && <Detail title="Retorno" value={`${project.params.returnLength} cm`} />}
+        {model.shape === "L" && <Detail title="Retorno" value={`${project.params.returnLength} cm`} />}
+        {model.shape === "U" && <><Detail title="Retorno esquerdo" value={`${uReturnLengths(project.params).left} cm`} /><Detail title="Retorno direito" value={`${uReturnLengths(project.params).right} cm`} /></>}
         {model.shape === "acoplada" && <Detail title="Mesa acoplada" value={`${project.params.returnLength} cm`} />}
         {["piano", "acoplada", "gabinete"].includes(model.shape) && <Detail title="Altura" value={`${project.params.height} cm`} />}
         {project.params.sideSkirt > 0 && <Detail title="Saia nas laterais" value={`${project.params.sideSkirt} cm`} />}

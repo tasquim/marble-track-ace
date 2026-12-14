@@ -73,7 +73,7 @@ function Dimension({ dimension, registry }: { dimension: QuoteDimension; registr
       [point[0] - tick.x, point[1] - tick.y, point[2] - tick.z],
       [point[0] + tick.x, point[1] + tick.y, point[2] + tick.z],
     ]} color={palette.line} lineWidth={1.5} />)}
-    <DimensionLabel id={dimension.id} registry={registry} text={`${dimension.id === "return-total" ? "total " : ""}${dimensionText(dimension.cm)}`} position={center} />
+    <DimensionLabel id={dimension.id} registry={registry} text={`${dimension.id === "return-total" ? "total " : dimension.id === "return-left" ? "E " : dimension.id === "return-right" ? "D " : ""}${dimensionText(dimension.cm)}`} position={center} />
   </group>;
 }
 

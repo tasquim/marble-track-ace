@@ -12,11 +12,19 @@ export function isAssemblyShape(shape: ModelShape) {
   return ["vertical", "nicho", "escada", "mesa", "churrasqueira"].includes(shape);
 }
 
+export function uReturnLengths(p: QuoteParams) {
+  const min = p.depth + 10;
+  return {
+    left: Math.max(min, p.leftReturnLength ?? p.returnLength),
+    right: Math.max(min, p.rightReturnLength ?? p.returnLength),
+  };
+}
+
 export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][] {
   const l = p.length, d = p.depth;
   if (shape === "U") {
-    const arm = Math.min(d, l / 3), r = Math.max(d + 10, p.returnLength);
-    return [[0, 0], [l, 0], [l, r], [l - arm, r], [l - arm, d], [arm, d], [arm, r], [0, r]];
+    const arm = Math.min(d, l / 3), { left, right } = uReturnLengths(p);
+    return [[0, 0], [l, 0], [l, right], [l - arm, right], [l - arm, d], [arm, d], [arm, left], [0, left]];
   }
   if (shape === "ponta-chanfrada") {
     const cut = Math.min(l / 4, d / 3);
@@ -102,10 +110,13 @@ export function sideSkirtSegments(shape: ModelShape, p: QuoteParams): SideSkirtS
     { id: "left", start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] },
     { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
   ];
-  if (shape === "U") return [
-    { id: "left", start: [0, 0], end: [0, Math.max(p.depth + 10, p.returnLength)] },
-    { id: "right", start: [p.length, 0], end: [p.length, Math.max(p.depth + 10, p.returnLength)] },
-  ];
+  if (shape === "U") {
+    const { left, right } = uReturnLengths(p);
+    return [
+      { id: "left", start: [0, 0], end: [0, left] },
+      { id: "right", start: [p.length, 0], end: [p.length, right] },
+    ];
+  }
   if (shape === "ponta-chanfrada") return [
     { id: "left", start: [0, 0], end: [0, p.depth] },
     { id: "right", start: [p.length, 0], end: [p.length, p.depth - Math.min(p.length / 4, p.depth / 3)] },

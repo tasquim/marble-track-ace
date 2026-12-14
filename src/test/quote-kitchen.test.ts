@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUOTE_MODELS, priceQuote, topArea, frontLength, backLength } from "@/lib/quote-pricing";
-import { edgeLength, edgeRuns, kitchenFittings, stonePieces, topOutline, outlineArea } from "@/lib/quote-pieces";
+import { edgeLength, edgeRuns, kitchenFittings, sideSkirtLength, stonePieces, topOutline, outlineArea, uReturnLengths } from "@/lib/quote-pieces";
 import { kitchenEnvironment } from "@/lib/quote-kitchen";
 import { quoteDimensions } from "@/lib/quote-dimensions";
 import { parseSharedProject } from "@/lib/shared-quote";
@@ -20,7 +20,22 @@ describe("kitchen reference projects", () => {
     const m = model("bancada-u");
     expect(topArea(m.shape, m.defaults)).toBeCloseTo(1.92);
     expect(outlineArea(topOutline(m.shape, m.defaults)) / 10000).toBeCloseTo(1.92);
-    expect(quoteDimensions(m.shape, m.defaults).find((d) => d.id === "return-total")?.cm).toBe(90);
+    expect(quoteDimensions(m.shape, m.defaults).find((d) => d.id === "return-left")?.cm).toBe(90);
+    expect(quoteDimensions(m.shape, m.defaults).find((d) => d.id === "return-right")?.cm).toBe(90);
+  });
+  it("edits each U return independently in geometry, dimensions and billed area", () => {
+    const m = model("bancada-u");
+    const p = { ...m.defaults, leftReturnLength: 120, rightReturnLength: 80 };
+    const outline = topOutline(m.shape, p);
+    expect(outline[2]).toEqual([260, 80]);
+    expect(outline[7]).toEqual([0, 120]);
+    expect(topArea(m.shape, p)).toBeCloseTo(2.04);
+    expect(sideSkirtLength(m.shape, p)).toBe(200);
+    const dimensions = quoteDimensions(m.shape, p);
+    expect(dimensions.find((d) => d.id === "return-left")?.cm).toBe(120);
+    expect(dimensions.find((d) => d.id === "return-right")?.cm).toBe(80);
+    expect(topArea(m.shape, { ...p, leftReturnLength: 90 })).toBeCloseTo(1.86);
+    expect(uReturnLengths({ ...p, leftReturnLength: undefined })).toEqual({ left: 90, right: 80 });
   });
   it.each(["pia-chanfrada", "pia-arredondada", "bancada-u", "pia-mesa-acoplada"])("shares top and edge geometry with pricing for %s", (id) => {
     const m = model(id), p = m.defaults, runs = edgeRuns(m.shape, p);
@@ -58,6 +73,11 @@ describe("kitchen reference projects", () => {
     const m = model("bancada-u");
     const parsed = parseSharedProject({ clientName: "Teste", modelId: m.id, params: m.defaults, area: 2, total: 1000, lines: [], materialName: "Pedra", stoneReference: null, width: 300, height: 200, finish: "polido" });
     expect(parsed?.params.returnLength).toBe(90);
+    expect(parsed?.params.leftReturnLength).toBe(90);
+    expect(parsed?.params.rightReturnLength).toBe(90);
     expect(model(parsed?.modelId ?? "").shape).toBe("U");
+    const legacy = parseSharedProject({ clientName: "Antigo", modelId: m.id, params: { ...m.defaults, returnLength: 110, leftReturnLength: undefined, rightReturnLength: undefined }, area: 2, total: 1000, lines: [], materialName: "Pedra", stoneReference: null, width: 300, height: 200, finish: "polido" });
+    expect(legacy).not.toBeNull();
+    if (legacy) expect(uReturnLengths(legacy.params)).toEqual({ left: 110, right: 110 });
   });
 });

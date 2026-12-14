@@ -7,7 +7,9 @@ export type QuoteParams = {
   length: number; // cm
   depth: number; // cm
   thickness: number; // cm
-  returnLength: number; // cm (L shape only)
+  returnLength: number; // cm (L/acoplada and legacy U)
+  leftReturnLength?: number | undefined; // cm (U; legacy quotes fall back to returnLength)
+  rightReturnLength?: number | undefined; // cm (U; legacy quotes fall back to returnLength)
   backsplash: number; // cm height, 0 = sem frontão
   skirt: number; // cm height, 0 = sem saia frontal
   sideSkirt: number; // cm height on both free sides, 0 = sem saia lateral
@@ -135,7 +137,7 @@ export const QUOTE_MODELS: QuoteModel[] = [
 
 const kitchenModels: Array<[string, string, ModelShape, Partial<QuoteParams>, NonNullable<QuoteModel["kitchen"]>]> = [
   ["pia-frontao-alto", "Pia com frontão alto", "reta", { backsplash: 50 }, { base: "armario" }],
-  ["bancada-u", "Bancada em U", "U", { length: 260, depth: 60, returnLength: 90 }, { base: "armario" }],
+  ["bancada-u", "Bancada em U", "U", { length: 260, depth: 60, returnLength: 90, leftReturnLength: 90, rightReturnLength: 90 }, { base: "armario" }],
   ["pia-escorredor", "Pia com escorredor usinado", "reta", {}, { base: "armario", feature: "escorredor" }],
   ["bancada-calha", "Bancada com calha úmida", "reta", { length: 220 }, { base: "armario", feature: "calha" }],
   ["pia-churrasqueira", "Bancada ao lado da churrasqueira", "reta", { length: 200, depth: 65 }, { base: "armario", feature: "churrasqueira" }],

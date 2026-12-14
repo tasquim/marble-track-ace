@@ -1,4 +1,5 @@
 import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
+import { uReturnLengths } from "@/lib/quote-pieces";
 
 export type KitchenBox = {
   id: string;
@@ -31,9 +32,9 @@ export function kitchenEnvironment(model: QuoteModel, p: QuoteParams): KitchenBo
   cabinet("main", 3, 3, w, p.depth - 8);
   if (model.shape === "L") cabinet("return", 3, p.depth, p.depth - 6, Math.max(10, p.returnLength - p.depth - 3));
   if (model.shape === "U") {
-    const arm = Math.min(p.depth, p.length / 3), r = Math.max(p.depth + 10, p.returnLength);
-    cabinet("return-left", 3, p.depth, arm - 6, r - p.depth - 3);
-    cabinet("return-right", p.length - arm + 3, p.depth, arm - 6, r - p.depth - 3);
+    const arm = Math.min(p.depth, p.length / 3), { left, right } = uReturnLengths(p);
+    cabinet("return-left", 3, p.depth, arm - 6, left - p.depth - 3);
+    cabinet("return-right", p.length - arm + 3, p.depth, arm - 6, right - p.depth - 3);
   }
   if (model.kitchen.feature === "lavadora") {
     const width = Math.min(60, p.length * 0.3), x = p.length - width / 2 - 3;
