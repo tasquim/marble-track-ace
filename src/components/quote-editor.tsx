@@ -304,7 +304,7 @@ export function QuoteEditor({
   const unpriced = !material || result.lines.some((l) => l.unitPrice <= 0);
   const description =
     model && params
-      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.shape === "L" ? ` · retorno ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}`
+      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${["L", "U", "acoplada"].includes(model.shape) ? ` · ${model.shape === "acoplada" ? "mesa acoplada" : "retorno"} ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre", "piano", "acoplada", "gabinete"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}${model.kitchen ? "\nArmários, alvenaria e equipamentos ilustrativos, não inclusos no valor." : ""}`
       : "";
   async function save() {
     if (!model || !params || !client.trim() || !material) {

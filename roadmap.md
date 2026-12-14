@@ -24,7 +24,8 @@
 - [x] Create private-by-link customer quotes with interactive 3D, saved values/summary, WhatsApp links and explicit approval; verified real manager save → anonymous textured viewer, desktop/mobile, saved approval and manager status, stale approval rejection, WhatsApp URL without private notes, revocation and invalid tokens, plus 50 tests. Publish the app before sending these production-domain links to customers.
 - [x] Add optional side skirts to straight and L-shaped quote projects, with shared geometry, dimensions, pricing, saved quotes and customer links; verified 49 tests and a real test-manager save/reopen at 12 cm, anonymous mobile textured 3D with both side dimensions and saved summary, no overflow or page errors. Removed the test quote and temporary manager role.
 - [x] Add duplicate quote actions in list and editor; verified preserved dimensions, customer, material and saved prices, reset draft status, separate insert/customer link, unchanged original and mobile layout. Added three duplication tests and removed test rows and temporary manager access.
-- [ ] Expand the kitchen sink library from the supplied reference, preserving existing quote IDs and adding matching geometry/pricing/previews.
-- [ ] Add illustrative cabinets, masonry and equipment to kitchen projects, excluded from stone pricing.
-- [ ] Verify new models, editing, saved/public compatibility and desktop/mobile views.
-- [ ] Confirm the three cropped titles in the last reference row (waiting for the complete image).
+- [x] Expand the kitchen sink library with all 18 supplied reference projects, retaining legacy IDs and shared stone geometry, pricing and previews.
+- [x] Add simplified illustrative cabinets, masonry, barbecue and appliances outside stone pricing; stone piano supports and cabinet panels are billed explicitly.
+- [x] Verify 68 quote tests, desktop gallery and six 3D scenes, mobile attached table, real U save/reopen at 110 cm and anonymous mobile customer view; delete test quote.
+- [x] Confirm the last three titles from the complete reference: L with sink/cooktop, suspended with skirt, and stone cabinet.
+- [ ] Owner must set escorredor usinado, recorte de calha and recorte de cooktop prices in Materiais; they remain pending at zero until supplied.
