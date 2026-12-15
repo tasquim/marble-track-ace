@@ -29,4 +29,5 @@
 - [x] Verify 68 quote tests, desktop gallery and six 3D scenes, mobile attached table, real U save/reopen at 110 cm and anonymous mobile customer view; delete test quote.
 - [x] Confirm the last three titles from the complete reference: L with sink/cooktop, suspended with skirt, and stone cabinet.
 - [x] Make U-shaped countertop returns independently editable, including shared geometry, pricing, dimensions, saved quotes and customer links; verified 120/80 cm desktop editor, save/reopen and anonymous mobile link, then deleted the test quote.
+- [x] Keep illustrative cabinets out of every inset basin and improve stainless-steel sink rendering in the 3D scene and gallery; verified geometry across all kitchen sinks and rendered straight, U, L and sculpted basins.
 - [ ] Owner must set escorredor usinado, recorte de calha and recorte de cooktop prices in Materiais; they remain pending at zero until supplied.

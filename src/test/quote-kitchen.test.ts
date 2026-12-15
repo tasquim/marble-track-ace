@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { QUOTE_MODELS, priceQuote, topArea, frontLength, backLength } from "@/lib/quote-pricing";
 import { edgeLength, edgeRuns, kitchenFittings, sideSkirtLength, stonePieces, topOutline, outlineArea, uReturnLengths } from "@/lib/quote-pieces";
 import { kitchenEnvironment } from "@/lib/quote-kitchen";
-import { quoteDimensions } from "@/lib/quote-dimensions";
+import { quoteDimensions, sinkLayout } from "@/lib/quote-dimensions";
 import { parseSharedProject } from "@/lib/shared-quote";
 
 function model(id: string) {
@@ -42,6 +42,24 @@ describe("kitchen reference projects", () => {
     expect(topArea(m.shape, p)).toBeCloseTo(outlineArea(topOutline(m.shape, p)) / 10000);
     expect(frontLength(m.shape, p)).toBeCloseTo(runs.front.reduce((sum, e) => sum + edgeLength(e), 0));
     expect(backLength(m.shape, p)).toBeCloseTo(runs.back.reduce((sum, e) => sum + edgeLength(e), 0));
+  });
+  it("keeps illustrative furniture out of every inset sink", () => {
+    for (const m of QUOTE_MODELS.filter((item) => item.kitchen && (item.defaults.sink === "sobrepor" || item.defaults.sink === "esculpida"))) {
+      const p = m.defaults, sink = sinkLayout(m.shape, p);
+      const depth = Math.min(17, p.depth * 0.28);
+      const bounds = {
+        x0: (sink.cx - sink.w / 2) * 100, x1: (sink.cx + sink.w / 2) * 100,
+        y0: -depth, y1: 0,
+        z0: (sink.cy - sink.h / 2) * 100, z1: (sink.cy + sink.h / 2) * 100,
+      };
+      const overlaps = kitchenEnvironment(m, p).filter((box) => {
+        const [w, h, d] = box.size, [x, y, z] = box.center;
+        return x - w / 2 < bounds.x1 && x + w / 2 > bounds.x0
+          && y - h / 2 < bounds.y1 && y + h / 2 > bounds.y0
+          && z - d / 2 < bounds.z1 && z + d / 2 > bounds.z0;
+      }).map((box) => box.id);
+      expect(overlaps, m.name).toEqual([]);
+    }
   });
   it("includes the stone piano support but not illustrative cabinets", () => {
     const m = model("pia-pe-piano");

@@ -138,7 +138,8 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
       {!isAssemblyShape(model.shape) && p.sink !== "none" && (
         <polygon
           points={sink.map(draw).join(" ")}
-          className="fill-quote-ink/70 stroke-quote-metal"
+          fill={p.sink === "sobrepor" ? "var(--scene-stainless)" : p.sink === "apoio" ? "var(--scene-ceramic)" : `url(#stone-${id})`}
+          stroke="var(--scene-metal)"
           strokeWidth="2"
         />
       )}

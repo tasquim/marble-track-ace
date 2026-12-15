@@ -15,6 +15,7 @@ function sceneColors() {
     background: css.getPropertyValue("--scene-background").trim(),
     surface: css.getPropertyValue("--scene-surface").trim(),
     metal: css.getPropertyValue("--scene-metal").trim(),
+    stainless: css.getPropertyValue("--scene-stainless").trim(),
     ceramic: css.getPropertyValue("--scene-ceramic").trim(),
   };
 }
@@ -160,7 +161,7 @@ function Project({
     p.sink === "esculpida" ? (
       material
     ) : (
-      <meshStandardMaterial color={colors.metal} metalness={0.85} roughness={0.27} />
+      <meshStandardMaterial color={colors.stainless} metalness={0.55} roughness={0.3} envMapIntensity={1.2} />
     );
   if (assembly) return <group position={[-p.length / 200, 0.25, -(model.shape === "escada" ? p.depth * Math.max(1, Math.min(20, Math.floor(p.steps ?? 4))) : model.shape === "vertical" ? p.thickness : p.depth) / 200]}>
     {pieceMeshes}
@@ -206,6 +207,14 @@ function Project({
       ))}
       {(p.sink === "sobrepor" || p.sink === "esculpida") && (
         <group position={[data.cx, 0, data.cy]}>
+          {p.sink === "sobrepor" && <>
+            {[-1, 1].map((side) => <mesh key={`rim-x-${side}`} position={[side * data.w / 2, 0.006, 0]}>
+              <boxGeometry args={[0.026, 0.012, data.h + 0.026]} />{bowlMaterial}
+            </mesh>)}
+            {[-1, 1].map((side) => <mesh key={`rim-z-${side}`} position={[0, 0.006, side * data.h / 2]}>
+              <boxGeometry args={[data.w, 0.012, 0.026]} />{bowlMaterial}
+            </mesh>)}
+          </>}
           <mesh position={[0, -sinkDepth, 0]}>
             <boxGeometry args={[data.w, 0.018, data.h]} />
             {bowlMaterial}

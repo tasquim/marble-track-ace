@@ -89,6 +89,7 @@
   --scene-background: #b5babc;
   --scene-surface: #c4c4c4;
   --scene-metal: #c0c0c0;
+  --scene-stainless: oklch(0.7 0.015 240);
   --scene-ceramic: #fffff0;
   --scene-dimension-label: var(--primary);
   --scene-dimension-text: #242111;
