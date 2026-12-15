@@ -28,5 +28,5 @@
 - [x] Add simplified illustrative cabinets, masonry, barbecue and appliances outside stone pricing; stone piano supports and cabinet panels are billed explicitly.
 - [x] Verify 68 quote tests, desktop gallery and six 3D scenes, mobile attached table, real U save/reopen at 110 cm and anonymous mobile customer view; delete test quote.
 - [x] Confirm the last three titles from the complete reference: L with sink/cooktop, suspended with skirt, and stone cabinet.
-- [ ] Make U-shaped countertop returns independently editable, including shared geometry, pricing, dimensions, saved quotes and customer links.
+- [x] Make U-shaped countertop returns independently editable, including shared geometry, pricing, dimensions, saved quotes and customer links; verified 120/80 cm desktop editor, save/reopen and anonymous mobile link, then deleted the test quote.
 - [ ] Owner must set escorredor usinado, recorte de calha and recorte de cooktop prices in Materiais; they remain pending at zero until supplied.
