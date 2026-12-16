@@ -1,7 +1,8 @@
-export type SinkType = "none" | "sobrepor" | "esculpida" | "apoio";
+export type SinkType = "none" | "sobrepor" | "embutir" | "semi-encaixe" | "esculpida" | "apoio" | "corrida";
+export type SinkShape = "redonda" | "oval" | "retangular" | "organica";
 import { assemblyMiterLength, isAssemblyShape, sideSkirtLength, stonePieces, edgeRuns, edgeLength, outlineArea, topOutline, kitchenOperation } from "@/lib/quote-pieces";
 
-export type ModelShape = "reta" | "L" | "U" | "ponta-chanfrada" | "ponta-redonda" | "piano" | "acoplada" | "gabinete" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
+export type ModelShape = "reta" | "L" | "U" | "ponta-chanfrada" | "ponta-redonda" | "cantos-redondos" | "piano" | "piano-duplo" | "cascata" | "prateleira" | "degrau" | "degrau-duplo" | "acoplada" | "gabinete" | "canto-reto" | "canto-redondo" | "redonda" | "vertical" | "nicho" | "escada" | "mesa" | "churrasqueira" | "caixa" | "torre";
 
 export type QuoteParams = {
   length: number; // cm
@@ -14,6 +15,8 @@ export type QuoteParams = {
   skirt: number; // cm height, 0 = sem saia frontal
   sideSkirt: number; // cm height on both free sides, 0 = sem saia lateral
   sink: SinkType;
+  sinkCount?: number; // physical basins; a continuous trough always has one
+  sinkShape?: SinkShape;
   faucetHoles: number;
   miter45: boolean;
   height?: number; // cm; total height, except stairs where it is one step's height
@@ -29,6 +32,14 @@ export type QuoteModel = {
   shape: ModelShape;
   defaults: QuoteParams;
   kitchen?: { base: "armario" | "alvenaria" | "suspensa" | "pedra"; feature?: "escorredor" | "calha" | "churrasqueira" | "lavadora" | "bracinho" | "cooktop" };
+  bathroom?: {
+    base: "gabinete" | "suspenso" | "pes-inox" | "mao-francesa" | "nenhum";
+    mirror?: boolean | "corrido";
+    towel?: boolean;
+    wallFaucet?: boolean;
+    accessible?: boolean;
+    sinkPosition?: "esquerda" | "direita";
+  };
 };
 
 const base: QuoteParams = {
@@ -40,6 +51,8 @@ const base: QuoteParams = {
   skirt: 4,
   sideSkirt: 0,
   sink: "sobrepor",
+  sinkCount: 1,
+  sinkShape: "redonda",
   faucetHoles: 1,
   miter45: false,
   height: 80,
@@ -52,6 +65,8 @@ export const QUOTE_CATEGORIES = [
   { id: "bancadas", name: "Bancadas e pias" },
   { id: "lavatorios", name: "Lavatórios" },
   { id: "lavatorios-canto", name: "Lavatórios de canto" },
+  { id: "bancadas-coletivas", name: "Bancadas coletivas" },
+  { id: "lavatorios-especiais", name: "Lavatórios especiais" },
   { id: "passa-pratos", name: "Passa-pratos" },
   { id: "balcoes", name: "Balcões sobre mureta" },
   { id: "lavatorios-caixa", name: "Lavatórios caixa e de torre" },
@@ -103,7 +118,8 @@ export const QUOTE_MODELS: QuoteModel[] = [
     category: "lavatorios",
     name: "Lavatório com cuba de apoio",
     shape: "reta",
-    defaults: { ...base, length: 90, depth: 50, sink: "apoio" },
+    defaults: { ...base, length: 100, depth: 50, sink: "apoio" },
+    bathroom: { base: "gabinete" },
   },
   {
     id: "lavatorio-esculpido",
@@ -117,14 +133,16 @@ export const QUOTE_MODELS: QuoteModel[] = [
     category: "lavatorios",
     name: "Lavatório suspenso com saia",
     shape: "reta",
-    defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", skirt: 20, miter45: true },
+    defaults: { ...base, length: 100, depth: 50, sink: "embutir", skirt: 20, miter45: true },
+    bathroom: { base: "suspenso" },
   },
   {
     id: "canto-reto",
     category: "lavatorios-canto",
     name: "Lavatório de canto reto",
     shape: "canto-reto",
-    defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 },
+    defaults: { ...base, length: 60, depth: 50, sink: "embutir", sinkShape: "oval", backsplash: 10, skirt: 4 },
+    bathroom: { base: "gabinete" },
   },
   {
     id: "canto-redondo",
@@ -156,6 +174,38 @@ const kitchenModels: Array<[string, string, ModelShape, Partial<QuoteParams>, No
   ["bancada-gabinete-pedra", "Bancada com gabinete de pedra", "gabinete", { length: 180, height: 85, skirt: 0, miter45: true }, { base: "pedra" }],
 ];
 QUOTE_MODELS.push(...kitchenModels.map(([id, name, shape, defaults, kitchen]) => ({ id, category: "bancadas" as const, name, shape, defaults: { ...base, ...defaults }, kitchen })));
+
+const bathroomModels: Array<[string, QuoteModel["category"], string, ModelShape, Partial<QuoteParams>, NonNullable<QuoteModel["bathroom"]>]> = [
+  ["lavatorio-embutir", "lavatorios", "Lavatório com cuba de embutir", "reta", { length: 80, depth: 50, sink: "embutir", sinkShape: "retangular", skirt: 0 }, { base: "gabinete" }],
+  ["lavatorio-semi-encaixe", "lavatorios", "Lavatório com cuba semi-encaixe", "reta", { length: 60, depth: 42, sink: "semi-encaixe", sinkShape: "retangular", skirt: 0 }, { base: "gabinete" }],
+  ["lavatorio-duplo", "lavatorios", "Lavatório duplo", "reta", { length: 160, depth: 50, sink: "embutir", sinkShape: "retangular", sinkCount: 2, faucetHoles: 2, skirt: 0 }, { base: "gabinete" }],
+  ["lavatorio-prateleira", "lavatorios", "Lavatório com prateleira inferior", "prateleira", { length: 100, depth: 50, sink: "apoio", sinkShape: "retangular", height: 30, skirt: 0 }, { base: "nenhum" }],
+  ["lavatorio-painel-alto", "lavatorios", "Lavatório com painel alto", "reta", { length: 100, depth: 45, sink: "apoio", sinkShape: "retangular", backsplash: 80, skirt: 0 }, { base: "suspenso" }],
+  ["coletiva-degrau-infantil", "bancadas-coletivas", "Bancada coletiva com degrau infantil", "degrau", { length: 350, depth: 85, sink: "embutir", sinkCount: 4, faucetHoles: 4, returnLength: 70, height: 20, skirt: 0 }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-apoio", "bancadas-coletivas", "Bancada coletiva com cubas de apoio", "reta", { length: 260, depth: 85, sink: "apoio", sinkCount: 4, faucetHoles: 4, skirt: 0 }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-embutida-espelho", "bancadas-coletivas", "Bancada coletiva com cubas embutidas e espelho corrido", "reta", { length: 260, depth: 85, sink: "embutir", sinkCount: 3, faucetHoles: 3, skirt: 0 }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-sobrepor", "bancadas-coletivas", "Bancada coletiva com cubas de sobrepor", "reta", { length: 210, depth: 85, sink: "sobrepor", sinkShape: "retangular", sinkCount: 3, faucetHoles: 3, skirt: 0 }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-esculpidas", "bancadas-coletivas", "Bancada com cubas esculpidas", "reta", { length: 210, depth: 85, sink: "esculpida", sinkShape: "retangular", sinkCount: 3, faucetHoles: 3, skirt: 10, miter45: true }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-cuba-corrida", "bancadas-coletivas", "Bancada com cuba corrida (escola)", "reta", { length: 300, depth: 80, sink: "corrida", sinkCount: 1, faucetHoles: 4, skirt: 12, miter45: true }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-infantil-corrida", "bancadas-coletivas", "Bancada infantil com cuba corrida", "reta", { length: 240, depth: 60, sink: "corrida", sinkCount: 1, faucetHoles: 3, skirt: 10, miter45: true }, { base: "suspenso", mirror: "corrido" }],
+  ["coletiva-acessivel", "bancadas-coletivas", "Bancada coletiva acessível", "degrau", { length: 350, depth: 85, sink: "embutir", sinkCount: 3, faucetHoles: 3, returnLength: 90, height: 20, skirt: 0 }, { base: "suspenso", mirror: "corrido", accessible: true }],
+  ["coletiva-pes-inox", "bancadas-coletivas", "Bancada coletiva com pés de inox", "reta", { length: 210, depth: 85, sink: "embutir", sinkCount: 3, faucetHoles: 3, skirt: 0 }, { base: "pes-inox", mirror: "corrido" }],
+  ["coletiva-mao-francesa", "bancadas-coletivas", "Bancada com mão-francesa e cubas redondas de apoio", "reta", { length: 180, depth: 60, sink: "apoio", sinkShape: "redonda", sinkCount: 3, faucetHoles: 3, skirt: 0 }, { base: "mao-francesa", mirror: "corrido" }],
+  ["coletiva-degrau-pontas", "bancadas-coletivas", "Bancada com degrau nas duas pontas", "degrau-duplo", { length: 240, depth: 60, sink: "embutir", sinkCount: 2, faucetHoles: 2, returnLength: 45, height: 20, skirt: 0 }, { base: "suspenso", mirror: "corrido" }],
+  ["lavatorio-oval-apoio", "lavatorios", "Lavatório com cuba oval de sobrepor", "reta", { length: 80, depth: 50, sink: "apoio", sinkShape: "oval", skirt: 0 }, { base: "gabinete" }],
+  ["lavatorio-especial-l", "lavatorios-especiais", "Lavatório em L", "L", { length: 140, depth: 30, returnLength: 80, sink: "embutir", sinkShape: "retangular", skirt: 0 }, { base: "suspenso" }],
+  ["lavatorio-maquiagem", "lavatorios-especiais", "Lavatório longo com espaço para maquiagem", "reta", { length: 180, depth: 50, sink: "apoio", sinkShape: "retangular", skirt: 0 }, { base: "suspenso", sinkPosition: "direita" }],
+  ["lavatorio-piano-duplo", "lavatorios-especiais", "Lavatório solto com pé de piano nas duas pontas", "piano-duplo", { length: 120, depth: 50, sink: "apoio", sinkShape: "retangular", height: 80, skirt: 0 }, { base: "nenhum" }],
+  ["lavatorio-cascata", "lavatorios-especiais", "Lavatório com cascata do lado da porta", "cascata", { length: 100, depth: 50, sink: "apoio", sinkShape: "retangular", height: 80, skirt: 0 }, { base: "nenhum" }],
+  ["lavatorio-torneira-parede", "lavatorios-especiais", "Lavatório com cuba quadrada de apoio e torneira de parede", "reta", { length: 80, depth: 50, sink: "apoio", sinkShape: "retangular", faucetHoles: 0, skirt: 0 }, { base: "gabinete", wallFaucet: true }],
+  ["lavatorio-raso-35", "lavatorios-especiais", "Lavatório raso de 35 cm para lavabo", "reta", { length: 70, depth: 35, sink: "apoio", sinkShape: "retangular", skirt: 0 }, { base: "suspenso" }],
+  ["lavatorio-acessivel-nbr", "lavatorios-especiais", "Lavatório acessível (NBR 9050)", "reta", { length: 80, depth: 55, sink: "embutir", sinkShape: "oval", skirt: 0 }, { base: "suspenso", accessible: true }],
+  ["lavatorio-cuba-organica", "lavatorios-especiais", "Lavatório com cuba orgânica (canoa) de apoio", "reta", { length: 100, depth: 50, sink: "apoio", sinkShape: "organica", skirt: 0 }, { base: "suspenso" }],
+  ["lavatorio-cantos-arredondados", "lavatorios-especiais", "Lavatório solto com cantos arredondados", "cantos-redondos", { length: 100, depth: 50, sink: "apoio", sinkShape: "retangular", skirt: 0 }, { base: "nenhum" }],
+  ["lavatorio-mao-francesa", "lavatorios-especiais", "Lavatório suspenso com mão-francesa", "reta", { length: 100, depth: 50, sink: "embutir", sinkShape: "retangular", skirt: 0 }, { base: "mao-francesa" }],
+  ["lavatorio-porta-toalha", "lavatorios-especiais", "Lavatório com porta-toalha na saia", "reta", { length: 100, depth: 50, sink: "apoio", sinkShape: "oval", skirt: 20, miter45: true }, { base: "suspenso", towel: true }],
+];
+QUOTE_MODELS.push(...bathroomModels.map(([id, category, name, shape, defaults, bathroom]) => ({ id, category, name, shape, defaults: { ...base, ...defaults }, bathroom })));
 
 const dry: QuoteParams = { ...base, sink: "none", faucetHoles: 0, backsplash: 0, skirt: 0 };
 const moreModels: Array<[string, QuoteModel["category"], string, ModelShape, Partial<QuoteParams>]> = [
@@ -193,7 +243,7 @@ const moreModels: Array<[string, QuoteModel["category"], string, ModelShape, Par
 QUOTE_MODELS.push(...moreModels.map(([id, category, name, shape, defaults]) => ({ id, category, name, shape, defaults: { ...dry, ...defaults } })));
 
 export function canHaveSink(model: QuoteModel) {
-  return ["bancadas", "lavatorios", "lavatorios-canto", "lavatorios-caixa", "lavanderia", "ilhas"].includes(model.category) && !isAssemblyShape(model.shape);
+  return ["bancadas", "lavatorios", "lavatorios-canto", "bancadas-coletivas", "lavatorios-especiais", "lavatorios-caixa", "lavanderia", "ilhas"].includes(model.category) && !isAssemblyShape(model.shape);
 }
 
 export type ExtraPrice = { code: string; name: string; unit: string; price: number };
@@ -216,7 +266,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Front edge length (cm) where skirt / 45° run. */
 export function frontLength(shape: ModelShape, p: QuoteParams): number {
-  if (["U", "ponta-chanfrada", "ponta-redonda", "acoplada"].includes(shape)) return edgeRuns(shape, p).front.reduce((sum, edge) => sum + edgeLength(edge), 0);
+  if (["U", "ponta-chanfrada", "ponta-redonda", "cantos-redondos", "acoplada"].includes(shape)) return edgeRuns(shape, p).front.reduce((sum, edge) => sum + edgeLength(edge), 0);
   if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto") return Math.hypot(p.length, p.depth);
   if (shape === "canto-redondo") {
@@ -241,7 +291,7 @@ export function backLength(shape: ModelShape, p: QuoteParams): number {
   return p.length;
 }
 export function topArea(shape: ModelShape, p: QuoteParams): number {
-  if (["U", "ponta-chanfrada", "ponta-redonda", "acoplada"].includes(shape)) return outlineArea(topOutline(shape, p)) / 10000;
+  if (["U", "ponta-chanfrada", "ponta-redonda", "cantos-redondos", "acoplada"].includes(shape)) return outlineArea(topOutline(shape, p)) / 10000;
   if (shape === "L")
     return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
@@ -296,8 +346,9 @@ export function priceQuote(
     lines.push({ label: rate?.name ?? kitchenExtra.name, qty: 1, unit: "un", unitPrice: rate?.price ?? 0, total: rate?.price ?? 0 });
   }
   if (!assembly) {
-    if (p.sink === "esculpida") add("cuba_esculpida", 1);
-    if (p.sink === "sobrepor") add("recorte_cuba", 1);
+    const sinkCount = p.sink === "corrida" ? 1 : Math.max(1, Math.min(6, Math.floor(p.sinkCount ?? 1)));
+    if (p.sink === "esculpida" || p.sink === "corrida") add("cuba_esculpida", sinkCount);
+    if (["sobrepor", "embutir", "semi-encaixe"].includes(p.sink)) add("recorte_cuba", sinkCount);
     add("furo_torneira", p.faucetHoles);
   }
   if (p.miter45) {

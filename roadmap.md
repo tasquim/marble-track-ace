@@ -30,4 +30,5 @@
 - [x] Confirm the last three titles from the complete reference: L with sink/cooktop, suspended with skirt, and stone cabinet.
 - [x] Make U-shaped countertop returns independently editable, including shared geometry, pricing, dimensions, saved quotes and customer links; verified 120/80 cm desktop editor, save/reopen and anonymous mobile link, then deleted the test quote.
 - [x] Keep illustrative cabinets out of every inset basin and improve stainless-steel sink rendering in the 3D scene and gallery; verified geometry across all kitchen sinks and rendered straight, U, L and sculpted basins.
+- [ ] Add all 31 bathroom reference projects, including multiple basins, collective counters and special supports, with shared geometry, pricing, previews and customer links.
 - [ ] Owner must set escorredor usinado, recorte de calha and recorte de cooktop prices in Materiais; they remain pending at zero until supplied.

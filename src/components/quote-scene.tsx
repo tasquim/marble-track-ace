@@ -4,10 +4,11 @@ import { Bounds, Environment, Lightformer, OrbitControls } from "@react-three/dr
 import * as THREE from "three";
 import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
-import { sinkLayout } from "@/lib/quote-dimensions";
+import { sinkLayouts } from "@/lib/quote-dimensions";
 import { QuoteAnnotations, QuoteFaucet } from "@/components/quote-annotations";
 import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline, edgeRuns, kitchenFittings } from "@/lib/quote-pieces";
 import { kitchenEnvironment } from "@/lib/quote-kitchen";
+import { bathroomEnvironment } from "@/lib/quote-bathroom";
 
 function sceneColors() {
   const css = getComputedStyle(document.documentElement);
@@ -94,23 +95,30 @@ function Project({
   const data = useMemo(() => {
     const points = outline(model, p),
       shape = new THREE.Shape(points);
-    const { cx, cy, w, h, faucetZ } = sinkLayout(model.shape, p);
-    if (p.sink === "sobrepor" || p.sink === "esculpida")
-      shape.holes.push(roundedRect(w, h, cx, cy));
+    const sinks = sinkLayouts(model, p);
+    if (["sobrepor", "embutir", "semi-encaixe", "esculpida", "corrida"].includes(p.sink))
+      sinks.forEach((sink) => shape.holes.push(roundedRect(sink.w, sink.h, sink.cx, sink.cy)));
     const fitting = kitchenFittings(model, p);
     if (fitting && fitting.kind !== "escorredor") shape.holes.push(roundedRect(fitting.w / 100, fitting.d / 100, fitting.x / 100, fitting.z / 100));
-    for (let i = 0; i < p.faucetHoles; i++) {
-      const hole = new THREE.Path();
-      hole.absarc(
-        cx + (i - (p.faucetHoles - 1) / 2) * 0.09,
-        faucetZ,
-        0.014,
-        0,
-        Math.PI * 2,
-        true,
-      );
-      shape.holes.push(hole);
+    const faucetPositions: [number, number, number][] = [];
+    if (p.sink !== "none" && model.category !== "cubas") {
+      if (model.bathroom?.wallFaucet) {
+        sinks.forEach((sink) => faucetPositions.push([sink.cx, 0.16, 0.015]));
+      } else if (p.sink === "corrida") {
+        const sink = sinks[0]!;
+        for (let i = 0; i < p.faucetHoles; i++) faucetPositions.push([sink.cx + (i - (p.faucetHoles - 1) / 2) * sink.w * 0.8 / Math.max(1, p.faucetHoles - 1), 0.006, sink.faucetZ]);
+      } else if (sinks.length > 1) {
+        sinks.slice(0, p.faucetHoles).forEach((sink) => faucetPositions.push([sink.cx, 0.006, sink.faucetZ]));
+      } else {
+        const sink = sinks[0]!;
+        for (let i = 0; i < p.faucetHoles; i++) faucetPositions.push([sink.cx + (i - (p.faucetHoles - 1) / 2) * 0.09, 0.006, sink.faucetZ]);
+      }
     }
+    if (!model.bathroom?.wallFaucet) faucetPositions.forEach(([x, , z]) => {
+      const hole = new THREE.Path();
+      hole.absarc(x, z, 0.014, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    });
     const bevel = p.miter45 ? p.thickness / 1000 : 0;
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth: p.thickness / 100,
@@ -125,7 +133,7 @@ function Project({
     const runs = edgeRuns(model.shape, p);
     const convert = (edges: typeof runs.front): [THREE.Vector2, THREE.Vector2][] => edges.map(({ start, end }) => [new THREE.Vector2(start[0] / 100, start[1] / 100), new THREE.Vector2(end[0] / 100, end[1] / 100)]);
     const front = convert(runs.front), back = convert(runs.back);
-    return { geo, front, back, cx, cy, w, h, faucetZ };
+    return { geo, front, back, sinks, faucetPositions };
   }, [model, p]);
   useEffect(() => () => data.geo.dispose(), [data]);
   const origin = useMemo<[number, number, number]>(() => [p.length / 200, -0.25,
@@ -133,7 +141,7 @@ function Project({
   const material = <StoneMaterial map={map} width={width} height={height} finish={finish} origin={origin} />;
   const pieces = stonePieces(model.shape, p);
   const fitting = kitchenFittings(model, p);
-  const environment = kitchenEnvironment(model, p);
+  const environment = [...kitchenEnvironment(model, p), ...bathroomEnvironment(model, p)];
   const assembly = isAssemblyShape(model.shape);
   const pieceMeshes = pieces.map((piece) => <mesh key={piece.id}
     position={piece.center.map((v) => v / 100) as [number, number, number]} castShadow receiveShadow>

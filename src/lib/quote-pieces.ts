@@ -37,6 +37,14 @@ export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][
       return [cx + radius * Math.cos(angle), d / 2 + radius * Math.sin(angle)];
     }), [0, d]];
   }
+  if (shape === "cantos-redondos") {
+    const r = Math.min(d / 2, l / 5);
+    const arc = (cx: number, start: number) => Array.from({ length: 17 }, (_, i): [number, number] => {
+      const angle = start + i / 16 * Math.PI / 2;
+      return [cx + r * Math.cos(angle), d - r + r * Math.sin(angle)];
+    });
+    return [[0, 0], [l, 0], ...arc(l - r, 0), ...arc(r, Math.PI / 2)];
+  }
   if (shape === "acoplada") return [[0, 0], [l, 0], [l, d * 0.4], [l + p.returnLength, d * 0.4], [l + p.returnLength, d], [0, d]];
   if (shape === "canto-reto") return [[0, 0], [l, 0], [0, d]];
   if (shape === "canto-redondo") return [[0, 0], ...Array.from({ length: 41 }, (_, i): [number, number] => {
@@ -70,7 +78,7 @@ export function edgeRuns(shape: ModelShape, p: QuoteParams) {
   if (shape === "U") return { front: chain(2, 7), back };
   if (shape === "acoplada") return { front: run(4, 5), back };
   if (shape === "ponta-chanfrada") return { front: chain(2, 4), back };
-  if (shape === "ponta-redonda") return { front: chain(2, points.length - 1), back: run(0, 1) };
+  if (shape === "ponta-redonda" || shape === "cantos-redondos") return { front: chain(2, points.length - 1), back: run(0, 1) };
   if (shape === "L") return { front: chain(2, 5), back: [...back, { start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] } as EdgeRun] };
   if (shape === "redonda") return { front: points.flatMap((_, i) => run(i, (i + 1) % points.length)), back };
   if (shape.startsWith("canto")) return { front: chain(1, points.length - 1), back: [...back, { start: [0, 0], end: [0, p.depth] } as EdgeRun] };
@@ -101,7 +109,19 @@ export type SideSkirtSegment = {
 
 /** Free side edges in centimetres; wall edges and existing closed sides are excluded. */
 export function sideSkirtSegments(shape: ModelShape, p: QuoteParams): SideSkirtSegment[] {
-  if (shape === "piano") return [{ id: "left", start: [0, 0], end: [0, p.depth] }];
+  if (shape === "piano" || shape === "cascata") return [{ id: "left", start: [0, 0], end: [0, p.depth] }];
+  if (shape === "piano-duplo") return [];
+  if (shape === "cantos-redondos") {
+    const r = Math.min(p.depth / 2, p.length / 5);
+    return [
+      { id: "left", start: [0, 0], end: [0, p.depth - r] },
+      { id: "right", start: [p.length, 0], end: [p.length, p.depth - r] },
+    ];
+  }
+  if (["prateleira", "degrau", "degrau-duplo"].includes(shape)) return [
+    { id: "left", start: [0, 0], end: [0, p.depth] },
+    { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
+  ];
   if (shape === "reta") return [
     { id: "left", start: [0, 0], end: [0, p.depth] },
     { id: "right", start: [p.length, 0], end: [p.length, p.depth] },
@@ -138,10 +158,21 @@ export function stonePieces(shape: ModelShape, p: QuoteParams): StonePiece[] {
   const add = (id: string, label: string, size: StonePiece["size"], center: StonePiece["center"], area: number) => {
     if (size.every((value) => value > 0)) pieces.push({ id, label, size, center, areaM2: area / 10000 });
   };
-  if (shape === "piano" || shape === "acoplada") {
+  if (["piano", "piano-duplo", "cascata", "acoplada"].includes(shape)) {
     const sideDepth = shape === "acoplada" ? d * 0.6 : d;
     const x = l + (shape === "acoplada" ? p.returnLength : 0) - t / 2;
-    add("piano-leg", "Pé de piano", [t, Math.max(t, h - t), sideDepth], [x, -(h + t) / 2, shape === "acoplada" ? d * 0.7 : d / 2], Math.max(t, h - t) * sideDepth);
+    add("piano-leg", shape === "cascata" ? "Cascata lateral" : "Pé de piano", [t, Math.max(t, h - t), sideDepth], [x, -(h + t) / 2, shape === "acoplada" ? d * 0.7 : d / 2], Math.max(t, h - t) * sideDepth);
+    if (shape === "piano-duplo") add("piano-leg-left", "Pé de piano esquerdo", [t, Math.max(t, h - t), d], [t / 2, -(h + t) / 2, d / 2], Math.max(t, h - t) * d);
+  }
+  if (shape === "prateleira") {
+    const drop = Math.max(t + 1, h);
+    add("lower-shelf", "Prateleira inferior", [l, t, d], [l / 2, -drop - t / 2, d / 2], l * d);
+  }
+  if (shape === "degrau" || shape === "degrau-duplo") {
+    const stepLength = Math.max(10, Math.min(l / 2, p.returnLength));
+    const drop = Math.max(t + 1, h);
+    add("lower-right", "Nível inferior direito", [stepLength, t, d], [l - stepLength / 2, -drop - t / 2, d / 2], stepLength * d);
+    if (shape === "degrau-duplo") add("lower-left", "Nível inferior esquerdo", [stepLength, t, d], [stepLength / 2, -drop - t / 2, d / 2], stepLength * d);
   }
   if (shape === "gabinete") {
     const innerL = Math.max(t, l - 2 * t), innerH = Math.max(t, h - 2 * t);

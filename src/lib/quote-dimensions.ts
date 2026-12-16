@@ -1,4 +1,4 @@
-import type { ModelShape, QuoteParams } from "@/lib/quote-pricing";
+import type { ModelShape, QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { isAssemblyShape, sideSkirtSegments, uReturnLengths } from "@/lib/quote-pieces";
 
 export type DimensionPoint = [number, number, number];
@@ -75,16 +75,37 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
       start: [x / 100, -p.sideSkirt / 100, z / 100], end: [x / 100, 0, z / 100],
       offset: [segment.id === "left" ? -0.24 : 0.24, 0, 0.08] });
   });
-  if (["torre", "piano", "acoplada", "gabinete"].includes(shape)) dimensions.push({ id: "height", cm: p.height ?? 80,
+  if (["torre", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(shape)) dimensions.push({ id: "height", cm: p.height ?? 80,
     start: [0, -(p.height ?? 80) / 100, d], end: [0, 0, d], offset: [-0.2, 0, 0.15] });
   return dimensions.filter((dimension) => dimension.cm > 0);
 }
 
-export function sinkLayout(shape: ModelShape, p: QuoteParams) {
+export type SinkLayout = { cx: number; cy: number; w: number; h: number; faucetZ: number };
+
+function makeSinkLayouts(shape: ModelShape, p: QuoteParams, count: number, position?: "esquerda" | "direita"): SinkLayout[] {
   const corner = shape.startsWith("canto");
-  const cx = (p.length / 100) * (corner ? 0.28 : shape === "U" ? 0.5 : 0.56);
-  const cy = (p.depth / 100) * (corner ? 0.28 : 0.52);
-  const w = Math.min(0.48, (p.length / 100) * (corner ? 0.32 : 0.48));
-  const h = Math.min(0.34, (p.depth / 100) * (corner ? 0.32 : 0.57));
-  return { cx, cy, w, h, faucetZ: Math.max(0.04, cy - h / 2 - 0.06) };
+  const length = p.length / 100, depth = p.depth / 100;
+  const trough = p.sink === "corrida";
+  const amount = trough || corner ? 1 : count;
+  const slot = length * 0.82 / amount;
+  const w = trough ? Math.min(1.8, length * 0.72) : Math.min(0.48, length * (corner ? 0.32 : 0.48), slot * 0.76);
+  const h = Math.min(0.34, depth * (corner ? 0.32 : trough ? 0.45 : 0.57));
+  const cy = depth * (corner ? 0.28 : p.sink === "semi-encaixe" ? 0.58 : 0.52);
+  return Array.from({ length: amount }, (_, index) => {
+    const ratio = amount === 1
+      ? corner ? 0.28 : shape === "U" ? 0.5 : position === "direita" ? 0.78 : position === "esquerda" ? 0.22 : 0.56
+      : 0.09 + slot * (index + 0.5) / length;
+    const cx = length * ratio;
+    return { cx, cy, w, h, faucetZ: Math.max(0.04, cy - h / 2 - 0.06) };
+  });
+}
+
+export function sinkLayouts(model: QuoteModel, p: QuoteParams): SinkLayout[] {
+  const count = Math.max(1, Math.min(6, Math.floor(p.sinkCount ?? 1)));
+  return makeSinkLayouts(model.shape, p, count, model.bathroom?.sinkPosition);
+}
+
+/** First basin, retained for existing kitchen geometry and saved-project compatibility. */
+export function sinkLayout(shape: ModelShape, p: QuoteParams): SinkLayout {
+  return makeSinkLayouts(shape, p, 1)[0]!;
 }
