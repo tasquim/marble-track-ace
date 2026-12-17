@@ -33,3 +33,5 @@
 - Delete saved quotes only after confirmation and a returned deleted row; rely on the quote-share cascade and clear editor identity to prevent resurrecting deleted quotes.
 - Keep kitchen stone outlines and edge runs shared by pricing, gallery and 3D; preserve model IDs and parameter keys so saved and public quotes remain compatible. U-shaped returns are independent, with legacy returnLength supplying both sides when separate values are absent.
 - Keep kitchen environment illustrations in quote-kitchen.ts outside pricing; stone supports and cabinet panels belong in stonePieces, while missing machining rates produce pending zero-price lines.
+
+- Keep bathroom illustrative furniture in quote-bathroom.ts outside stone pricing; shared basin layouts drive multi-basin previews and scenes so furniture never occupies basin openings.

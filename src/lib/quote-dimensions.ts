@@ -1,5 +1,5 @@
 import type { ModelShape, QuoteModel, QuoteParams } from "@/lib/quote-pricing";
-import { isAssemblyShape, sideSkirtSegments, uReturnLengths } from "@/lib/quote-pieces";
+import { isAssemblyShape, sideSkirtSegments, uReturnLengths, steppedRange } from "@/lib/quote-pieces";
 
 export type DimensionPoint = [number, number, number];
 export type QuoteDimension = {
@@ -84,18 +84,19 @@ export type SinkLayout = { cx: number; cy: number; w: number; h: number; faucetZ
 
 function makeSinkLayouts(shape: ModelShape, p: QuoteParams, count: number, position?: "esquerda" | "direita"): SinkLayout[] {
   const corner = shape.startsWith("canto");
-  const length = p.length / 100, depth = p.depth / 100;
+  const range = shape.startsWith("degrau") ? steppedRange(shape, p) : { start: 0, end: p.length };
+  const length = (range.end - range.start) / 100, depth = p.depth / 100;
   const trough = p.sink === "corrida";
   const amount = trough || corner ? 1 : count;
   const slot = length * 0.82 / amount;
-  const w = trough ? Math.min(1.8, length * 0.72) : Math.min(0.48, length * (corner ? 0.32 : 0.48), slot * 0.76);
+  const w = trough ? length * 0.82 : Math.min(0.48, length * (corner ? 0.32 : 0.48), slot * 0.76);
   const h = Math.min(0.34, depth * (corner ? 0.32 : trough ? 0.45 : 0.57));
   const cy = depth * (corner ? 0.28 : p.sink === "semi-encaixe" ? 0.58 : 0.52);
   return Array.from({ length: amount }, (_, index) => {
     const ratio = amount === 1
       ? corner ? 0.28 : shape === "U" ? 0.5 : position === "direita" ? 0.78 : position === "esquerda" ? 0.22 : 0.56
       : 0.09 + slot * (index + 0.5) / length;
-    const cx = length * ratio;
+    const cx = range.start / 100 + Math.max(w / 2 + 0.02, Math.min(length - w / 2 - 0.02, length * ratio));
     return { cx, cy, w, h, faucetZ: Math.max(0.04, cy - h / 2 - 0.06) };
   });
 }
@@ -108,4 +109,22 @@ export function sinkLayouts(model: QuoteModel, p: QuoteParams): SinkLayout[] {
 /** First basin, retained for existing kitchen geometry and saved-project compatibility. */
 export function sinkLayout(shape: ModelShape, p: QuoteParams): SinkLayout {
   return makeSinkLayouts(shape, p, 1)[0]!;
+}
+/** Browser-safe basin outline in metres, also used by the gallery. */
+export function basinContour(sink: SinkLayout, p: QuoteParams): [number, number][] {
+  if (p.sinkShape === "retangular" || p.sink === "corrida") {
+    const r = Math.min(sink.w, sink.h) * 0.12;
+    return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx = 1, sz = 1], corner) => {
+      const a0 = corner * Math.PI / 2;
+      return Array.from({ length: 9 }, (_, i): [number, number] => {
+        const a = a0 + i / 8 * Math.PI / 2;
+        return [sink.cx + sx * (sink.w / 2 - r) + r * Math.cos(a), sink.cy + sz * (sink.h / 2 - r) + r * Math.sin(a)];
+      });
+    });
+  }
+  return Array.from({ length: 48 }, (_, i): [number, number] => {
+    const a = i / 48 * Math.PI * 2;
+    const organic = p.sinkShape === "organica" ? 1 + 0.08 * Math.sin(3 * a) : 1;
+    return [sink.cx + Math.cos(a) * sink.w / 2 * organic, sink.cy + Math.sin(a) * sink.h / 2 * organic];
+  });
 }

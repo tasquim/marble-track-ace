@@ -308,7 +308,7 @@ export function QuoteEditor({
   const unpriced = !material || result.lines.some((l) => l.unitPrice <= 0);
   const description =
     model && params
-      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.shape === "U" ? ` · retorno esquerdo ${params.leftReturnLength ?? params.returnLength} cm · retorno direito ${params.rightReturnLength ?? params.returnLength} cm` : ["L", "acoplada"].includes(model.shape) ? ` · ${model.shape === "acoplada" ? "mesa acoplada" : "retorno"} ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre", "piano", "acoplada", "gabinete"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}${model.kitchen ? "\nArmários, alvenaria e equipamentos ilustrativos, não inclusos no valor." : ""}`
+      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.bathroom ? ` · ${params.sink === "corrida" ? "cuba corrida" : `${params.sinkCount ?? 1} cuba(s)`}` : ""}${model.shape === "U" ? ` · retorno esquerdo ${params.leftReturnLength ?? params.returnLength} cm · retorno direito ${params.rightReturnLength ?? params.returnLength} cm` : ["L", "acoplada"].includes(model.shape) ? ` · ${model.shape === "acoplada" ? "mesa acoplada" : "retorno"} ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}${model.kitchen || model.bathroom ? "\nMóveis e acessórios ilustrativos, não inclusos no valor." : ""}`
       : "";
   async function save() {
     if (!model || !params || !client.trim() || !material) {
@@ -856,20 +856,20 @@ export function QuoteEditor({
                         onChange={(v) => change("rightReturnLength", v)}
                       />
                     </>
-                  ) : ["L", "acoplada"].includes(model.shape) && (
+                  ) : ["L", "acoplada", "degrau", "degrau-duplo"].includes(model.shape) && (
                     <Measure
                       name="return"
-                      label={model.shape === "acoplada" ? "Comprimento da mesa acoplada" : "Retorno"}
+                      label={model.shape.startsWith("degrau") ? "Comprimento do nível inferior" : model.shape === "acoplada" ? "Comprimento da mesa acoplada" : "Retorno"}
                       value={params.returnLength}
-                      min={model.shape === "acoplada" ? 20 : params.depth}
+                      min={model.shape.startsWith("degrau") ? 10 : model.shape === "acoplada" ? 20 : params.depth}
                       max={500}
                       onChange={(v) => change("returnLength", v)}
                     />
                   )}
-                  {["nicho", "mesa", "churrasqueira", "torre", "escada", "piano", "acoplada", "gabinete"].includes(model.shape) && (
+                  {["nicho", "mesa", "churrasqueira", "torre", "escada", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape) && (
                     <Measure
                       name="height"
-                      label={model.shape === "escada" ? "Altura do degrau" : "Altura total"}
+                      label={model.shape.startsWith("degrau") || model.shape === "prateleira" ? "Desnível" : model.shape === "escada" ? "Altura do degrau" : "Altura total"}
                       value={params.height ?? 80}
                       min={
                         model.shape === "nicho" ? params.thickness * 2 + 1 : params.thickness + 1
@@ -972,22 +972,37 @@ export function QuoteEditor({
                       <SelectContent>
                         <SelectItem value="none">Sem cuba</SelectItem>
                         <SelectItem value="sobrepor">Cuba de sobrepor</SelectItem>
+                        <SelectItem value="embutir">Cuba de embutir</SelectItem>
+                        <SelectItem value="semi-encaixe">Cuba semi-encaixe</SelectItem>
+                        <SelectItem value="corrida">Cuba corrida esculpida</SelectItem>
                         <SelectItem value="esculpida">Cuba esculpida</SelectItem>
                         <SelectItem value="apoio">Cuba de apoio</SelectItem>
                       </SelectContent>
                     </Select>
+                    {model.bathroom && <>
+                      {params.sink !== "none" && params.sink !== "corrida" && <div className="space-y-2">
+                        <Label htmlFor="quote-sink-count">Quantidade de cubas</Label>
+                        <Input id="quote-sink-count" type="number" min={1} max={6} value={params.sinkCount ?? 1}
+                          onChange={(e) => change("sinkCount", Math.max(1, Math.min(6, Math.floor(Number(e.target.value) || 1))))} />
+                      </div>}
+                      {params.sink === "apoio" && <Select value={params.sinkShape ?? "redonda"} onValueChange={(value) => change("sinkShape", value as QuoteParams["sinkShape"])}>
+                        <SelectTrigger aria-label="Formato da cuba"><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="redonda">Redonda</SelectItem><SelectItem value="oval">Oval</SelectItem><SelectItem value="retangular">Retangular</SelectItem><SelectItem value="organica">Orgânica</SelectItem></SelectContent>
+                      </Select>}
+                      <p className="text-xs text-muted-foreground">Móveis, espelhos, torneiras e acessórios são ilustrativos. Acessibilidade exige conferência profissional no local.</p>
+                    </>}
                     <div className="space-y-2">
                       <Label htmlFor="quote-holes">Furos de torneira</Label>
                       <Input
                         id="quote-holes"
                         type="number"
                         min={0}
-                        max={3}
+                        max={model.bathroom ? 6 : 3}
                         value={params.faucetHoles}
                         onChange={(e) =>
                           change(
                             "faucetHoles",
-                            Math.max(0, Math.min(3, Math.floor(Number(e.target.value) || 0))),
+                            Math.max(0, Math.min(model.bathroom ? 6 : 3, Math.floor(Number(e.target.value) || 0))),
                           )
                         }
                       />

@@ -2,7 +2,8 @@ import { useId } from "react";
 import type { QuoteModel } from "@/lib/quote-pricing";
 import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline, edgeRuns, kitchenFittings } from "@/lib/quote-pieces";
 import { kitchenEnvironment } from "@/lib/quote-kitchen";
-import { sinkLayout } from "@/lib/quote-dimensions";
+import { bathroomEnvironment } from "@/lib/quote-bathroom";
+import { sinkLayouts, basinContour } from "@/lib/quote-dimensions";
 import { STONE_PHOTOS } from "@/lib/stone-library";
 
 type Point = [number, number, number];
@@ -47,7 +48,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
       },
     );
   };
-  kitchenEnvironment(model, p).forEach((piece) => box(piece.size, piece.center, true));
+  [...kitchenEnvironment(model, p), ...bathroomEnvironment(model, p)].forEach((piece) => box(piece.size, piece.center, true));
   stonePieces(model.shape, p)
     .sort((a, b) => a.center[2] - b.center[2])
     .forEach((piece) => box(piece.size, piece.center));
@@ -94,16 +95,8 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
     const [x, y] = project(point);
     return `${(x - (minX + maxX) / 2) * scale + 160},${(y - (minY + maxY) / 2) * scale + 95}`;
   };
-  const layout = sinkLayout(model.shape, p);
+  const layouts = sinkLayouts(model, p);
   const fitting = kitchenFittings(model, p);
-  const sink = Array.from({ length: 32 }, (_, i): Point => {
-    const a = (i / 32) * Math.PI * 2;
-    return [
-      (layout.cx + (Math.cos(a) * layout.w) / 2) * 100,
-      0.2,
-      (layout.cy + (Math.sin(a) * layout.h) / 2) * 100,
-    ];
-  });
   return (
     <svg
       viewBox="0 0 320 190"
@@ -135,16 +128,16 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
       {fitting && fitting.kind !== "escorredor" && <polygon points={[[fitting.x - fitting.w / 2, 0.4, fitting.z - fitting.d / 2], [fitting.x + fitting.w / 2, 0.4, fitting.z - fitting.d / 2], [fitting.x + fitting.w / 2, 0.4, fitting.z + fitting.d / 2], [fitting.x - fitting.w / 2, 0.4, fitting.z + fitting.d / 2]].map((point) => draw(point as Point)).join(" ")} className="fill-quote-ink/80 stroke-quote-metal" />}
       {fitting?.kind === "cooktop" && [-1, 1].flatMap((x) => [-1, 1].map((z) => <polygon key={`${x}-${z}`} points={Array.from({ length: 24 }, (_, i): Point => [fitting.x + x * fitting.w / 4 + 5.5 * Math.cos(i / 24 * Math.PI * 2), 0.7, fitting.z + z * fitting.d / 4 + 5.5 * Math.sin(i / 24 * Math.PI * 2)]).map(draw).join(" ")} className="fill-none stroke-quote-metal" strokeWidth="1.5" />))}
       {model.kitchen?.feature === "lavadora" && <polygon points={Array.from({ length: 32 }, (_, i): Point => [p.length - Math.min(60, p.length * 0.3) / 2 - 3 + 18 * Math.cos(i / 32 * Math.PI * 2), -(p.height ?? 85) / 2 + 18 * Math.sin(i / 32 * Math.PI * 2), p.depth - 2]).map(draw).join(" ")} className="fill-quote-ink/70 stroke-quote-metal" strokeWidth="3" />}
-      {!isAssemblyShape(model.shape) && p.sink !== "none" && (
-        <polygon
-          points={sink.map(draw).join(" ")}
-          fill={p.sink === "sobrepor" ? "var(--scene-stainless)" : p.sink === "apoio" ? "var(--scene-ceramic)" : `url(#stone-${id})`}
+      {!isAssemblyShape(model.shape) && p.sink !== "none" && layouts.map((layout, index) => (
+        <polygon key={`basin-${index}`}
+          points={basinContour(layout, p).map(([x, z]): Point => [x * 100, p.sink === "apoio" ? 8 : 0.2, z * 100]).map(draw).join(" ")}
+          fill={p.sink === "sobrepor" ? "var(--scene-stainless)" : ["apoio", "embutir", "semi-encaixe"].includes(p.sink) ? "var(--scene-ceramic)" : `url(#stone-${id})`}
           stroke="var(--scene-metal)"
           strokeWidth="2"
         />
-      )}
-      {!isAssemblyShape(model.shape) && p.sink !== "none" && model.category !== "cubas" && (
-        <polyline
+      ))}
+      {!isAssemblyShape(model.shape) && p.sink !== "none" && model.category !== "cubas" && layouts.map((layout, index) => (
+        <polyline key={`tap-${index}`}
           points={[
             [layout.cx * 100, 0, layout.faucetZ * 100],
             [layout.cx * 100, 24, layout.faucetZ * 100],
@@ -158,7 +151,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-      )}
+      ))}
     </svg>
   );
 }

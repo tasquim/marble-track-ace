@@ -20,8 +20,17 @@ export function uReturnLengths(p: QuoteParams) {
   };
 }
 
+export function steppedRange(shape: ModelShape, p: QuoteParams) {
+  const step = Math.max(10, Math.min(p.length / 3, p.returnLength));
+  return { start: shape === "degrau-duplo" ? step : 0, end: p.length - step, step };
+}
+
 export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][] {
   const l = p.length, d = p.depth;
+  if (shape === "degrau" || shape === "degrau-duplo") {
+    const { start, end } = steppedRange(shape, p);
+    return [[start, 0], [end, 0], [end, d], [start, d]];
+  }
   if (shape === "U") {
     const arm = Math.min(d, l / 3), { left, right } = uReturnLengths(p);
     return [[0, 0], [l, 0], [l, right], [l - arm, right], [l - arm, d], [arm, d], [arm, left], [0, left]];
@@ -74,6 +83,7 @@ export function edgeRuns(shape: ModelShape, p: QuoteParams) {
     return start && end ? [{ start, end }] : [];
   };
   const chain = (start: number, end: number) => Array.from({ length: end - start }, (_, i) => run(start + i, start + i + 1)).flat();
+  if (shape === "degrau" || shape === "degrau-duplo") return { front: run(2, 3), back: run(0, 1) };
   const back: EdgeRun[] = shape === "redonda" ? [] : [{ start: [0, 0], end: [p.length, 0] }];
   if (shape === "U") return { front: chain(2, 7), back };
   if (shape === "acoplada") return { front: run(4, 5), back };
@@ -169,7 +179,7 @@ export function stonePieces(shape: ModelShape, p: QuoteParams): StonePiece[] {
     add("lower-shelf", "Prateleira inferior", [l, t, d], [l / 2, -drop - t / 2, d / 2], l * d);
   }
   if (shape === "degrau" || shape === "degrau-duplo") {
-    const stepLength = Math.max(10, Math.min(l / 2, p.returnLength));
+    const stepLength = steppedRange(shape, p).step;
     const drop = Math.max(t + 1, h);
     add("lower-right", "Nível inferior direito", [stepLength, t, d], [l - stepLength / 2, -drop - t / 2, d / 2], stepLength * d);
     if (shape === "degrau-duplo") add("lower-left", "Nível inferior esquerdo", [stepLength, t, d], [stepLength / 2, -drop - t / 2, d / 2], stepLength * d);

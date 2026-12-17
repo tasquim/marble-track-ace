@@ -4,7 +4,7 @@ import { Bounds, Environment, Lightformer, OrbitControls } from "@react-three/dr
 import * as THREE from "three";
 import type { QuoteModel, QuoteParams } from "@/lib/quote-pricing";
 import { SURFACE_FINISHES, stoneScale } from "@/lib/stone-library";
-import { sinkLayouts } from "@/lib/quote-dimensions";
+import { sinkLayouts, basinContour, type SinkLayout } from "@/lib/quote-dimensions";
 import { QuoteAnnotations, QuoteFaucet } from "@/components/quote-annotations";
 import { isAssemblyShape, sideSkirtSegments, stonePieces, topOutline, edgeRuns, kitchenFittings } from "@/lib/quote-pieces";
 import { kitchenEnvironment } from "@/lib/quote-kitchen";
@@ -74,6 +74,23 @@ function roundedRect(w: number, h: number, cx: number, cy: number) {
   path.lineTo(x, y + r);
   path.quadraticCurveTo(x, y, x + r, y);
   return path;
+}
+
+function Vessel({ sink, params, color }: { sink: SinkLayout; params: QuoteParams; color: string }) {
+  const geometry = useMemo(() => {
+    const local = { ...sink, cx: 0, cy: 0 };
+    const outer = basinContour(local, params).map(([x, z]) => new THREE.Vector2(x, z));
+    const shape = new THREE.Shape(outer);
+    shape.holes.push(new THREE.Path(outer.map((point) => point.clone().multiplyScalar(0.88)).reverse()));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, [sink, params]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <group position={[sink.cx, 0.012, sink.cy]}>
+    <mesh geometry={geometry}><meshStandardMaterial color={color} roughness={0.2} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.01, 0]}><boxGeometry args={[sink.w * 0.82, 0.015, sink.h * 0.75]} /><meshStandardMaterial color={color} roughness={0.2} /></mesh>
+  </group>;
 }
 
 function Project({
@@ -166,10 +183,10 @@ function Project({
   const corner = model.shape.startsWith("canto");
   const sinkDepth = Math.min(0.17, (p.depth / 100) * 0.28);
   const bowlMaterial =
-    p.sink === "esculpida" ? (
+    p.sink === "esculpida" || p.sink === "corrida" ? (
       material
     ) : (
-      <meshStandardMaterial color={colors.stainless} metalness={0.55} roughness={0.3} envMapIntensity={1.2} />
+      <meshStandardMaterial color={p.sink === "embutir" || p.sink === "semi-encaixe" ? colors.ceramic : colors.stainless} metalness={p.sink === "embutir" || p.sink === "semi-encaixe" ? 0 : 0.55} roughness={0.3} envMapIntensity={1.2} />
     );
   if (assembly) return <group position={[-p.length / 200, 0.25, -(model.shape === "escada" ? p.depth * Math.max(1, Math.min(20, Math.floor(p.steps ?? 4))) : model.shape === "vertical" ? p.thickness : p.depth) / 200]}>
     {pieceMeshes}
@@ -213,34 +230,34 @@ function Project({
         `side-skirt-${segment.id}`,
         false,
       ))}
-      {(p.sink === "sobrepor" || p.sink === "esculpida") && (
-        <group position={[data.cx, 0, data.cy]}>
+      {["sobrepor", "embutir", "semi-encaixe", "esculpida", "corrida"].includes(p.sink) && data.sinks.map((sink, index) => (
+        <group key={index} position={[sink.cx, 0, sink.cy]}>
           {p.sink === "sobrepor" && <>
-            {[-1, 1].map((side) => <mesh key={`rim-x-${side}`} position={[side * data.w / 2, 0.006, 0]}>
-              <boxGeometry args={[0.026, 0.012, data.h + 0.026]} />{bowlMaterial}
+            {[-1, 1].map((side) => <mesh key={`rim-x-${side}`} position={[side * sink.w / 2, 0.006, 0]}>
+              <boxGeometry args={[0.026, 0.012, sink.h + 0.026]} />{bowlMaterial}
             </mesh>)}
-            {[-1, 1].map((side) => <mesh key={`rim-z-${side}`} position={[0, 0.006, side * data.h / 2]}>
-              <boxGeometry args={[data.w, 0.012, 0.026]} />{bowlMaterial}
+            {[-1, 1].map((side) => <mesh key={`rim-z-${side}`} position={[0, 0.006, side * sink.h / 2]}>
+              <boxGeometry args={[sink.w, 0.012, 0.026]} />{bowlMaterial}
             </mesh>)}
           </>}
           <mesh position={[0, -sinkDepth, 0]}>
-            <boxGeometry args={[data.w, 0.018, data.h]} />
+            <boxGeometry args={[sink.w, 0.018, sink.h]} />
             {bowlMaterial}
           </mesh>
-          <mesh position={[-data.w / 2, -sinkDepth / 2, 0]}>
-            <boxGeometry args={[0.018, sinkDepth, data.h]} />
+          <mesh position={[-sink.w / 2, -sinkDepth / 2, 0]}>
+            <boxGeometry args={[0.018, sinkDepth, sink.h]} />
             {bowlMaterial}
           </mesh>
-          <mesh position={[data.w / 2, -sinkDepth / 2, 0]}>
-            <boxGeometry args={[0.018, sinkDepth, data.h]} />
+          <mesh position={[sink.w / 2, -sinkDepth / 2, 0]}>
+            <boxGeometry args={[0.018, sinkDepth, sink.h]} />
             {bowlMaterial}
           </mesh>
-          <mesh position={[0, -sinkDepth / 2, -data.h / 2]}>
-            <boxGeometry args={[data.w, sinkDepth, 0.018]} />
+          <mesh position={[0, -sinkDepth / 2, -sink.h / 2]}>
+            <boxGeometry args={[sink.w, sinkDepth, 0.018]} />
             {bowlMaterial}
           </mesh>
-          <mesh position={[0, -sinkDepth / 2, data.h / 2]}>
-            <boxGeometry args={[data.w, sinkDepth, 0.018]} />
+          <mesh position={[0, -sinkDepth / 2, sink.h / 2]}>
+            <boxGeometry args={[sink.w, sinkDepth, 0.018]} />
             {bowlMaterial}
           </mesh>
           <mesh position={[0, -sinkDepth + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -248,31 +265,11 @@ function Project({
             <meshStandardMaterial color={colors.metal} metalness={0.8} roughness={0.2} />
           </mesh>
         </group>
-      )}
-      {p.sink === "apoio" && (
-        <mesh position={[data.cx, 0.02, data.cy]}>
-          <latheGeometry
-            args={[
-              [
-                new THREE.Vector2(0.025, 0),
-                new THREE.Vector2(0.08, 0),
-                new THREE.Vector2(corner ? 0.12 : 0.16, 0.02),
-                new THREE.Vector2(corner ? 0.15 : 0.2, 0.12),
-                new THREE.Vector2(corner ? 0.14 : 0.19, 0.13),
-                new THREE.Vector2(corner ? 0.11 : 0.15, 0.03),
-                new THREE.Vector2(0.025, 0.02),
-              ],
-              48,
-            ]}
-          />
-          <meshStandardMaterial color={colors.ceramic} roughness={0.2} side={THREE.DoubleSide} />
-        </mesh>
-      )}
-      {p.sink !== "none" && model.category !== "cubas" && <QuoteFaucet
-        position={[data.cx + (p.faucetHoles > 0 ? -(p.faucetHoles - 1) / 2 * 0.09 : 0), 0.006, data.faucetZ]}
-        vessel={p.sink === "apoio"}
-        metal={colors.metal}
-      />}
+      ))}
+      {p.sink === "apoio" && data.sinks.map((sink, index) => <Vessel key={index} sink={sink} params={p} color={colors.ceramic} />)}
+      {data.faucetPositions.map((position, index) => <QuoteFaucet key={index}
+        position={position} vessel={p.sink === "apoio"} metal={colors.metal}
+      />)}
       <QuoteAnnotations shape={model.shape} params={p} />
     </group>
   );

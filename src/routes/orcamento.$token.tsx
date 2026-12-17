@@ -74,7 +74,7 @@ function CustomerQuote() {
         {model.shape === "L" && <Detail title="Retorno" value={`${project.params.returnLength} cm`} />}
         {model.shape === "U" && <><Detail title="Retorno esquerdo" value={`${uReturnLengths(project.params).left} cm`} /><Detail title="Retorno direito" value={`${uReturnLengths(project.params).right} cm`} /></>}
         {model.shape === "acoplada" && <Detail title="Mesa acoplada" value={`${project.params.returnLength} cm`} />}
-        {["piano", "acoplada", "gabinete"].includes(model.shape) && <Detail title="Altura" value={`${project.params.height} cm`} />}
+        {["piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape) && <Detail title="Altura" value={`${project.params.height} cm`} />}
         {project.params.sideSkirt > 0 && <Detail title="Saia nas laterais" value={`${project.params.sideSkirt} cm`} />}
         {model.shape === "escada" && <><Detail title="Degraus" value={String(project.params.steps ?? 4)} /><Detail title="Altura por degrau" value={`${project.params.height ?? 17} cm`} /></>}
       </dl>
@@ -82,6 +82,7 @@ function CustomerQuote() {
       <p className="mt-5 text-xs text-muted-foreground">A aparência da pedra pode variar conforme o lote e a tela. As medidas finais devem ser conferidas antes da produção.</p>
       {project.params.sink === "apoio" && <p className="mt-2 text-xs text-muted-foreground">Cuba de apoio ilustrativa, não inclusa no valor.</p>}
       {model.category === "churrasqueira" && <p className="mt-2 text-xs text-muted-foreground">Somente peças em pedra. Equipamento, alvenaria e instalação não inclusos.</p>}
+      {model.bathroom && <><p className="mt-2 text-xs text-muted-foreground">Móveis, espelhos, torneiras e acessórios são ilustrativos e não inclusos no valor. Modelos acessíveis exigem avaliação profissional das medidas e instalação.</p><p className="mt-2 text-sm">{project.params.sink === "corrida" ? "Cuba corrida" : `${project.params.sinkCount ?? 1} cuba(s)`}</p></>}
       {model.kitchen && <p className="mt-2 text-xs text-muted-foreground">Armários, alvenaria e equipamentos são ilustrativos e não estão inclusos no valor. Somente as peças de pedra e os serviços descritos na composição são orçados.</p>}
       </div>
       <aside className="lg:border-l lg:border-border lg:pl-8"><p className="text-sm text-muted-foreground">Valor do orçamento</p><p className="mt-2 text-3xl font-bold tabular-nums">{money(project.total)}</p>

@@ -15,8 +15,8 @@ export type QuoteParams = {
   skirt: number; // cm height, 0 = sem saia frontal
   sideSkirt: number; // cm height on both free sides, 0 = sem saia lateral
   sink: SinkType;
-  sinkCount?: number; // physical basins; a continuous trough always has one
-  sinkShape?: SinkShape;
+  sinkCount?: number | undefined; // physical basins; a continuous trough always has one
+  sinkShape?: SinkShape | undefined;
   faucetHoles: number;
   miter45: boolean;
   height?: number; // cm; total height, except stairs where it is one step's height
@@ -118,8 +118,7 @@ export const QUOTE_MODELS: QuoteModel[] = [
     category: "lavatorios",
     name: "Lavatório com cuba de apoio",
     shape: "reta",
-    defaults: { ...base, length: 100, depth: 50, sink: "apoio" },
-    bathroom: { base: "gabinete" },
+    defaults: { ...base, length: 90, depth: 50, sink: "apoio" },
   },
   {
     id: "lavatorio-esculpido",
@@ -133,16 +132,14 @@ export const QUOTE_MODELS: QuoteModel[] = [
     category: "lavatorios",
     name: "Lavatório suspenso com saia",
     shape: "reta",
-    defaults: { ...base, length: 100, depth: 50, sink: "embutir", skirt: 20, miter45: true },
-    bathroom: { base: "suspenso" },
+    defaults: { ...base, length: 80, depth: 45, sink: "sobrepor", skirt: 20, miter45: true },
   },
   {
     id: "canto-reto",
     category: "lavatorios-canto",
     name: "Lavatório de canto reto",
     shape: "canto-reto",
-    defaults: { ...base, length: 60, depth: 50, sink: "embutir", sinkShape: "oval", backsplash: 10, skirt: 4 },
-    bathroom: { base: "gabinete" },
+    defaults: { ...base, length: 60, depth: 60, sink: "apoio", backsplash: 10, skirt: 4 },
   },
   {
     id: "canto-redondo",
@@ -176,6 +173,9 @@ const kitchenModels: Array<[string, string, ModelShape, Partial<QuoteParams>, No
 QUOTE_MODELS.push(...kitchenModels.map(([id, name, shape, defaults, kitchen]) => ({ id, category: "bancadas" as const, name, shape, defaults: { ...base, ...defaults }, kitchen })));
 
 const bathroomModels: Array<[string, QuoteModel["category"], string, ModelShape, Partial<QuoteParams>, NonNullable<QuoteModel["bathroom"]>]> = [
+  ["lavatorio-apoio-gabinete", "lavatorios", "Lavatório com cuba de apoio e gabinete", "reta", { length: 100, depth: 50, sink: "apoio", sinkShape: "retangular", skirt: 0 }, { base: "gabinete" }],
+  ["lavatorio-suspenso-referencia", "lavatorios", "Lavatório suspenso com saia larga", "reta", { length: 100, depth: 50, sink: "embutir", sinkShape: "retangular", skirt: 20, miter45: true }, { base: "suspenso" }],
+  ["lavatorio-canto-gabinete", "lavatorios", "Lavatório de canto com gabinete", "canto-reto", { length: 60, depth: 50, sink: "embutir", sinkShape: "oval", skirt: 0 }, { base: "gabinete" }],
   ["lavatorio-embutir", "lavatorios", "Lavatório com cuba de embutir", "reta", { length: 80, depth: 50, sink: "embutir", sinkShape: "retangular", skirt: 0 }, { base: "gabinete" }],
   ["lavatorio-semi-encaixe", "lavatorios", "Lavatório com cuba semi-encaixe", "reta", { length: 60, depth: 42, sink: "semi-encaixe", sinkShape: "retangular", skirt: 0 }, { base: "gabinete" }],
   ["lavatorio-duplo", "lavatorios", "Lavatório duplo", "reta", { length: 160, depth: 50, sink: "embutir", sinkShape: "retangular", sinkCount: 2, faucetHoles: 2, skirt: 0 }, { base: "gabinete" }],
@@ -266,7 +266,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Front edge length (cm) where skirt / 45° run. */
 export function frontLength(shape: ModelShape, p: QuoteParams): number {
-  if (["U", "ponta-chanfrada", "ponta-redonda", "cantos-redondos", "acoplada"].includes(shape)) return edgeRuns(shape, p).front.reduce((sum, edge) => sum + edgeLength(edge), 0);
+  if (["U", "ponta-chanfrada", "ponta-redonda", "cantos-redondos", "degrau", "degrau-duplo", "acoplada"].includes(shape)) return edgeRuns(shape, p).front.reduce((sum, edge) => sum + edgeLength(edge), 0);
   if (shape === "L") return p.length + Math.max(0, p.returnLength - p.depth);
   if (shape === "canto-reto") return Math.hypot(p.length, p.depth);
   if (shape === "canto-redondo") {
@@ -284,14 +284,14 @@ export function frontLength(shape: ModelShape, p: QuoteParams): number {
 }
 /** Back (wall) length (cm) where the frontão runs. */
 export function backLength(shape: ModelShape, p: QuoteParams): number {
-  if (["U", "acoplada", "ponta-redonda"].includes(shape)) return edgeRuns(shape, p).back.reduce((sum, edge) => sum + edgeLength(edge), 0);
+  if (["U", "degrau", "degrau-duplo", "acoplada", "ponta-redonda"].includes(shape)) return edgeRuns(shape, p).back.reduce((sum, edge) => sum + edgeLength(edge), 0);
   if (shape === "redonda") return 0;
   if (shape === "L") return p.length + Math.max(p.depth, p.returnLength);
   if (shape === "canto-reto" || shape === "canto-redondo") return p.length + p.depth;
   return p.length;
 }
 export function topArea(shape: ModelShape, p: QuoteParams): number {
-  if (["U", "ponta-chanfrada", "ponta-redonda", "cantos-redondos", "acoplada"].includes(shape)) return outlineArea(topOutline(shape, p)) / 10000;
+  if (["U", "ponta-chanfrada", "ponta-redonda", "cantos-redondos", "degrau", "degrau-duplo", "acoplada"].includes(shape)) return outlineArea(topOutline(shape, p)) / 10000;
   if (shape === "L")
     return (p.length * p.depth + Math.max(0, p.returnLength - p.depth) * p.depth) / 10000;
   if (shape === "canto-reto") return (p.length * p.depth) / 2 / 10000;
@@ -331,7 +331,14 @@ export function priceQuote(
   const find = (code: string) => extras.find((e) => e.code === code);
   const add = (code: string, qty: number) => {
     const e = find(code);
-    if (!e || qty <= 0) return;
+    if (qty <= 0) return;
+    if (!e) {
+      if (model.bathroom) {
+        const label = code === "recorte_cuba" ? "Recorte de cuba" : code === "cuba_esculpida" ? "Cuba esculpida" : code === "furo_torneira" ? "Furo de torneira" : "Acabamento 45°";
+        lines.push({ label, qty: r2(qty), unit: code === "acabamento_45" ? "ml" : "un", unitPrice: 0, total: 0 });
+      }
+      return;
+    }
     lines.push({
       label: e.name,
       qty: r2(qty),
@@ -352,7 +359,7 @@ export function priceQuote(
     add("furo_torneira", p.faucetHoles);
   }
   if (p.miter45) {
-    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" || model.shape === "gabinete" ? 2 * p.depth / 100 : model.shape === "piano" ? p.depth / 100 : model.shape === "acoplada" ? p.depth * 0.6 / 100 : 0);
+    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" || model.shape === "gabinete" ? 2 * p.depth / 100 : model.shape === "piano-duplo" ? 2 * p.depth / 100 : model.shape === "piano" || model.shape === "cascata" ? p.depth / 100 : model.shape === "acoplada" ? p.depth * 0.6 / 100 : 0);
     add("acabamento_45", edges);
   }
   const total = r2(lines.reduce((s, l) => s + l.total, 0));
