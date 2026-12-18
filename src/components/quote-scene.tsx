@@ -81,15 +81,17 @@ function Vessel({ sink, params, color }: { sink: SinkLayout; params: QuoteParams
     const local = { ...sink, cx: 0, cy: 0 };
     const outer = basinContour(local, params).map(([x, z]) => new THREE.Vector2(x, z));
     const shape = new THREE.Shape(outer);
+    const bottom = new THREE.ShapeGeometry(new THREE.Shape(outer));
+    bottom.rotateX(-Math.PI / 2);
     shape.holes.push(new THREE.Path(outer.map((point) => point.clone().multiplyScalar(0.88)).reverse()));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
-    return geo;
+    return { wall: geo, bottom };
   }, [sink, params]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => { geometry.wall.dispose(); geometry.bottom.dispose(); }, [geometry]);
   return <group position={[sink.cx, 0.012, sink.cy]}>
-    <mesh geometry={geometry}><meshStandardMaterial color={color} roughness={0.2} side={THREE.DoubleSide} /></mesh>
-    <mesh position={[0, 0.01, 0]}><boxGeometry args={[sink.w * 0.82, 0.015, sink.h * 0.75]} /><meshStandardMaterial color={color} roughness={0.2} /></mesh>
+    <mesh geometry={geometry.wall}><meshStandardMaterial color={color} roughness={0.2} side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={geometry.bottom} position={[0, 0.01, 0]}><meshStandardMaterial color={color} roughness={0.2} side={THREE.DoubleSide} /></mesh>
   </group>;
 }
 
