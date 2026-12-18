@@ -12,6 +12,11 @@ import {
 import { QUOTE_CATEGORIES, QUOTE_MODELS, type QuoteModel } from "@/lib/quote-pricing";
 import { QuoteModelPreview } from "@/components/quote-model-preview";
 
+// Navigation grouping leaves persisted model categories unchanged.
+const galleryCategory = (id: string) =>
+  id.startsWith("lavatorios") || id === "bancadas-coletivas" ? "lavatorios" : id;
+const galleryCategories = QUOTE_CATEGORIES.filter((c) => galleryCategory(c.id) === c.id);
+
 export function QuoteGallery({
   category,
   onCategory,
@@ -24,7 +29,8 @@ export function QuoteGallery({
   onBack: () => void;
 }) {
   const [search, setSearch] = useState("");
-  const selected = QUOTE_CATEGORIES.find((c) => c.id === category);
+  const activeCategory = galleryCategory(category);
+  const selected = galleryCategories.find((c) => c.id === activeCategory);
   const normalize = (value: string) =>
     value
       .normalize("NFD")
@@ -32,7 +38,7 @@ export function QuoteGallery({
       .toLowerCase();
   const models = QUOTE_MODELS.filter(
     (m) =>
-      (category === "all" || m.category === category) &&
+      (activeCategory === "all" || galleryCategory(m.category) === activeCategory) &&
       normalize(
         `${m.name} ${QUOTE_CATEGORIES.find((c) => c.id === m.category)?.name ?? ""}`,
       ).includes(normalize(search)),
@@ -76,23 +82,23 @@ export function QuoteGallery({
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {categories
-              ? `${QUOTE_CATEGORIES.length} categorias · ${QUOTE_MODELS.length} modelos`
+              ? `${galleryCategories.length} categorias · ${QUOTE_MODELS.length} modelos`
               : `${models.length} modelos`}
           </p>
-          {["bancadas", "lavatorios", "lavatorios-especiais", "bancadas-coletivas"].includes(category) && <p className="mt-2 text-sm text-muted-foreground">Projetos de pedra com ambientes ilustrativos. Móveis, espelhos e acessórios não entram no orçamento.</p>}
+          {["bancadas", "lavatorios"].includes(activeCategory) && <p className="mt-2 text-sm text-muted-foreground">Projetos de pedra com ambientes ilustrativos. Móveis, espelhos e acessórios não entram no orçamento.</p>}
         </div>
         <Box className="hidden size-9 text-primary sm:block" />
       </header>
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="min-w-0 lg:border-r lg:border-border lg:pr-5">
           <div className="lg:hidden">
-            <Select value={category} onValueChange={onCategory}>
+            <Select value={activeCategory} onValueChange={onCategory}>
               <SelectTrigger aria-label="Categoria do projeto">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
-                {QUOTE_CATEGORIES.map((c) => (
+                {galleryCategories.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
                   </SelectItem>
@@ -112,10 +118,10 @@ export function QuoteGallery({
               <LayoutGrid />
               Todas as categorias
             </Button>
-            {QUOTE_CATEGORIES.map((c) => (
+            {galleryCategories.map((c) => (
               <Button
                 key={c.id}
-                variant={category === c.id ? "secondary" : "ghost"}
+                variant={activeCategory === c.id ? "secondary" : "ghost"}
                 className="h-auto min-h-9 w-full justify-between gap-2 px-3 py-2 text-left text-xs whitespace-normal"
                 onClick={() => {
                   onCategory(c.id);
@@ -124,7 +130,7 @@ export function QuoteGallery({
               >
                 <span className="min-w-0">{c.name}</span>
                 <span className="shrink-0 text-muted-foreground">
-                  {QUOTE_MODELS.filter((m) => m.category === c.id).length}
+                  {QUOTE_MODELS.filter((m) => galleryCategory(m.category) === c.id).length}
                 </span>
               </Button>
             ))}
@@ -143,8 +149,8 @@ export function QuoteGallery({
           </div>
           <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
             {categories
-              ? QUOTE_CATEGORIES.map((c) => {
-                  const group = QUOTE_MODELS.filter((m) => m.category === c.id);
+              ? galleryCategories.map((c) => {
+                  const group = QUOTE_MODELS.filter((m) => galleryCategory(m.category) === c.id);
                   const representative = group[0];
                   if (!representative) return null;
                   return (
