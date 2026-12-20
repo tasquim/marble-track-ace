@@ -17,7 +17,7 @@ export function dimensionText(cm: number): string {
 }
 
 /** All coordinates share the countertop's local origin and centimetre parameters. */
-export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimension[] {
+export function quoteDimensions(shape: ModelShape, p: QuoteParams, model?: QuoteModel): QuoteDimension[] {
   const l = p.length / 100, d = p.depth / 100;
   const r = shape === "L" ? Math.max(d, p.returnLength / 100) : d;
   const t = p.thickness / 100;
@@ -75,8 +75,13 @@ export function quoteDimensions(shape: ModelShape, p: QuoteParams): QuoteDimensi
       start: [x / 100, -p.sideSkirt / 100, z / 100], end: [x / 100, 0, z / 100],
       offset: [segment.id === "left" ? -0.24 : 0.24, 0, 0.08] });
   });
-  if (["torre", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(shape)) dimensions.push({ id: "height", cm: p.height ?? 80,
+  if (model?.counter || ["torre", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(shape)) dimensions.push({ id: "height", cm: p.height ?? 80,
     start: [0, -(p.height ?? 80) / 100, d], end: [0, 0, d], offset: [-0.2, 0, 0.15] });
+  if (model?.counter?.twoLevels) {
+    const shelfDepth = Math.min(25, p.depth * 0.35);
+    dimensions.push({ id: "upper-depth", cm: shelfDepth, start: [l, back + t, -shelfDepth / 100], end: [l, back + t, 0], offset: [0.2, 0.1, 0] });
+  }
+  if (model?.counter?.passage) dimensions.push({ id: "passage", cm: Math.min(80, Math.max(0, p.length - 10)), start: [Math.max(10, p.length - 80) / 100, -(p.height ?? 100) / 100, d], end: [l, -(p.height ?? 100) / 100, d], offset: [0, 0, 0.2] });
   return dimensions.filter((dimension) => dimension.cm > 0);
 }
 

@@ -31,6 +31,16 @@ export type QuoteModel = {
   name: string;
   shape: ModelShape;
   defaults: QuoteParams;
+  counter?: {
+    supports?: "right" | "both";
+    cladding?: "front" | "both";
+    corner45?: boolean;
+    passage?: boolean;
+    twoLevels?: boolean;
+    cooktop?: boolean;
+    freestanding?: boolean;
+    estimatedMeasures?: boolean;
+  };
   kitchen?: { base: "armario" | "alvenaria" | "suspensa" | "pedra"; feature?: "escorredor" | "calha" | "churrasqueira" | "lavadora" | "bracinho" | "cooktop" };
   bathroom?: {
     base: "gabinete" | "suspenso" | "pes-inox" | "mao-francesa" | "nenhum";
@@ -242,8 +252,34 @@ const moreModels: Array<[string, QuoteModel["category"], string, ModelShape, Par
 ];
 QUOTE_MODELS.push(...moreModels.map(([id, category, name, shape, defaults]) => ({ id, category, name, shape, defaults: { ...dry, ...defaults } })));
 
+const counterModels: Array<[string, string, ModelShape, Partial<QuoteParams>, NonNullable<QuoteModel["counter"]>]> = [
+  ["balcao-l-slim", "Balcão em L sobre mureta (slim)", "L", { length: 200, depth: 45, returnLength: 100 }, {}],
+  ["balcao-l-45-pe", "Balcão em L 45° com pé lateral", "L", { length: 220, depth: 50, returnLength: 110, miter45: true }, { supports: "right", corner45: true }],
+  ["balcao-l-pe-slim", "Balcão em L com pé lateral (slim)", "L", { length: 220, depth: 45, returnLength: 110 }, { supports: "right" }],
+  ["balcao-l-cuba", "Balcão em L com cuba (nível da pia)", "L", { length: 220, depth: 60, returnLength: 120, sink: "sobrepor", faucetHoles: 1, height: 85 }, {}],
+  ["balcao-l-cooktop", "Balcão em L com cooktop (nível da pia)", "L", { length: 200, depth: 60, returnLength: 120, height: 85 }, { cooktop: true }],
+  ["balcao-l-cuba-cooktop", "Balcão em L com cuba e cooktop", "L", { length: 240, depth: 62, returnLength: 130, sink: "sobrepor", faucetHoles: 1, height: 85 }, { cooktop: true }],
+  ["balcao-l-canto-45", "Balcão em L com canto a 45°", "L", { length: 200, depth: 45, returnLength: 100 }, { corner45: true }],
+  ["balcao-l-pontas-livres", "Balcão em L com as duas pontas livres", "L", { length: 180, depth: 45, returnLength: 100 }, {}],
+  ["balcao-u-mureta", "Balcão em U sobre mureta", "U", { length: 260, depth: 45, returnLength: 100, leftReturnLength: 100, rightReturnLength: 100 }, {}],
+  ["balcao-u-45-pes", "Balcão em U 45° com dois pés laterais", "U", { length: 280, depth: 50, returnLength: 110, leftReturnLength: 110, rightReturnLength: 110, miter45: true }, { supports: "both", corner45: true }],
+  ["balcao-u-cuba-cooktop", "Balcão em U com cuba e cooktop", "U", { length: 260, depth: 62, returnLength: 130, leftReturnLength: 130, rightReturnLength: 130, sink: "sobrepor", faucetHoles: 1, height: 85 }, { cooktop: true }],
+  ["balcao-reto-pe", "Balcão reto sobre mureta com pé lateral", "reta", { length: 220, depth: 50 }, { supports: "right" }],
+  ["balcao-cozinha-l-niveis", "Cozinha em L com balcão alto na mureta (2 níveis)", "L", { length: 240, depth: 100, returnLength: 160, sink: "sobrepor", faucetHoles: 1, height: 85, backsplash: 20 }, { twoLevels: true }],
+  ["balcao-pia-reta-niveis", "Pia reta com balcão alto na mureta (2 níveis)", "reta", { length: 200, depth: 60, sink: "sobrepor", faucetHoles: 1, height: 85, backsplash: 20 }, { twoLevels: true }],
+  ["balcao-l-revestido", "Balcão em L com mureta revestida em pedra", "L", { length: 220, depth: 45, returnLength: 110 }, { cladding: "front" }],
+  ["balcao-reto-cuba-cooktop", "Balcão reto com cuba e cooktop na mureta", "reta", { length: 220, depth: 62, sink: "sobrepor", faucetHoles: 1, height: 85 }, { cooktop: true, estimatedMeasures: true }],
+  ["balcao-l-mureta-pe", "Balcão em L sobre mureta (com pé lateral)", "L", { length: 220, depth: 50, returnLength: 110 }, { supports: "right", estimatedMeasures: true }],
+  ["balcao-u-revestido", "Balcão em U com mureta revestida dos dois lados", "U", { length: 260, depth: 50, returnLength: 110, leftReturnLength: 110, rightReturnLength: 110 }, { cladding: "both", estimatedMeasures: true }],
+  ["balcao-l-passagem", "Balcão em L com vão de passagem", "L", { length: 220, depth: 45, returnLength: 110 }, { passage: true, supports: "right", estimatedMeasures: true }],
+  ["balcao-reto-solto-pes", "Balcão reto solto com dois pés", "reta", { length: 220, depth: 50 }, { supports: "both", freestanding: true, estimatedMeasures: true }],
+];
+QUOTE_MODELS.push(...counterModels.map(([id, name, shape, defaults, counter]) => ({
+  id, category: "balcoes" as const, name, shape, defaults: { ...dry, height: 100, ...defaults }, counter,
+})));
+
 export function canHaveSink(model: QuoteModel) {
-  return ["bancadas", "lavatorios", "lavatorios-canto", "bancadas-coletivas", "lavatorios-especiais", "lavatorios-caixa", "lavanderia", "ilhas"].includes(model.category) && !isAssemblyShape(model.shape);
+  return ["bancadas", "balcoes", "lavatorios", "lavatorios-canto", "bancadas-coletivas", "lavatorios-especiais", "lavatorios-caixa", "lavanderia", "ilhas"].includes(model.category) && !isAssemblyShape(model.shape);
 }
 
 export type ExtraPrice = { code: string; name: string; unit: string; price: number };
@@ -307,10 +343,12 @@ export function priceQuote(
   extras: ExtraPrice[],
 ) {
   const assembly = isAssemblyShape(model.shape);
-  const pieces = stonePieces(model.shape, p);
-  const top = assembly ? 0 : topArea(model.shape, p);
-  const back = !assembly && p.backsplash > 0 ? (backLength(model.shape, p) * p.backsplash) / 10000 : 0;
-  const skirt = !assembly && p.skirt > 0 ? (frontLength(model.shape, p) * p.skirt) / 10000 : 0;
+  const pieces = stonePieces(model.shape, p, model);
+  const runs = edgeRuns(model.shape, p, model);
+  const frontCm = model.counter ? runs.front.reduce((sum, edge) => sum + edgeLength(edge), 0) : frontLength(model.shape, p);
+  const top = assembly ? 0 : model.counter ? outlineArea(topOutline(model.shape, p, model)) / 10000 : topArea(model.shape, p);
+  const back = !assembly && p.backsplash > 0 ? ((model.counter ? runs.back.reduce((sum, edge) => sum + edgeLength(edge), 0) : backLength(model.shape, p)) * p.backsplash) / 10000 : 0;
+  const skirt = !assembly && p.skirt > 0 ? (frontCm * p.skirt) / 10000 : 0;
   const sideSkirt = !assembly && p.sideSkirt > 0 ? (sideSkirtLength(model.shape, p) * p.sideSkirt) / 10000 : 0;
   const area = r2(top + back + skirt + sideSkirt + pieces.reduce((sum, piece) => sum + piece.areaM2, 0));
   const lines: BreakdownLine[] = [];
@@ -333,7 +371,7 @@ export function priceQuote(
     const e = find(code);
     if (qty <= 0) return;
     if (!e) {
-      if (model.bathroom) {
+      if (model.bathroom || model.counter) {
         const label = code === "recorte_cuba" ? "Recorte de cuba" : code === "cuba_esculpida" ? "Cuba esculpida" : code === "furo_torneira" ? "Furo de torneira" : "Acabamento 45°";
         lines.push({ label, qty: r2(qty), unit: code === "acabamento_45" ? "ml" : "un", unitPrice: 0, total: 0 });
       }
@@ -359,7 +397,7 @@ export function priceQuote(
     add("furo_torneira", p.faucetHoles);
   }
   if (p.miter45) {
-    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontLength(model.shape, p) / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.shape === "caixa" || model.shape === "torre" || model.shape === "gabinete" ? 2 * p.depth / 100 : model.shape === "piano-duplo" ? 2 * p.depth / 100 : model.shape === "piano" || model.shape === "cascata" ? p.depth / 100 : model.shape === "acoplada" ? p.depth * 0.6 / 100 : 0);
+    const edges = assembly ? assemblyMiterLength(model.shape, p) : (p.skirt > 0 ? frontCm / 100 : 0) + (p.sideSkirt > 0 ? sideSkirtLength(model.shape, p) / 100 : 0) + (model.counter ? pieces.filter((piece) => piece.id.startsWith("counter-leg")).reduce((sum, piece) => sum + Math.max(piece.size[0], piece.size[2]) / 100, 0) : model.shape === "caixa" || model.shape === "torre" || model.shape === "gabinete" ? 2 * p.depth / 100 : model.shape === "piano-duplo" ? 2 * p.depth / 100 : model.shape === "piano" || model.shape === "cascata" ? p.depth / 100 : model.shape === "acoplada" ? p.depth * 0.6 / 100 : 0);
     add("acabamento_45", edges);
   }
   const total = r2(lines.reduce((s, l) => s + l.total, 0));

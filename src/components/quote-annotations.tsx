@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import { dimensionText, quoteDimensions, type DimensionPoint, type QuoteDimension } from "@/lib/quote-dimensions";
-import type { ModelShape, QuoteParams } from "@/lib/quote-pricing";
+import type { ModelShape, QuoteParams, QuoteModel } from "@/lib/quote-pricing";
 
 function colors() {
   const css = getComputedStyle(document.documentElement);
@@ -77,8 +77,8 @@ function Dimension({ dimension, registry }: { dimension: QuoteDimension; registr
   </group>;
 }
 
-export function QuoteAnnotations({ shape, params }: { shape: ModelShape; params: QuoteParams }) {
-  const dimensions = useMemo(() => quoteDimensions(shape, params), [shape, params]);
+export function QuoteAnnotations({ shape, params, model }: { shape: ModelShape; params: QuoteParams; model?: QuoteModel }) {
+  const dimensions = useMemo(() => quoteDimensions(shape, params, model), [shape, params, model]);
   const registry = useRef(new Map<string, LabelEntry>());
   const { camera, size } = useThree();
   // Resolve projected label collisions after every orbit/zoom, including narrow screens.

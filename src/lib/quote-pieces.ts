@@ -25,7 +25,20 @@ export function steppedRange(shape: ModelShape, p: QuoteParams) {
   return { start: shape === "degrau-duplo" ? step : 0, end: p.length - step, step };
 }
 
-export function topOutline(shape: ModelShape, p: QuoteParams): [number, number][] {
+export function topOutline(shape: ModelShape, p: QuoteParams, model?: QuoteModel): [number, number][] {
+  if (model?.counter?.corner45 && (shape === "L" || shape === "U")) {
+    const points = topOutline(shape, p);
+    const cut = Math.min(10, p.depth / 5);
+    return points.flatMap((point, index): [number, number][] => {
+      if (index !== 2 && !(shape === "U" && index === 7)) return [point];
+      const before = points[(index + points.length - 1) % points.length]!, after = points[(index + 1) % points.length]!;
+      const towards = (other: [number, number]): [number, number] => {
+        const ratio = Math.min(0.25, cut / Math.hypot(other[0] - point[0], other[1] - point[1]));
+        return [point[0] + (other[0] - point[0]) * ratio, point[1] + (other[1] - point[1]) * ratio];
+      };
+      return [towards(before), towards(after)];
+    });
+  }
   const l = p.length, d = p.depth;
   if (shape === "degrau" || shape === "degrau-duplo") {
     const { start, end } = steppedRange(shape, p);
@@ -76,8 +89,8 @@ export function outlineArea(points: [number, number][]) {
     return next ? sum + point[0] * next[1] - next[0] * point[1] : sum;
   }, 0)) / 2;
 }
-export function edgeRuns(shape: ModelShape, p: QuoteParams) {
-  const points = topOutline(shape, p);
+export function edgeRuns(shape: ModelShape, p: QuoteParams, model?: QuoteModel) {
+  const points = topOutline(shape, p, model);
   const run = (a: number, b: number): EdgeRun[] => {
     const start = points[a], end = points[b];
     return start && end ? [{ start, end }] : [];
@@ -85,11 +98,11 @@ export function edgeRuns(shape: ModelShape, p: QuoteParams) {
   const chain = (start: number, end: number) => Array.from({ length: end - start }, (_, i) => run(start + i, start + i + 1)).flat();
   if (shape === "degrau" || shape === "degrau-duplo") return { front: run(2, 3), back: run(0, 1) };
   const back: EdgeRun[] = shape === "redonda" ? [] : [{ start: [0, 0], end: [p.length, 0] }];
-  if (shape === "U") return { front: chain(2, 7), back };
+  if (shape === "U") return { front: chain(2, points.length - 1), back };
   if (shape === "acoplada") return { front: run(4, 5), back };
   if (shape === "ponta-chanfrada") return { front: chain(2, 4), back };
   if (shape === "ponta-redonda" || shape === "cantos-redondos") return { front: chain(2, points.length - 1), back: run(0, 1) };
-  if (shape === "L") return { front: chain(2, 5), back: [...back, { start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] } as EdgeRun] };
+  if (shape === "L") return { front: chain(2, points.length - 1), back: [...back, { start: [0, 0], end: [0, Math.max(p.depth, p.returnLength)] } as EdgeRun] };
   if (shape === "redonda") return { front: points.flatMap((_, i) => run(i, (i + 1) % points.length)), back };
   if (shape.startsWith("canto")) return { front: chain(1, points.length - 1), back: [...back, { start: [0, 0], end: [0, p.depth] } as EdgeRun] };
   return { front: run(2, 3), back };
@@ -98,7 +111,7 @@ export function edgeRuns(shape: ModelShape, p: QuoteParams) {
 export function kitchenOperation(model: QuoteModel) {
   if (model.kitchen?.feature === "escorredor") return { code: "escorredor_usinado", name: "Escorredor usinado" };
   if (model.kitchen?.feature === "calha") return { code: "recorte_calha", name: "Recorte para calha úmida" };
-  if (model.kitchen?.feature === "cooktop") return { code: "recorte_cooktop", name: "Recorte de cooktop" };
+  if (model.kitchen?.feature === "cooktop" || model.counter?.cooktop) return { code: "recorte_cooktop", name: "Recorte de cooktop" };
   return null;
 }
 
@@ -107,7 +120,7 @@ export function kitchenFittings(model: QuoteModel, p: QuoteParams) {
   const w = Math.min(35, p.length * 0.2), d = Math.min(30, p.depth * 0.48);
   if (model.kitchen?.feature === "escorredor") return { kind: "escorredor" as const, x: p.length * 0.82, z: p.depth * 0.54, w, d };
   if (model.kitchen?.feature === "calha") return { kind: "calha" as const, x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(32, w), d: Math.min(16, d) };
-  if (model.kitchen?.feature === "cooktop") return { kind: "cooktop" as const, x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(48, p.length * 0.22), d: Math.min(42, p.depth * 0.7) };
+  if (model.kitchen?.feature === "cooktop" || model.counter?.cooktop) return { kind: "cooktop" as const, x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(48, p.length * 0.22), d: Math.min(42, p.depth * 0.7) };
   return null;
 }
 
@@ -161,13 +174,49 @@ export function sideSkirtLength(shape: ModelShape, p: QuoteParams): number {
 }
 
 /** Cut dimensions are the single source for assembly meshes and their billed stone area. */
-export function stonePieces(shape: ModelShape, p: QuoteParams): StonePiece[] {
+export function stonePieces(shape: ModelShape, p: QuoteParams, model?: QuoteModel): StonePiece[] {
   const l = p.length, d = p.depth, t = p.thickness;
   const h = p.height ?? 80;
   const pieces: StonePiece[] = [];
   const add = (id: string, label: string, size: StonePiece["size"], center: StonePiece["center"], area: number) => {
     if (size.every((value) => value > 0)) pieces.push({ id, label, size, center, areaM2: area / 10000 });
   };
+  if (model?.counter) {
+    const config = model.counter, legHeight = Math.max(t, h - t);
+    const leg = (id: string, x: number, z: number, depth: number) =>
+      add(id, id.endsWith("left") ? "Pé lateral esquerdo" : "Pé lateral direito", [t, legHeight, depth], [x, -(h + t) / 2, z], legHeight * depth);
+    if (config.supports) {
+      if (shape === "U") {
+        const arm = Math.min(d, l / 3), { left, right } = uReturnLengths(p);
+        // End panels cross each independent return, not the whole exterior edge.
+        add("counter-leg-right", "Pé lateral direito", [arm, legHeight, t], [l - arm / 2, -(h + t) / 2, right - t / 2], legHeight * arm);
+        if (config.supports === "both") add("counter-leg-left", "Pé lateral esquerdo", [arm, legHeight, t], [arm / 2, -(h + t) / 2, left - t / 2], legHeight * arm);
+      } else {
+        leg("counter-leg-right", l - t / 2, d / 2, d);
+        if (config.supports === "both") leg("counter-leg-left", t / 2, d / 2, d);
+      }
+    }
+    if (config.cladding) {
+      add("counter-clad-main", "Revestimento frontal da mureta", [l, legHeight, t], [l / 2, -(h + t) / 2, d - 8], l * legHeight);
+      if (config.cladding === "both") add("counter-clad-back", "Revestimento posterior da mureta", [l, legHeight, t], [l / 2, -(h + t) / 2, d - 18], l * legHeight);
+      if (shape === "L" || shape === "U") {
+        const lengths = shape === "U" ? uReturnLengths(p) : { left: Math.max(d, p.returnLength), right: d };
+        for (const [side, length, x] of [["left", lengths.left, d - 8], ["right", lengths.right, l - d + 8]] as const) {
+          const run = length - d;
+          add(`counter-clad-${side}`, `Revestimento do retorno ${side === "left" ? "esquerdo" : "direito"}`, [t, legHeight, run], [x, -(h + t) / 2, d + run / 2], run * legHeight);
+          if (config.cladding === "both") add(`counter-clad-${side}-back`, "Revestimento do lado oposto do retorno", [t, legHeight, run], [x + (side === "left" ? -10 : 10), -(h + t) / 2, d + run / 2], run * legHeight);
+        }
+      }
+    }
+    if (config.twoLevels) {
+      const shelfDepth = Math.min(25, d * 0.35);
+      add("counter-upper", "Tampo do balcão alto", [l, t, shelfDepth], [l / 2, p.backsplash + t / 2, -shelfDepth / 2], l * shelfDepth);
+      if (shape === "L") {
+        const run = Math.max(0, p.returnLength);
+        add("counter-upper-return", "Retorno do balcão alto", [shelfDepth, t, run], [-shelfDepth / 2, p.backsplash + t / 2, run / 2], shelfDepth * run);
+      }
+    }
+  }
   if (["piano", "piano-duplo", "cascata", "acoplada"].includes(shape)) {
     const sideDepth = shape === "acoplada" ? d * 0.6 : d;
     const x = l + (shape === "acoplada" ? p.returnLength : 0) - t / 2;

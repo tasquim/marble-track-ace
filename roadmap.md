@@ -32,3 +32,5 @@
 - [x] Keep illustrative cabinets out of every inset basin and improve stainless-steel sink rendering in the 3D scene and gallery; verified geometry across all kitchen sinks and rendered straight, U, L and sculpted basins.
 - [x] Add all 31 bathroom reference projects, preserving legacy defaults; verified 80 quote tests, six 3D scenes, a real three-basin save and anonymous mobile customer link. Removed the test quote. Supports and accessories are simplified illustrations; on-device GPU performance and accessibility compliance need real-world checks.
 - [ ] Owner must set escorredor usinado, recorte de calha and recorte de cooktop prices in Materiais; they remain pending at zero until supplied.
+
+- [ ] Add all 20 counter reference models with shared geometry/pricing, illustrative masonry, gallery/editor and browser checks.

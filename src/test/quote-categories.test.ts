@@ -10,7 +10,7 @@ function model(id: string) {
 describe("expanded quote catalog", () => {
   it.each(["soleiras", "peitoris", "rodapes", "filetes", "pingadeiras", "passa-pratos", "balcoes", "ilhas", "nichos", "lavatorios-caixa", "cubas", "lavanderia", "escadas", "mesas", "churrasqueira"])("offers editable models for %s", (category) => {
     expect(QUOTE_CATEGORIES.some((c) => c.id === category)).toBe(true);
-    expect(QUOTE_MODELS.filter((m) => m.category === category).length).toBe(2);
+    expect(QUOTE_MODELS.filter((m) => m.category === category).length).toBe(category === "balcoes" ? 22 : 2);
   });
   it("preserves all nine original models and uses unique IDs", () => {
     const originalIds = ["bancada-reta", "bancada-l", "bancada-esculpida", "bancada-lisa", "lavatorio-apoio", "lavatorio-esculpido", "lavatorio-suspenso", "canto-reto", "canto-redondo"];

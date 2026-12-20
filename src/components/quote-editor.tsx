@@ -308,7 +308,7 @@ export function QuoteEditor({
   const unpriced = !material || result.lines.some((l) => l.unitPrice <= 0);
   const description =
     model && params
-      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.bathroom ? ` · ${params.sink === "corrida" ? "cuba corrida" : `${params.sinkCount ?? 1} cuba(s)`}` : ""}${model.shape === "U" ? ` · retorno esquerdo ${params.leftReturnLength ?? params.returnLength} cm · retorno direito ${params.rightReturnLength ?? params.returnLength} cm` : ["L", "acoplada"].includes(model.shape) ? ` · ${model.shape === "acoplada" ? "mesa acoplada" : "retorno"} ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}${model.kitchen || model.bathroom ? "\nMóveis e acessórios ilustrativos, não inclusos no valor." : ""}`
+      ? `${model.name} — ${material?.name ?? "Material não selecionado"}\n${params.length} × ${params.depth} cm · espessura ${params.thickness} cm${model.bathroom ? ` · ${params.sink === "corrida" ? "cuba corrida" : `${params.sinkCount ?? 1} cuba(s)`}` : ""}${model.shape === "U" ? ` · retorno esquerdo ${params.leftReturnLength ?? params.returnLength} cm · retorno direito ${params.rightReturnLength ?? params.returnLength} cm` : ["L", "acoplada"].includes(model.shape) ? ` · ${model.shape === "acoplada" ? "mesa acoplada" : "retorno"} ${params.returnLength} cm` : ""}${["nicho", "mesa", "churrasqueira", "torre", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape) ? ` · altura ${params.height ?? 80} cm` : ""}${model.shape === "escada" ? ` · ${params.steps ?? 4} degraus · altura por degrau ${params.height ?? 17} cm · ${params.risers === false ? "sem" : "com"} espelhos` : ""}\n${result.lines.map((l) => `${l.label}: ${l.qty.toLocaleString("pt-BR")} ${l.unit}`).join("\n")}${model.kitchen || model.bathroom || model.counter ? "\nMóveis e acessórios ilustrativos, não inclusos no valor." : ""}`
       : "";
   async function save() {
     if (!model || !params || !client.trim() || !material) {
@@ -806,6 +806,7 @@ export function QuoteEditor({
               </div>
               <div>
                 <h3 className="mb-3 font-semibold">Medidas</h3>
+                {model.counter && <p className="mb-3 text-xs text-muted-foreground">Mureta e equipamentos são ilustrativos; pés, revestimentos e tampos de pedra entram no valor. {model.counter.estimatedMeasures ? "Medidas iniciais sugeridas: a referência está cortada. Confira no local." : "Confira as medidas no local."} {model.counter.passage ? "Vão ilustrativo de 80 cm; confirme a sustentação profissionalmente." : ""}</p>}
                 <div className="grid grid-cols-2 gap-3">
                   <Measure
                     name="length"
@@ -866,7 +867,7 @@ export function QuoteEditor({
                       onChange={(v) => change("returnLength", v)}
                     />
                   )}
-                  {["nicho", "mesa", "churrasqueira", "torre", "escada", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape) && (
+                  {(model.counter || ["nicho", "mesa", "churrasqueira", "torre", "escada", "piano", "piano-duplo", "cascata", "prateleira", "degrau", "degrau-duplo", "acoplada", "gabinete"].includes(model.shape)) && (
                     <Measure
                       name="height"
                       label={model.shape.startsWith("degrau") || model.shape === "prateleira" ? "Desnível" : model.shape === "escada" ? "Altura do degrau" : "Altura total"}
@@ -881,7 +882,7 @@ export function QuoteEditor({
                   {!isAssemblyShape(model.shape) && model.shape !== "redonda" && (
                     <Measure
                       name="backsplash"
-                      label="Frontão (0 = sem)"
+                      label={model.counter?.twoLevels ? "Desnível do balcão alto" : "Frontão (0 = sem)"}
                       value={params.backsplash}
                       min={0}
                       max={80}

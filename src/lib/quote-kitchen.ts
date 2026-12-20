@@ -11,6 +11,40 @@ export type KitchenBox = {
 
 /** Illustrations only: this helper must never be consumed by stone pricing. */
 export function kitchenEnvironment(model: QuoteModel, p: QuoteParams): KitchenBox[] {
+  if (model.counter) {
+    if (model.counter.freestanding) return [];
+    const h = Math.max(p.thickness + 1, p.height ?? 100), wallHeight = h - p.thickness;
+    const boxes: KitchenBox[] = [];
+    const wall = (id: string, size: KitchenBox["size"], center: KitchenBox["center"]) => boxes.push({ id, size, center, finish: "masonry" });
+    const end = model.counter.passage ? Math.max(10, p.length - 80) : p.length - 12;
+    wall("counter-mureta-main", [end - 6, wallHeight, 8], [(end + 6) / 2, -(h + p.thickness) / 2, p.depth - 13]);
+    if (model.shape === "L" || model.shape === "U") {
+      const lengths = model.shape === "U" ? uReturnLengths(p) : { left: Math.max(p.depth, p.returnLength), right: p.depth };
+      const arm = model.shape === "U" ? Math.min(p.depth, p.length / 3) : p.depth;
+      for (const [side, length, x] of [["left", lengths.left, arm - 13], ["right", lengths.right, p.length - arm + 13]] as const) {
+        const run = length - p.depth - 6;
+        if (run > 0) wall(`counter-mureta-${side}`, [8, wallHeight, run], [x, -(h + p.thickness) / 2, p.depth + run / 2]);
+      }
+    }
+    // The illustrative wall may never pass through a basin or cooktop opening.
+    const openings = p.sink === "none" ? [] : sinkLayouts(model, p).map((sink) => ({ x: sink.cx * 100, z: sink.cy * 100, w: sink.w * 100 + 2, d: sink.h * 100 + 2 }));
+    if (model.counter.cooktop) openings.push({ x: p.length * 0.82, z: p.depth * 0.53, w: Math.min(48, p.length * 0.22) + 2, d: Math.min(42, p.depth * 0.7) + 2 });
+    return boxes.flatMap((box) => {
+      let regions = [{ x: box.center[0] - box.size[0] / 2, z: box.center[2] - box.size[2] / 2, w: box.size[0], d: box.size[2] }];
+      for (const opening of openings) regions = regions.flatMap((region) => {
+        const x0 = Math.max(region.x, opening.x - opening.w / 2), x1 = Math.min(region.x + region.w, opening.x + opening.w / 2);
+        const z0 = Math.max(region.z, opening.z - opening.d / 2), z1 = Math.min(region.z + region.d, opening.z + opening.d / 2);
+        if (x0 >= x1 || z0 >= z1) return [region];
+        return [
+          { x: region.x, z: region.z, w: x0 - region.x, d: region.d },
+          { x: x1, z: region.z, w: region.x + region.w - x1, d: region.d },
+          { x: x0, z: region.z, w: x1 - x0, d: z0 - region.z },
+          { x: x0, z: z1, w: x1 - x0, d: region.z + region.d - z1 },
+        ].filter((part) => part.w > 0 && part.d > 0);
+      });
+      return regions.map((region, index): KitchenBox => ({ ...box, id: `${box.id}-${index}`, size: [region.w, box.size[1], region.d], center: [region.x + region.w / 2, box.center[1], region.z + region.d / 2] }));
+    });
+  }
   if (!model.kitchen || model.kitchen.base === "suspensa" || model.kitchen.base === "pedra") return [];
   const boxes: KitchenBox[] = [];
   const h = p.height ?? 85, t = p.thickness;

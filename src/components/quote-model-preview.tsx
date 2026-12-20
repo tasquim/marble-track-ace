@@ -49,11 +49,11 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
     );
   };
   [...kitchenEnvironment(model, p), ...bathroomEnvironment(model, p)].forEach((piece) => box(piece.size, piece.center, true));
-  stonePieces(model.shape, p)
+  stonePieces(model.shape, p, model)
     .sort((a, b) => a.center[2] - b.center[2])
     .forEach((piece) => box(piece.size, piece.center));
   if (!isAssemblyShape(model.shape)) {
-    const outline = topOutline(model.shape, p);
+    const outline = topOutline(model.shape, p, model);
     outline.forEach(([x, z], i) => {
       const next = outline[(i + 1) % outline.length];
       if (next)
@@ -68,7 +68,7 @@ export function QuoteModelPreview({ model }: { model: QuoteModel }) {
         });
     });
     faces.push({ points: outline.map(([x, z]): Point => [x, 0, z]), shade: "fill-transparent" });
-    const runs = edgeRuns(model.shape, p);
+    const runs = edgeRuns(model.shape, p, model);
     const panel = (start: [number, number], end: [number, number], height: number) => {
       faces.push({ points: [[start[0], 0, start[1]], [end[0], 0, end[1]], [end[0], height, end[1]], [start[0], height, start[1]]], shade: "fill-quote-ink/25" });
     };

@@ -57,7 +57,7 @@ function StoneMaterial({ map, width, height, finish, origin }: {
 }
 
 function outline(model: QuoteModel, p: QuoteParams) {
-  return topOutline(model.shape, p).map(([x, z]) => new THREE.Vector2(x / 100, z / 100));
+  return topOutline(model.shape, p, model).map(([x, z]) => new THREE.Vector2(x / 100, z / 100));
 }
 function roundedRect(w: number, h: number, cx: number, cy: number) {
   const path = new THREE.Path();
@@ -149,7 +149,7 @@ function Project({
       curveSegments: 20,
     });
     geo.rotateX(Math.PI / 2);
-    const runs = edgeRuns(model.shape, p);
+    const runs = edgeRuns(model.shape, p, model);
     const convert = (edges: typeof runs.front): [THREE.Vector2, THREE.Vector2][] => edges.map(({ start, end }) => [new THREE.Vector2(start[0] / 100, start[1] / 100), new THREE.Vector2(end[0] / 100, end[1] / 100)]);
     const front = convert(runs.front), back = convert(runs.back);
     return { geo, front, back, sinks, faucetPositions };
@@ -158,7 +158,7 @@ function Project({
   const origin = useMemo<[number, number, number]>(() => [p.length / 200, -0.25,
     (model.shape === "L" ? Math.max(p.depth, p.returnLength) : p.depth) / 200], [p.length, p.depth, p.returnLength, model.shape]);
   const material = <StoneMaterial map={map} width={width} height={height} finish={finish} origin={origin} />;
-  const pieces = stonePieces(model.shape, p);
+  const pieces = stonePieces(model.shape, p, model);
   const fitting = kitchenFittings(model, p);
   const environment = [...kitchenEnvironment(model, p), ...bathroomEnvironment(model, p)];
   const assembly = isAssemblyShape(model.shape);
@@ -192,7 +192,7 @@ function Project({
     );
   if (assembly) return <group position={[-p.length / 200, 0.25, -(model.shape === "escada" ? p.depth * Math.max(1, Math.min(20, Math.floor(p.steps ?? 4))) : model.shape === "vertical" ? p.thickness : p.depth) / 200]}>
     {pieceMeshes}
-    <QuoteAnnotations shape={model.shape} params={p} />
+    <QuoteAnnotations shape={model.shape} params={p} model={model} />
   </group>;
   return (
     <group
@@ -272,7 +272,7 @@ function Project({
       {data.faucetPositions.map((position, index) => <QuoteFaucet key={index}
         position={position} vessel={p.sink === "apoio"} metal={colors.metal}
       />)}
-      <QuoteAnnotations shape={model.shape} params={p} />
+      <QuoteAnnotations shape={model.shape} params={p} model={model} />
     </group>
   );
 }
